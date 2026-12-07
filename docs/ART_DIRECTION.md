@@ -359,6 +359,34 @@ Menus are overlaid on a live, slowly moving shot of the current biome.
 states. Every hazard, power-up and trick has an icon used identically in the
 HUD, shop, trick book and store screenshots.
 
+### 10.6 Web reference
+The web build implements this section and is the reference the UI Toolkit
+theme is copied from: tokens and components in `web/ui.css`, markup builders
+and the icon set in `web/src/ui.ts`, and a gallery of every token, component
+state and icon at `web/ui.html`. Decisions made while building it, which the
+Unity theme keeps:
+
+- **Power-up colours never carry text.** White on magnet or boost fails
+  4.5:1, so a power-up chip is an `ink/900` plate with a coloured edge and its
+  icon in the power-up colour; the label stays `foam/000`.
+- **Three chip classes that differ without hue:** state chips are plates with
+  an edge, warnings (gust, iceberg, lightning) are solid `sun/500` with dark
+  text, danger (stunned) is solid `stop/500` with dark text.
+- **Warning chips name the action**, not only the event: the lightning chip
+  reads "RIDE HIGH", the iceberg chip "BRACE" with the push direction.
+- **The lead meter changes its label and gains an icon** when the lead is
+  low, so the state does not rest on green against red.
+- **Toasts and the combo timer sit on plates**, because `chain/500` and
+  `sun/500` text cannot hold contrast against a bright sky with an edge alone.
+- **Stat changes** (board shop) are an arrow, a sign and a number; colour is
+  the third cue.
+- "Reduce motion" follows the system setting on first launch and is a toggle
+  in settings.
+
+Not done in the web reference: the font files are not bundled (it names Inter
+and falls back to the system face), and menus drift over the idle level
+rather than a composed shot with depth of field (section 9).
+
 ---
 
 ## 11. Asset standards

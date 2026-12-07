@@ -3,25 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0B1D2A" />
     <title>Surf Run</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
-  <body>
+  <body class="ui">
     <div id="hud">
-      <div id="prog"><div id="progfill"></div></div>
-      <div id="gap"><div id="gapfill"></div></div>
-      <div id="gaplabel">lead over foam ball</div>
-      <div id="stats"></div>
-      <div id="coins"></div>
-      <div id="combo" hidden>x<div id="combobar"><div id="combofill"></div></div></div>
-      <div id="powers"></div>
-      <div id="prompt" hidden></div>
-      <div id="trick"></div>
-      <div id="fps" hidden></div>
+      <div id="prog" class="meter thin" role="meter" aria-label="Level progress"><i id="progfill"></i></div>
+      <button id="pause" class="btn icon" aria-label="Pause" title="Pause (Esc)"></button>
+      <div id="lead">
+        <div id="gap" class="meter lead go" role="meter" aria-label="Lead over foam ball"><i id="gapfill"></i></div>
+        <div id="gaplabel"></div>
+        <div id="stats" class="num"></div>
+        <div id="combo" hidden><span id="combotext" class="num"></span><span class="meter thin chain"><i id="combofill"></i></span></div>
+      </div>
+      <div id="side">
+        <div id="coins" class="chip coin"></div>
+        <div id="powers"></div>
+      </div>
+      <div id="prompt" class="plate" hidden></div>
+      <div id="trick" class="toast" aria-live="polite"></div>
+      <div id="fps" class="num" hidden></div>
       <div id="flash"></div>
-      <button id="pause" title="Pause (Esc)">❚❚</button>
     </div>
-    <div id="screen"></div>
+    <div id="screen" class="off"></div>
     <div id="panel" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

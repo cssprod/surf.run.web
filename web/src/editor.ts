@@ -4,6 +4,7 @@ import { DEFAULT_TUNING, type Chunk, type Item, type LevelData } from '@sim';
 import { ALL_LEVELS } from '../../levels/index';
 import { ITEM_STYLE, hex } from './items';
 import { store } from './panel';
+import { ITEM_ICON, icon } from './ui';
 
 const $ = <T extends HTMLElement = HTMLInputElement>(id: string): T => document.getElementById(id) as T;
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
@@ -106,7 +107,7 @@ function refresh(): void {
 const tools = $<HTMLDivElement>('tools');
 for (const [type, st] of Object.entries(ITEM_STYLE)) {
   const b = document.createElement('button');
-  b.innerHTML = `<i style="background:${hex(st.color)}"></i>${st.label}`;
+  b.innerHTML = `${ITEM_ICON[type] ? icon(ITEM_ICON[type]!) : ''}<i style="background:${hex(st.color)}"></i>${st.label}`;
   b.classList.toggle('on', type === tool);
   b.addEventListener('click', () => {
     tool = type;

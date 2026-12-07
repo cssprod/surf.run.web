@@ -4,26 +4,34 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Surf Run level editor</title>
+    <link rel="stylesheet" href="./ui.css" />
     <style>
-      body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #101820; color: #fff; }
-      header, #chunkbar, #tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; }
-      header { background: #0b1d2a; }
-      h1 { font-size: 16px; margin: 0 12px 0 0; }
-      button, select, input, a.btn { font: inherit; color: #fff; background: #ffffff1c; border: 1px solid #fff6; border-radius: 6px; padding: 5px 10px; text-decoration: none; }
-      select option { color: #000; }
-      input[type=number], input[type=text] { width: 5.5em; background: #000; }
+      /* Editor layout. Tokens and controls come from ui.css. */
+      body { margin: 0; background: var(--ink-900); font-size: var(--t-14); }
+      header, #chunkbar, #tools { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; padding: var(--s-2) var(--s-3); }
+      header { background: var(--ink-700); border-bottom: 1px solid var(--line); }
+      h1 { font-size: var(--t-20); margin: 0 var(--s-3) 0 0; }
+      label { color: var(--foam-200); }
+      button, select, input, a.btn { font: 600 var(--t-14)/1.2 var(--font); color: var(--foam-000); background: var(--ink-700);
+        border: 1px solid var(--line); border-radius: var(--r-chip); padding: var(--s-2) var(--s-3); min-height: 36px; text-decoration: none; }
+      button, a.btn { cursor: pointer; display: inline-flex; align-items: center; gap: var(--s-2); }
+      header button, header select, header input, header a.btn { background: var(--ink-900); }
+      button#save { background: var(--sun-500); border-color: var(--sun-500); color: var(--ink-900); }
+      :focus-visible { outline: 2px solid var(--sun-500); outline-offset: 1px; }
+      input[type=number], input[type=text] { width: 5.5em; }
+      input[type=color] { padding: 2px; width: 44px; }
       input#c-id, input#l-name { width: 10em; }
-      #tools button { display: flex; align-items: center; gap: 6px; }
-      #tools button.on { outline: 2px solid #ffd166; background: #ffffff38; }
-      #tools i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
-      #wrap { overflow-x: auto; margin: 0 12px; border: 1px solid #fff3; background: #0b2a3a; }
+      #tools button.on { border-color: var(--sun-500); box-shadow: inset 0 0 0 1px var(--sun-500); background: var(--ink-900); }
+      #tools i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid var(--line); }
+      #tools .ic { width: 20px; height: 20px; }
+      #wrap { overflow-x: auto; margin: 0 var(--s-3); border: 1px solid var(--line); border-radius: var(--r-chip); }
       canvas { display: block; cursor: crosshair; }
-      #help { padding: 6px 12px; opacity: .75; font-size: 13px; }
-      textarea { display: block; width: calc(100% - 24px); height: 150px; margin: 8px 12px; box-sizing: border-box; background: #000; color: #9fe; font: 12px ui-monospace, monospace; }
-      #status { color: #4be0a0; }
+      #help { padding: var(--s-2) var(--s-3); color: var(--foam-200); }
+      textarea { display: block; width: calc(100% - 24px); height: 150px; margin: var(--s-2) var(--s-3); }
+      #status { color: var(--go-500); }
     </style>
   </head>
-  <body>
+  <body class="ui">
     <header>
       <h1>Level editor</h1>
       <label>Level <select id="l-pick"></select></label>
@@ -48,7 +56,7 @@
     <div id="tools"></div>
     <div id="help">Flattened barrel: left to right is distance, bottom is the trough (0°), the orange line is the lip (150°), the band above it is the air. Click to place the selected item; click an item to remove it.</div>
     <div id="wrap"><canvas id="cv"></canvas></div>
-    <textarea id="json" readonly placeholder="Saved level JSON appears here. Paste it into levels/<id>.json."></textarea>
+    <textarea id="json" class="field" readonly placeholder="Saved level JSON appears here. Paste it into levels/<id>.json."></textarea>
     <script type="module" src="/src/editor.ts"></script>
   </body>
 </html>
