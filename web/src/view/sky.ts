@@ -70,6 +70,8 @@ export class Sky {
   private sun: THREE.Sprite;
   private sea: THREE.Mesh;
   private clouds: THREE.Sprite[] = [];
+  /** one material for every cloud: they always share a colour */
+  private cloudMat: THREE.SpriteMaterial;
   private backdrops = new Map<string, THREE.Object3D>();
   private shown: THREE.Object3D | null = null;
   private tmp = new THREE.Color();
@@ -80,12 +82,19 @@ export class Sky {
       uniforms: { uTop: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() } },
     });
     const dome = new THREE.Mesh(new THREE.SphereGeometry(380, 24, 12), this.dome);
-    dome.renderOrder = -3;
+    // Draw order. three sorts by the nearest Group's renderOrder first, then the
+    // object's own. The scene's models (0, 0), then the water (0, 1), then the
+    // horizon: backdrop (1, 1), dome (1, 2), sea (1, 2.5), the same order among
+    // themselves as before. Dome and sea write no depth, so the picture is the same
+    // as painting the sky first, but every sky pixel behind the water now fails the
+    // depth test instead of being shaded and then painted over.
+    this.group.renderOrder = 1;
+    dome.renderOrder = 2;
     this.sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex(), fog: false, depthWrite: false, blending: THREE.AdditiveBlending }));
     this.sun.renderOrder = -2;
-    const cmap = cloudTex();
+    this.cloudMat = new THREE.SpriteMaterial({ map: cloudTex(), fog: false, depthWrite: false });
     for (let i = 0; i < 9; i++) {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: cmap, fog: false, depthWrite: false }));
+      const s = new THREE.Sprite(this.cloudMat);
       const a = -Math.PI / 2 + (i - 4) * 0.36 + Math.sin(i * 7.1) * 0.12;
       const d = 330;
       const k = 0.7 + ((i * 37) % 10) / 14;
@@ -98,7 +107,7 @@ export class Sky {
     // open sea out to the horizon, in the colour the channel fades to
     this.sea = new THREE.Mesh(new THREE.CircleGeometry(370, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ fog: false, depthWrite: false }));
     this.sea.position.y = -0.6;
-    this.sea.renderOrder = -2.5;
+    this.sea.renderOrder = 2.5;
     this.group.add(dome, this.sea, this.sun);
   }
 
@@ -112,14 +121,12 @@ export class Sky {
     this.sun.scale.setScalar(190);
     this.sun.material.color.setHex(th.sun);
     this.sun.material.opacity += (th.sunDisc - this.sun.material.opacity) * k;
-    this.clouds.forEach((c, i) => {
-      c.visible = i < th.clouds;
-      c.material.color.lerp(this.tmp.setHex(th.cloudColor), k);
-    });
+    this.cloudMat.color.lerp(this.tmp.setHex(th.cloudColor), k);
+    for (let i = 0; i < this.clouds.length; i++) this.clouds[i]!.visible = i < th.clouds;
     let b = this.backdrops.get(th.backdrop);
     if (!b) {
       b = (BACKDROPS[th.backdrop] ?? coveBackdrop)();
-      b.traverse((o) => { o.renderOrder = -1; });
+      b.traverse((o) => { o.renderOrder = 1; });
       this.backdrops.set(th.backdrop, b);
       this.group.add(b);
     }

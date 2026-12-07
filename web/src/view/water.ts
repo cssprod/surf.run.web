@@ -40,6 +40,13 @@ float noise(vec2 p) {
 float fbm(vec2 p) { return 0.6 * noise(p) + 0.3 * noise(p * 2.1 + 7.0) + 0.1 * noise(p * 4.3 + 3.0); }
 
 void main() {
+  // Fully fogged (far away, or a short fog at night): nothing else shows.
+  float fog = smoothstep(uFogNear, uFogFar, vDepth);
+  if (fog >= 1.0) {
+    gl_FragColor = vec4(uFogColor, 1.0);
+    #include <colorspace_fragment>
+    return;
+  }
   float across = vAcross * uL;          // metres across the channel
   float along = uS - vWorld.z;          // metres along the level
   float side = vAcross < 0.0 ? -1.0 : 1.0;
@@ -51,44 +58,58 @@ void main() {
   col = mix(col, uDeep, (1.0 - wall) * 0.22 * smoothstep(0.45, 0.0, vT));
 
   // Brushed streaks: long along the channel on the flat, drawn up the face on the waves.
+  // (Most pixels are all floor or all wave, so only the noise that shows is evaluated:
+  // every skip below is exact, it only avoids work whose weight is zero.)
   vec2 pf = vec2(across * 0.9, along * 0.11);
   vec2 pw = vec2(across * 0.22 - uTime * 0.5, along * 0.55 + across * 0.5 * side);
-  float n = mix(fbm(pf), fbm(pw), wall);
+  float n = wall <= 0.0 ? fbm(pf) : wall >= 1.0 ? fbm(pw) : mix(fbm(pf), fbm(pw), wall);
   col = mix(col, uDeep, smoothstep(0.42, 0.3, n) * mix(0.16, 0.28, wall));
   col = mix(col, uLip, smoothstep(0.58, 0.64, n) * mix(0.2, 0.35, wall));
   // thin bright ripple lines
   float rip = fbm(mix(vec2(across * 2.4, along * 0.5 + uTime * 0.6), vec2(across * 0.9 - uTime * 1.2, along * 1.6), wall));
   col = mix(col, uFoam, smoothstep(0.035, 0.0, abs(rip - 0.5)) * mix(0.16, 0.2, wall));
 
-  // Sun sparkle on the flat water.
-  float sp = noise(vec2(across * 7.0, along * 7.0)) * noise(vec2(across * 2.1 + uTime * 0.7, along * 2.1 - uTime * 0.4));
-  col += uFoam * smoothstep(0.56, 0.62, sp) * (1.0 - wall) * 0.55;
-
-  // Foam: the crest that curls over above the lip, flecks torn off below it, and long streaks on the flat.
-  float edge = vT + (noise(vec2(along * 0.45 - uTime * 0.6, side * 3.0)) - 0.5) * 0.14 + (noise(vec2(along * 2.6, 9.0)) - 0.5) * 0.05;
-  float foam = smoothstep(0.985, 1.03, edge);
-  float fleck = noise(vec2(along * 1.7, across * 1.3 - uTime * 2.2 * side));
-  foam = max(foam, smoothstep(0.7, 0.76, fleck) * smoothstep(0.72, 1.0, vT) * 0.8);
-  float lane = noise(vec2(across * 2.2, along * 0.025)) * noise(vec2(across * 6.0, along * 0.9 + uTime * 0.3));
-  foam = max(foam, smoothstep(0.43, 0.5, lane) * (1.0 - wall) * 0.4);
+  float foam = 0.0;
+  if (wall < 1.0) {
+    // Sun sparkle on the flat water.
+    float sp = noise(vec2(across * 7.0, along * 7.0)) * noise(vec2(across * 2.1 + uTime * 0.7, along * 2.1 - uTime * 0.4));
+    col += uFoam * smoothstep(0.56, 0.62, sp) * (1.0 - wall) * 0.55;
+    // long foam streaks on the flat
+    float lane = noise(vec2(across * 2.2, along * 0.025)) * noise(vec2(across * 6.0, along * 0.9 + uTime * 0.3));
+    foam = smoothstep(0.43, 0.5, lane) * (1.0 - wall) * 0.4;
+  }
+  // Foam: the crest that curls over above the lip, and flecks torn off below it.
+  // The edge noise moves vT by at most 0.095, so below 0.89 the crest cannot show.
+  if (vT > 0.89) {
+    float edge = vT + (noise(vec2(along * 0.45 - uTime * 0.6, side * 3.0)) - 0.5) * 0.14 + (noise(vec2(along * 2.6, 9.0)) - 0.5) * 0.05;
+    foam = max(foam, smoothstep(0.985, 1.03, edge));
+  }
+  if (vT > 0.72) {
+    float fleck = noise(vec2(along * 1.7, across * 1.3 - uTime * 2.2 * side));
+    foam = max(foam, smoothstep(0.7, 0.76, fleck) * smoothstep(0.72, 1.0, vT) * 0.8);
+  }
 
   // The surfer's wake: two lines of white water spreading out behind the board.
   float back = vWorld.z;
   if (back > -0.6 && uWake > 0.0) {
     float d = abs(across - uSurf);
     float spread = 0.26 + max(0.0, back) * 0.07;
-    float w = smoothstep(0.14, 0.03, abs(d - spread)) + smoothstep(0.45, 0.0, d) * smoothstep(1.2, -0.6, back) * 0.5;
-    w *= smoothstep(-0.6, 0.2, back) * exp(-max(0.0, back) * 0.1) * (0.6 + 0.4 * noise(vec2(across * 5.0, along * 3.0)));
-    foam = max(foam, clamp(w, 0.0, 1.0) * uWake);
-    col += uGlowColor * uGlow * clamp(w, 0.0, 1.0) * 1.5;
+    if (d < max(spread + 0.14, 0.45)) {
+      float w = smoothstep(0.14, 0.03, abs(d - spread)) + smoothstep(0.45, 0.0, d) * smoothstep(1.2, -0.6, back) * 0.5;
+      w *= smoothstep(-0.6, 0.2, back) * exp(-max(0.0, back) * 0.1) * (0.6 + 0.4 * noise(vec2(across * 5.0, along * 3.0)));
+      foam = max(foam, clamp(w, 0.0, 1.0) * uWake);
+      col += uGlowColor * uGlow * clamp(w, 0.0, 1.0) * 1.5;
+    }
   }
-  // foam is not flat white: it has soft blue shadows in it
-  vec3 foamCol = mix(uFoam, mix(uFoam, uLip, 0.55), smoothstep(0.35, 0.7, fbm(vec2(across * 1.6 + uTime * 0.4, along * 0.9))) * smoothstep(1.0, 1.2, vT));
-  col = mix(col, foamCol, clamp(foam, 0.0, 1.0));
+  // foam is not flat white: it has soft blue shadows in it (only above the lip)
+  if (foam > 0.0) {
+    vec3 foamCol = uFoam;
+    if (vT > 1.0) foamCol = mix(uFoam, mix(uFoam, uLip, 0.55), smoothstep(0.35, 0.7, fbm(vec2(across * 1.6 + uTime * 0.4, along * 0.9))) * smoothstep(1.0, 1.2, vT));
+    col = mix(col, foamCol, clamp(foam, 0.0, 1.0));
+  }
   // Water that lights itself (plankton at night, lava): the streaks and foam glow.
   col += uGlowColor * uGlow * (smoothstep(0.6, 0.68, n) * 0.5 + foam * 0.35);
 
-  float fog = smoothstep(uFogNear, uFogFar, vDepth);
   gl_FragColor = vec4(mix(col, uFogColor, fog), 1.0);
   #include <colorspace_fragment>
 }`;
@@ -107,12 +128,13 @@ export function waterMaterial(): THREE.ShaderMaterial {
 }
 
 const tmp = new THREE.Color();
-/** Move the water's colours toward a theme; k = 1 snaps. */
+type Uniforms = THREE.ShaderMaterial['uniforms'];
+const lerpTo = (u: Uniforms, name: string, hex: number, k: number): void => { (u[name]!.value as THREE.Color).lerp(tmp.setHex(hex), k); };
+/** Move the water's colours toward a theme; k = 1 snaps. Runs every frame, so it allocates nothing. */
 export function blendWater(m: THREE.ShaderMaterial, th: Theme, k: number): void {
   const u = m.uniforms;
-  const mix = (name: string, hex: number): void => { (u[name]!.value as THREE.Color).lerp(tmp.setHex(hex), k); };
-  mix('uFloor', th.floor); mix('uWall', th.wall); mix('uLip', th.lip); mix('uDeep', th.deep); mix('uFoam', th.foam);
-  mix('uGlowColor', th.glowColor);
+  lerpTo(u, 'uFloor', th.floor, k); lerpTo(u, 'uWall', th.wall, k); lerpTo(u, 'uLip', th.lip, k);
+  lerpTo(u, 'uDeep', th.deep, k); lerpTo(u, 'uFoam', th.foam, k); lerpTo(u, 'uGlowColor', th.glowColor, k);
   u.uGlow!.value += (th.glow - (u.uGlow!.value as number)) * k;
 }
 

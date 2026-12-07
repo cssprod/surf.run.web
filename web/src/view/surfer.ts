@@ -63,6 +63,12 @@ export function surfboard(color = BOARD): THREE.BufferGeometry {
   return merge(p);
 }
 
+/** Pose from sim values; angles in radians. */
+export interface SurferPose {
+  air: boolean; wiped: boolean; spin: number; flip: number; carve: number; grab: boolean; stun: boolean;
+  foil: boolean; boost: boolean; magnet: boolean; time: number;
+}
+
 export class Surfer {
   /** placed and tilted onto the water by the view */
   readonly root = new THREE.Group();
@@ -102,8 +108,7 @@ export class Surfer {
   }
 
   /** Pose from sim values; angles in radians. */
-  pose(o: { air: boolean; wiped: boolean; spin: number; flip: number; carve: number; grab: boolean; stun: boolean;
-    foil: boolean; boost: boolean; magnet: boolean; time: number }): void {
+  pose(o: SurferPose): void {
     this.rig.rotation.y = o.air ? o.spin : 0;
     this.rig.rotation.x = o.wiped ? 1.2 : o.air ? o.flip : 0;
     this.rig.rotation.z = o.air || o.wiped ? 0 : -o.carve * 0.32;

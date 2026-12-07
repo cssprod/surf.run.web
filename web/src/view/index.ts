@@ -7,7 +7,7 @@ import { MAT, ball, merge, part, rng } from './build';
 import { LEFT_GAP, LEFT_SCALE, LIP_X, LIP_Y, place, widthOf, type Placed } from './profile';
 import { PROPS } from './props';
 import { Sky } from './sky';
-import { Surfer } from './surfer';
+import { Surfer, type SurferPose } from './surfer';
 import { themeOf, type Theme } from './themes';
 import { blendWater, channelGeometry, waterMaterial } from './water';
 
@@ -37,6 +37,13 @@ const DARK_FAR = 42;
 const SURFER_SCALE = 1.35;
 const PICKUP_SCALE = 1.25;
 const CRAFT_SCALE = 0.86;
+/** Pixel-ratio cap: 2 in general, 1.5 on phone-sized high-DPI screens (the water shader is fill-rate bound). */
+const MAX_PIXEL_RATIO = 2;
+const PHONE_PIXEL_RATIO = 1.5;
+const PHONE_SIDE = 600;
+
+/** Recycled models for one item type; `used` counts this frame's. */
+interface Pool { items: THREE.Object3D[]; used: number; solid: boolean }
 
 /** White water chasing the surfer: a pile of foam filling the channel, for a width of 1. */
 function foamBall(): THREE.BufferGeometry {
@@ -89,7 +96,12 @@ export class View {
   private roofs: THREE.Mesh[] = [];
   private foam: THREE.Mesh;
   private surfer = new Surfer();
-  private pools = new Map<string, THREE.Object3D[]>();
+  private pools = new Map<string, Pool>();
+  private poolList: Pool[] = [];
+  /** reused every frame so render() allocates nothing */
+  private poseArgs: SurferPose = {
+    air: false, wiped: false, spin: 0, flip: 0, carve: 0, grab: false, stun: false, foil: false, boost: false, magnet: false, time: 0,
+  };
   private themes: Theme[] = [];
   private first = 0;
   private camTheta = 0;
@@ -100,13 +112,15 @@ export class View {
   private tmp = new THREE.Color();
 
   constructor(parent: HTMLElement) {
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     parent.appendChild(this.renderer.domElement);
     this.scene.fog = this.fog;
     this.scene.add(this.sky.group, this.hemi, this.sun, this.sun.target);
 
     this.channel = new THREE.Mesh(channelGeometry(), this.water);
     this.channel.frustumCulled = false;
+    // After the opaque models (so water hidden behind the surfer and props is never
+    // shaded: it is the costliest shader) and before the horizon (see Sky).
+    this.channel.renderOrder = 1;
     this.scene.add(this.channel);
 
     const roofGeo = roofGeometry();
@@ -127,11 +141,11 @@ export class View {
       const build = PROPS[type];
       if (!build) continue;
       const proto = build();
+      const kind = ITEM_STYLE[type]!.kind;
       const list: THREE.Object3D[] = [];
       for (let i = 0; i < POOL; i++) {
         const m = i === 0 ? proto : proto.clone();
         m.rotation.order = 'ZYX';
-        const kind = ITEM_STYLE[type]!.kind;
         if (kind === 'coin' || kind === 'power') m.scale.setScalar(PICKUP_SCALE);
         // long craft are trimmed to the sim's hit width
         if (type === 'jetski' || type === 'surfer') m.scale.setScalar(CRAFT_SCALE);
@@ -139,7 +153,9 @@ export class View {
         list.push(m);
         this.scene.add(m);
       }
-      this.pools.set(type, list);
+      const pool: Pool = { items: list, used: 0, solid: kind === 'hazard' || kind === 'event' };
+      this.pools.set(type, pool);
+      this.poolList.push(pool);
     }
     this.resize();
     // Developer hook (read-only): lets browser perf tests read renderer.info
@@ -154,6 +170,10 @@ export class View {
   }
 
   resize(): void {
+    const w = window.innerWidth, h = window.innerHeight;
+    const cap = Math.min(w, h) <= PHONE_SIDE ? PHONE_PIXEL_RATIO : MAX_PIXEL_RATIO;
+    const ratio = Math.min(window.devicePixelRatio, cap);
+    if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.aspect = window.innerWidth / window.innerHeight;
     this.camera.aspect = this.aspect;
@@ -240,10 +260,11 @@ export class View {
     this.surfer.root.position.set(sx, sy, 0);
     this.surfer.root.scale.setScalar(SURFER_SCALE);
     this.surfer.root.rotation.z = air ? sp.phi * 0.35 : sp.phi;
-    this.surfer.pose({
-      air, wiped: st.mode === 'wiped', spin: st.spin * DEG, flip: st.flip * DEG, carve, grab: st.grabTicks > 0,
-      stun: st.stunT > 0, foil, boost: st.nitroT > 0, magnet: st.magnetT > 0, time: this.time,
-    });
+    const pa = this.poseArgs;
+    pa.air = air; pa.wiped = st.mode === 'wiped'; pa.spin = st.spin * DEG; pa.flip = st.flip * DEG; pa.carve = carve;
+    pa.grab = st.grabTicks > 0; pa.stun = st.stunT > 0; pa.foil = foil; pa.boost = st.nitroT > 0; pa.magnet = st.magnetT > 0;
+    pa.time = this.time;
+    this.surfer.pose(pa);
 
     // The foam ball: its front is exactly `gap` metres behind the surfer.
     this.foam.position.set(0, 0, st.gap);
@@ -251,22 +272,19 @@ export class View {
 
     // Items inside the visible window, drawn from the pools.
     while (this.first < c.items.length && c.items[this.first]!.s < st.s - Z_BACK) this.first++;
-    const used = new Map<string, number>();
+    const pools = this.poolList;
+    for (let k = 0; k < pools.length; k++) pools[k]!.used = 0;
     for (let i = this.first; i < c.items.length; i++) {
       const it = c.items[i]!;
       const z = -(it.s - st.s);
       if (z < -AHEAD) break;
       const pool = this.pools.get(it.t);
       if (!pool) continue;
-      const style = ITEM_STYLE[it.t]!;
-      const solid = style.kind === 'hazard' || style.kind === 'event';
-      if (taken.has(i) && !solid) continue;
-      const n = used.get(it.t) ?? 0;
-      if (n >= pool.length) continue;
-      used.set(it.t, n + 1);
-      const m = pool[n]!;
+      if (!pool.solid && taken.has(i)) continue;
+      if (pool.used >= pool.items.length) continue;
+      const m = pool.items[pool.used++]!;
       const bob = ((m.userData.bob as number | undefined) ?? 0) * Math.sin(this.time * 3 + i);
-      const off = (it.air ? 2.2 : solid ? 0 : 0.7) + bob;
+      const off = (it.air ? 2.2 : pool.solid ? 0 : 0.7) + bob;
       const p = place(itemTheta(it, st.tick, t), off, R, lip, !!it.air, this.at);
       m.visible = true;
       m.position.set(p.x, p.y, z);
@@ -276,8 +294,9 @@ export class View {
       // The iceberg stands outside the channel, beyond the left wave.
       if (it.t === 'berg') { m.position.set((-LEFT_GAP - LIP_X * LEFT_SCALE) * L - 5, 0, z); m.rotation.z = 0; }
     }
-    for (const [type, pool] of this.pools) {
-      for (let n = used.get(type) ?? 0; n < pool.length && pool[n]!.visible; n++) pool[n]!.visible = false;
+    for (let k = 0; k < pools.length; k++) {
+      const { items, used } = pools[k]!;
+      for (let n = used; n < items.length && items[n]!.visible; n++) items[n]!.visible = false;
     }
 
     // Camera: behind and above, trails the surfer across the channel, pulls back with speed, never sits inside the foam.

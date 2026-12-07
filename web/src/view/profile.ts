@@ -32,12 +32,17 @@ for (let i = 1; i <= STEPS; i++) {
   Y[i] = Y[i - 1]! + Math.sin(phiAt(tm)) / N;
 }
 /** Point on the unit cross-section; t = theta / lip, up to 1 + CURL. */
-export function unit(t: number): { x: number; y: number; phi: number } {
+export function unit(t: number, out: Placed = { x: 0, y: 0, phi: 0 }): Placed {
   const f = Math.min(STEPS, Math.max(0, t * N));
   const i = Math.min(STEPS - 1, Math.floor(f));
   const k = f - i;
-  return { x: X[i]! + (X[i + 1]! - X[i]!) * k, y: Y[i]! + (Y[i + 1]! - Y[i]!) * k, phi: phiAt(t) };
+  out.x = X[i]! + (X[i + 1]! - X[i]!) * k;
+  out.y = Y[i]! + (Y[i + 1]! - Y[i]!) * k;
+  out.phi = phiAt(t);
+  return out;
 }
+/** scratch for place(), which runs for every item every frame */
+const scratch: Placed = { x: 0, y: 0, phi: 0 };
 /** height of the lip above the trough, for a rideable width of 1 */
 export const LIP_Y = Y[N]!;
 export const LIP_X = X[N]!;
@@ -56,7 +61,7 @@ const AIR_Y = 0.91;
  */
 export function place(thetaDeg: number, off: number, R: number, lipDeg: number, air = false, out: Placed = { x: 0, y: 0, phi: 0 }): Placed {
   const L = widthOf(R, lipDeg);
-  const u = unit(thetaDeg / lipDeg);
+  const u = unit(thetaDeg / lipDeg, scratch);
   out.phi = u.phi;
   if (air) {
     out.x = u.x * L + off * AIR_X;
