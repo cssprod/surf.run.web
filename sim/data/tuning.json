@@ -1,0 +1,7 @@
+{
+  "tickHz": 60,
+  "waveSpeed": 12,
+  "startSpeed": 14,
+  "startGap": 20,
+  "lipAngleDeg": 150
+}
