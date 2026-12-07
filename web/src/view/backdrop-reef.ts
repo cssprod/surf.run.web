@@ -52,7 +52,7 @@ function hut(k: Kit, x: number, z: number, s: number, jettyTo: number): void {
     k.smooth.push(part(cyl(s * 0.035, s * 0.035, deck, 5), WOOD_DARK, { at: [x + dx * s, deck / 2, z + dz * s] }));
   }
   k.flat.push(part(box(s * 1.15, s * 0.06, s * 0.85), WOOD, { at: [x, deck, z] }));                               // deck
-  k.flat.push(part(box(s * 0.8, s * 0.5, s * 0.6), 0xffc27a, { at: [x, deck + s * 0.28, z] }));                 // walls
+  k.flat.push(part(box(s * 0.8, s * 0.5, s * 0.6), 0xffa64e, { at: [x, deck + s * 0.28, z] }));                 // walls
   k.flat.push(part(box(s * 0.2, s * 0.3, s * 0.02), WOOD_DARK, { at: [x - s * 0.1, deck + s * 0.18, z + s * 0.31] })); // door
   k.flat.push(part(box(s * 0.16, s * 0.14, s * 0.02), 0x3a2a20, { at: [x + s * 0.22, deck + s * 0.3, z + s * 0.31] })); // window
   k.flat.push(part(cone(s * 0.78, s * 0.7, 4), THATCH, { rot: [0, Math.PI / 4, 0], scale: [1, 1, 0.8], at: [x, deck + s * 0.86, z] }));

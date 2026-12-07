@@ -36,7 +36,7 @@ export const THEMES: Record<string, Theme> = {
   'Bioluminescent Night': {
     skyTop: 0x060a2c, skyHorizon: 0x1b2f6e, fog: 0x101d4a,
     floor: 0x0d2f78, wall: 0x123f96, lip: 0x2f7fe0, deep: 0x071a4c, foam: 0x9ff8ff,
-    sun: 0xbfd4ff, sunPower: 1.1, ambientSky: 0x6f8fe0, ambientWater: 0x1fd0e0, ambientPower: 1.5,
+    sun: 0xdfe8ff, sunPower: 1.7, ambientSky: 0x9fb4f0, ambientWater: 0x3fe0e8, ambientPower: 2.3,
     glow: 1, glowColor: 0x35f0e0, sunDir: [0.4, 0.5, -0.76], sunDisc: 0.9, clouds: 0, cloudColor: 0x2a3c7a, backdrop: 'night',
   },
   'Hurricane Alley': {

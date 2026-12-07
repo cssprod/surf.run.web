@@ -34,9 +34,8 @@ function cottage(k: Kit, x: number, y: number, z: number, s: number, seed: numbe
   const r = rng(seed);
   k.flat.push(part(box(s, s * 0.7, s * 0.7), WALL[seed % 2]!, { at: [x, y + s * 0.35, z] }));
   k.flat.push(part(cone(s * 0.78, s * 0.5, 4), ROOF, { rot: [0, Math.PI / 4, 0], scale: [1, 1, 0.72], at: [x, y + s * 0.95, z] }));
-  const n = 2;
-  for (let i = 0; i < n; i++) {
-    const wx = x + (n === 1 ? 0 : (i - 0.5) * s * 0.45);
+  for (let i = 0; i < 2; i++) {
+    const wx = x + (i - 0.5) * s * 0.45;
     k.glow.push(part(box(s * 0.2, s * 0.22, 0.1), WINDOW[Math.floor(r() * 3)]!, { at: [wx, y + s * 0.38, z + s * 0.36] }));
   }
 }

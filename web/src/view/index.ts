@@ -36,6 +36,7 @@ const DARK_FAR = 42;
 /** The surfer and pickups are drawn larger than life so they read on a phone; hazards stay true to their hit width. */
 const SURFER_SCALE = 1.35;
 const PICKUP_SCALE = 1.25;
+const CRAFT_SCALE = 0.86;
 
 /** White water chasing the surfer: a pile of foam filling the channel, for a width of 1. */
 function foamBall(): THREE.BufferGeometry {
@@ -132,6 +133,8 @@ export class View {
         m.rotation.order = 'ZYX';
         const kind = ITEM_STYLE[type]!.kind;
         if (kind === 'coin' || kind === 'power') m.scale.setScalar(PICKUP_SCALE);
+        // long craft are trimmed to the sim's hit width
+        if (type === 'jetski' || type === 'surfer') m.scale.setScalar(CRAFT_SCALE);
         m.visible = false;
         list.push(m);
         this.scene.add(m);

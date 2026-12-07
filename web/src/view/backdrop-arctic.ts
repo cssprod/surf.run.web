@@ -69,7 +69,7 @@ export function arcticBackdrop(): THREE.Object3D {
   peak(k, 44, -284, 38, 62, 0.42, 3);
   peak(k, 196, -310, 54, 104, 0.48, 4);
   peak(k, 250, -316, 40, 70, 0.45, 5);
-  iceCliff(k, 28, 160, -250, 24, 6);
+  iceCliff(k, 26, 160, -232, 24, 6);
   // left range, lower
   peak(k, -96, -292, 44, 70, 0.45, 7);
   peak(k, -150, -304, 56, 102, 0.48, 8);
