@@ -11,6 +11,8 @@ export type Frame = [number, number, number, number];
 export interface Replay {
   version: 2;
   level: string;
+  /** Endless mode course seed */
+  seed?: number;
   tuning: Tuning;
   frames: Frame[];
   expect: { ticks: number; s: number; score: number; coins: number; mode: Mode; cause: WipeCause };
@@ -35,9 +37,9 @@ export class Recorder {
     if (last && last[0] === c && last[1] === i.spin && last[2] === f) last[3] += 1;
     else this.frames.push([c, i.spin, f, 1]);
   }
-  finish(course: Course, tuning: Tuning, end: SimState): Replay {
+  finish(course: Course, tuning: Tuning, end: SimState, seed?: number): Replay {
     return {
-      version: 2, level: course.id, tuning: { ...tuning }, frames: this.frames,
+      version: 2, level: course.id, ...(seed === undefined ? {} : { seed }), tuning: { ...tuning }, frames: this.frames,
       expect: { ticks: end.tick, s: end.s, score: score(end), coins: end.coins, mode: end.mode, cause: end.cause },
     };
   }

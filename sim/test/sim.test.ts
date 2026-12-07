@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import cove from '../../levels/sunset-cove.json';
-import coral from '../../levels/coral-shallows.json';
+import { ALL_LEVELS } from '../../levels/index';
 import {
-  DEFAULT_TUNING as T, NO_INPUT, Recorder, compileLevel, createState, quantize,
-  replayMatches, runReplay, step, type Course, type Input, type Item, type SimState,
+  BOARDS, DEFAULT_TUNING as T, NO_INPUT, Recorder, applyBoard, buildEndless, compileLevel, createState,
+  itemTheta, playerLevel, quantize, replayMatches, runReplay, step, xpForLevel,
+  type Course, type Input, type Item, type SimState, type Tuning,
 } from '../src/index';
 
 const course = (items: Item[], extra: object = {}, length = 2000): Course =>
@@ -11,15 +11,15 @@ const course = (items: Item[], extra: object = {}, length = 2000): Course =>
 const OPEN = course([]);
 
 type Bot = (st: SimState) => Input;
-function run(bot: Bot, ticks: number, c: Course = OPEN) {
-  let st = createState(c);
+function run(bot: Bot, ticks: number, c: Course = OPEN, t: Tuning = T) {
+  let st = createState(c, t);
   const rec = new Recorder();
   let launches = 0;
   let hits = 0;
   for (let i = 0; i < ticks && st.mode !== 'wiped' && st.mode !== 'done'; i++) {
     const inp = quantize(bot(st));
     rec.push(inp);
-    st = step(st, inp, T, c);
+    st = step(st, inp, t, c);
     if (st.event === 'launch') launches++;
     hits += st.hits.length;
   }
@@ -44,8 +44,9 @@ const jumper = (air: (st: SimState) => Partial<Input>): Bot => {
     return t < 300 ? pump(st) : { ...NO_INPUT, carve: 1 };
   };
 };
-/** follows coins, steers around hazards; no tricks */
+/** follows coins, steers around hazards (predicting moving ones); no tricks */
 function linerBot(c: Course): Bot {
+  const HAZ = ['rock', 'coral', 'kelp', 'ice', 'jetski', 'surfer'];
   return (st) => {
     let target = 60;
     let coinS = Infinity;
@@ -55,10 +56,17 @@ function linerBot(c: Course): Bot {
       if (it.air) continue;
       if ((it.t === 'dollar' || it.t === 'pearl') && it.s < coinS && it.th < 140) { coinS = it.s; target = it.th; }
     }
+    const danger: number[] = [];
     for (let i = st.nextItem; i < c.items.length; i++) {
       const it = c.items[i]!;
-      if (it.s - st.s > 16) break;
-      if (['rock', 'coral', 'kelp'].includes(it.t) && Math.abs(it.th - target) < 22) target = it.th + 34;
+      if (it.s - st.s > 24) break;
+      if (HAZ.includes(it.t)) danger.push(itemTheta(it, st.tick + Math.round(((it.s - st.s) / st.v) * T.tickHz), T));
+    }
+    const clear = (th: number): number => Math.min(999, ...danger.map((d) => Math.abs(d - th)));
+    if (clear(target) < 32) {
+      const options = [10, 35, 60, 85, 110, 135].filter((th) => clear(th) >= 32);
+      options.sort((x, y) => Math.abs(x - st.theta) - Math.abs(y - st.theta));
+      target = options[0] ?? target;
     }
     const d = target - st.theta;
     return { ...NO_INPUT, carve: d > 3 ? 1 : d < -6 ? -1 : 0.25 };
@@ -157,12 +165,109 @@ describe('items', () => {
   });
 });
 
+describe('biome rules', () => {
+  it('a gust pushes theta for its length, then stops', () => {
+    const c = course([{ t: 'gust', s: 5, th: 0, push: 80, len: 30 }]);
+    let st = createState(c);
+    let peak = 0;
+    for (let i = 0; i < 400; i++) { st = step(st, NO_INPUT, T, c); peak = Math.max(peak, st.theta); }
+    expect(peak).toBeGreaterThan(40);
+    expect(st.theta).toBe(0);
+  });
+  it('an iceberg shockwave shoves the surfer up the wall', () => {
+    const c = course([{ t: 'berg', s: 5, th: 0, push: 140, len: 4 }]);
+    let st = createState(c);
+    let peak = 0;
+    for (let i = 0; i < 90; i++) { st = step(st, NO_INPUT, T, c); peak = Math.max(peak, st.theta); }
+    expect(peak).toBeGreaterThan(20);
+    expect(peak).toBeLessThan(70);
+  });
+  it('lightning boosts only a surfer riding high', () => {
+    const c = course([{ t: 'bolt', s: 60, th: 0 }]);
+    expect(run(hold(110), 60 * 6, c).st.s).toBeGreaterThan(run(hold(110), 60 * 6).st.s + 3);
+    expect(run(hold(40), 60 * 6, c).st.s).toBe(run(hold(40), 60 * 6).st.s);
+  });
+  it('a steam vent launches the surfer and lands them where they left', () => {
+    const c = course([{ t: 'vent', s: 20, th: 0 }]);
+    const { st, launches } = run(() => NO_INPUT, 240, c);
+    expect(launches).toBe(1);
+    expect(st.mode).toBe('ride');
+    expect(st.theta).toBeLessThan(5);
+  });
+  it('drifting ice and crossing jet skis hit at their current angle only', () => {
+    let hitCount = 0;
+    for (let th0 = 0; th0 < 150; th0 += 5) {
+      const ice: Item = { t: 'ice', s: 30, th: th0 };
+      const c = course([ice]);
+      let st = createState(c);
+      while (st.nextItem === 0) st = step(st, NO_INPUT, T, c);
+      const at = itemTheta(ice, st.tick, T);
+      expect(at).not.toBe(th0);
+      expect(st.cause === 'ice').toBe(Math.abs(st.theta - at) <= T.iceHalfWidthDeg);
+      if (st.cause === 'ice') hitCount++;
+    }
+    expect(hitCount).toBeGreaterThan(1);
+    expect(hitCount).toBeLessThan(8);
+    const jet: Item = { t: 'jetski', s: 400, th: 70 };
+    const seen = new Set<number>();
+    for (let k = 0; k < 400; k += 20) seen.add(Math.round(itemTheta(jet, k, T) / 10));
+    expect(seen.size).toBeGreaterThan(4);
+  });
+});
+
+describe('progression', () => {
+  it('boards change the tuning they claim to', () => {
+    const [long, short, fish] = BOARDS.map((b) => applyBoard(T, b));
+    expect(short!.turnRateDeg).toBeGreaterThan(long!.turnRateDeg);
+    expect(long!.landToleranceDeg).toBeGreaterThan(short!.landToleranceDeg);
+    // the fish holds more speed idling in the trough
+    expect(run(() => NO_INPUT, 300, OPEN, fish).st.s).toBeGreaterThan(run(() => NO_INPUT, 300, OPEN, long).st.s);
+  });
+  it('locked tricks do nothing', () => {
+    const locked = { ...T, trickLevel: 1 };
+    const flip = run(jumper(() => ({ carve: -1, grab: 3 })), 60 * 9, OPEN, locked).st;
+    expect(flip.cause).toBe('');
+    expect(flip.bestCombo).toBe(0);
+  });
+  it('player level follows lifetime score', () => {
+    expect(playerLevel(0)).toBe(1);
+    expect(playerLevel(xpForLevel(3))).toBe(3);
+    expect(playerLevel(xpForLevel(3) - 1)).toBe(2);
+  });
+});
+
+describe('endless', () => {
+  it('the same seed builds the same course, different seeds differ', () => {
+    const a = buildEndless(ALL_LEVELS, 7);
+    expect(buildEndless(ALL_LEVELS, 7)).toEqual(a);
+    expect(buildEndless(ALL_LEVELS, 8).segs.map((s) => s.id)).not.toEqual(a.segs.map((s) => s.id));
+    expect(a.length).toBeGreaterThanOrEqual(30000);
+    expect(a.items.some((it) => it.t === 'prompt')).toBe(false);
+  });
+  it('switches biome about every 1000 m and speeds up', () => {
+    const c = buildEndless(ALL_LEVELS, 3);
+    const starts = c.segs.filter((s) => s.id.startsWith('transition'));
+    expect(starts.length).toBeGreaterThan(20);
+    expect(starts[1]!.s0 - starts[0]!.s0).toBeGreaterThan(1000);
+    expect(starts[1]!.s0 - starts[0]!.s0).toBeLessThan(1400);
+    expect(starts[1]!.biome).not.toBe(starts[0]!.biome);
+  });
+  it('a bot survives the first 2 km and the run replays exactly', () => {
+    const c = buildEndless(ALL_LEVELS, 11);
+    const { st, rec } = run(linerBot(c), 60 * 150, c);
+    expect(st.cause).toBe('');
+    expect(st.s).toBeGreaterThan(1800);
+    const replay = JSON.parse(JSON.stringify(rec.finish(c, T, st, 11)));
+    expect(replayMatches(replay, runReplay(replay, buildEndless(ALL_LEVELS, replay.seed)))).toBe(true);
+  });
+});
+
 describe('levels', () => {
-  for (const data of [cove, coral]) {
+  for (const data of ALL_LEVELS) {
     const c = compileLevel(data);
     it(`${data.name} can be finished by a no-tricks bot`, () => {
       const { st } = run(linerBot(c), 60 * 240, c);
-      expect(st.cause).toBe('');
+      expect(`${st.cause} at ${Math.round(st.s)} m, theta ${Math.round(st.theta)}`).toBe(` at ${c.length} m, theta ${Math.round(st.theta)}`);
       expect(st.mode).toBe('done');
       expect(st.coins).toBeGreaterThan(20);
     });

@@ -57,3 +57,14 @@ button[disabled] { opacity: .45; cursor: default; }
 #panel .changed { color: #ffd166; }
 #panel input[type=number] { width: 100%; box-sizing: border-box; background: #000; color: #fff; border: 1px solid #456; }
 #panel button { margin: 6px 6px 6px 0; padding: 5px 10px; min-width: 0; font-size: 12px; }
+
+#flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+#powers i.warn { background: #ffd166; color: #1b2a35; }
+#screen { justify-content: safe center; }
+.card.board { border: 1px solid #fff8; border-radius: 10px; background: #ffffff14; padding: 12px 10px; gap: 8px; align-items: center; }
+.card.board::before { display: none; }
+.card.board button { min-width: 0; width: 100%; }
+.stats { display: flex; gap: 10px; justify-content: center; font-size: 12px !important; }
+.book td { padding: 6px 14px !important; } .book .locked { opacity: .5; }
+#screen textarea { width: min(520px, 88vw); background: #000; color: #9fe; font: 11px ui-monospace, monospace; }
+#screen input[type=text] { font: inherit; background: #000; color: #fff; border: 1px solid #fff6; border-radius: 6px; padding: 5px 8px; width: 11em; }

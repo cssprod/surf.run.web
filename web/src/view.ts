@@ -1,7 +1,7 @@
 // Placeholder-art Three.js view of the sim. The surfer stays at z = 0 and the
 // world scrolls past. Reads state, never writes it.
 import * as THREE from 'three';
-import type { Course, LevelData, SimState, Tuning } from '@sim';
+import { itemTheta, type Course, type SimState, type Tuning } from '@sim';
 import { ITEM_STYLE } from './items';
 
 export const DEFAULT_VIEW = {
@@ -86,6 +86,8 @@ export class View {
   readonly renderer = new THREE.WebGLRenderer({ antialias: true });
   private scene = new THREE.Scene();
   private fog = new THREE.Fog(0, 40, AHEAD);
+  private sky = new THREE.Color();
+  private palette: Array<{ sky: THREE.Color; water: THREE.Color; dark: boolean }> = [];
   private camera = new THREE.PerspectiveCamera(75, 1, 0.1, 400);
   private tex = gridTexture();
   private waveMat = new THREE.MeshBasicMaterial({ map: this.tex, vertexColors: true, side: THREE.DoubleSide });
@@ -146,7 +148,8 @@ export class View {
     for (const [type, st] of Object.entries(ITEM_STYLE)) {
       if (st.kind === 'prompt') continue;
       const geo = itemGeometry(st.shape);
-      const mat = new THREE.MeshBasicMaterial({ color: st.color });
+      // jellyfish glow through the dark
+      const mat = new THREE.MeshBasicMaterial({ color: st.color, fog: type !== 'jelly' });
       const list: THREE.Mesh[] = [];
       for (let i = 0; i < POOL; i++) {
         const m = new THREE.Mesh(geo, mat);
@@ -166,11 +169,17 @@ export class View {
     this.camera.updateProjectionMatrix();
   }
 
-  setLevel(d: LevelData, c: Course): void {
-    const sky = new THREE.Color(d.sky || '#8fc7e8');
-    this.scene.background = sky;
-    this.fog.color = sky;
-    this.waveMat.color = new THREE.Color(d.water || '#2a8fb0');
+  setCourse(c: Course): void {
+    this.palette = c.biomes.map((b) => ({
+      sky: new THREE.Color(b.sky || '#8fc7e8'), water: new THREE.Color(b.water || '#2a8fb0'), dark: b.dark,
+    }));
+    const b = this.palette[c.segs[0]?.biome ?? 0]!;
+    this.sky.copy(b.sky);
+    this.scene.background = this.sky;
+    this.fog.color = this.sky;
+    this.fog.near = b.dark ? 5 : 40;
+    this.fog.far = b.dark ? 42 : AHEAD;
+    this.waveMat.color.copy(b.water);
     this.radius = c.segs[0]?.radius ?? 4;
     this.reset();
   }
@@ -194,6 +203,15 @@ export class View {
       this.scene.add(this.wave);
     }
     const seg = c.segs[st.seg]!;
+    // Biome look: blend toward the current segment's palette (Endless switches).
+    const pal = this.palette[seg.biome];
+    if (pal) {
+      const k = Math.min(1, 1.5 * frameDt);
+      this.sky.lerp(pal.sky, k);
+      this.waveMat.color.lerp(pal.water, k);
+      this.fog.near += ((pal.dark ? 5 : 40) - this.fog.near) * k;
+      this.fog.far += ((pal.dark ? 42 : AHEAD) - this.fog.far) * k;
+    }
     this.radius += (seg.radius - this.radius) * Math.min(1, 3 * frameDt);
     const R = this.radius;
     const len = Z_BACK + AHEAD;
@@ -247,17 +265,21 @@ export class View {
       const pool = this.pools.get(it.t);
       if (!pool) continue;
       const style = ITEM_STYLE[it.t]!;
-      if (taken.has(i) && style.kind !== 'hazard') continue;
+      const solid = style.kind === 'hazard' || style.kind === 'event';
+      if (taken.has(i) && !solid) continue;
       const n = used.get(it.t) ?? 0;
       if (n >= pool.length) continue;
       used.set(it.t, n + 1);
       const m = pool[n]!;
-      const ia = it.th * DEG;
-      const off = it.air ? 2.2 : style.kind === 'hazard' ? 0.3 : 0.7;
+      const ia = itemTheta(it, st.tick, t) * DEG;
+      const off = it.air ? 2.2 : solid ? 0.3 : 0.7;
       m.visible = true;
       m.position.set((R - off) * Math.sin(ia), R - (R - off) * Math.cos(ia), z);
-      m.rotation.z = ia;
-      if (style.kind !== 'hazard') m.rotation.y = this.time * 3;
+      m.rotation.set(0, 0, ia);
+      if (it.t === 'berg') m.position.set(-9, 1.5, z);
+      else if (it.t === 'vent') m.rotation.x = Math.PI / 2;
+      else if (it.t === 'gust') m.rotation.x = this.time * 6;
+      else if (!solid || it.t === 'bolt') m.rotation.y = this.time * 3;
       else if (it.t === 'jelly') m.position.y += Math.sin(this.time * 4 + i) * 0.2;
     }
     for (const [type, pool] of this.pools) {

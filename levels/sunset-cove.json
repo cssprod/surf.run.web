@@ -1,5 +1,5 @@
 {"id":"sunset-cove","name":"Sunset Cove","sky":"#f6a26b","water":"#2a7f9e","chunks":[
-    {"id":"cove-carve","length":150,"waveSpeed":10,"items":[
+    {"id":"cove-carve","weight":0.4,"length":150,"waveSpeed":10,"items":[
       {"t":"prompt","s":4,"th":0,"text":"carve"},
       {"t":"dollar","s":30,"th":0},
       {"t":"dollar","s":38,"th":13},
@@ -72,7 +72,7 @@
       {"t":"dollar","s":118,"th":55},
       {"t":"rock","s":120,"th":0}
     ]},
-    {"id":"cove-launch","length":190,"waveSpeed":10,"items":[
+    {"id":"cove-launch","weight":0.6,"length":190,"waveSpeed":10,"items":[
       {"t":"prompt","s":0,"th":0,"text":"launch"},
       {"t":"dollar","s":12,"th":40},
       {"t":"dollar","s":19,"th":67},

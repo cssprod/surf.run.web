@@ -14,10 +14,19 @@ recorded web runs exactly.
 - `levels/*.json` one file per level: chunks with `length`, `waveSpeed`,
   optional `radius` and `closeOut`, and `items` at `(s, th)`. Item types and
   rules: `touch()` in the sim; looks: `web/src/items.ts`.
+- `levels/index.ts` registry: `CAMPAIGN` (5 biomes, in unlock order), `BONUS`
+  (Lava Tubes). Endless: `buildEndless(levels, seed)` in the sim.
+- `sim/data/boards.json` board prices and stat multipliers (`applyBoard`).
+  Trick unlock levels are in `tricks.json`; the game passes the player level
+  as `tuning.trickLevel`.
+- Biome rules are items too: gust, berg, bolt, vent, and moving hazards
+  ice / jetski / surfer whose angle comes from `itemTheta(item, tick)`.
 - `sim/src/replay.ts` input recording; always `quantize()` before `step()`.
 - `web/` view.ts (render only, pooled meshes), input.ts, audio.ts (synth),
   panel.ts (live tuning, key `` ` ``), main.ts (screens, HUD, save),
   editor.ts + editor.html (level editor; saves to localStorage `surfrun.custom`).
+- `web/src/track.ts` local beta event log; `tools/beta-report.mjs` turns
+  exports into the Phase 3 gate numbers. `docs/beta-plan.md` is the procedure.
 - `docs/economy.md` economy design. `window.__surf` exposes state for
   browser play-tests.
 
@@ -34,4 +43,6 @@ recorded web runs exactly.
 - Feel changes found in the tuning panel must be copied back to `tuning.json`.
 
 ## Status
-Phases 0-2 built. Phase 1 and 2 human play-test gates have not been run.
+Phases 0-3 are built up to the start of the closed beta. Not done, because
+they need people: the Phase 1 and 2 play-test gates, both beta rounds, and
+the tuning freeze. Phase 4 (handoff package) must wait for the freeze.

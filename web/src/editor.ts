@@ -1,8 +1,7 @@
 // Lightweight level editor: places items on a flattened barrel (distance x
 // angle) and saves level JSON in the format sim/compileLevel() reads.
 import { DEFAULT_TUNING, type Chunk, type Item, type LevelData } from '@sim';
-import cove from '../../levels/sunset-cove.json';
-import coral from '../../levels/coral-shallows.json';
+import { ALL_LEVELS } from '../../levels/index';
 import { ITEM_STYLE, hex } from './items';
 import { store } from './panel';
 
@@ -15,11 +14,11 @@ const AIR = 44;      // height of the air band
 const PAD = 14;
 const H = AIR + LIP * PY + PAD * 2;
 
-const sources: Record<string, LevelData> = { 'sunset-cove': cove, 'coral-shallows': coral };
+const sources: Record<string, LevelData> = Object.fromEntries(ALL_LEVELS.map((l) => [l.id, l]));
 const saved = store.get<LevelData | null>('surfrun.custom', null);
 if (saved?.chunks?.length) sources['custom'] = saved;
 
-let level: LevelData = clone(saved?.chunks?.length ? saved : cove);
+let level: LevelData = clone(saved?.chunks?.length ? saved : ALL_LEVELS[0]!);
 let ci = 0;
 let tool = 'dollar';
 const chunk = (): Chunk => level.chunks[ci]!;
@@ -66,7 +65,16 @@ function draw(): void {
     const y = yOf(it);
     g.fillStyle = hex(st.color);
     g.beginPath();
-    if (st.kind === 'hazard') g.rect(x - 6, y - 6, 12, 12);
+    if (it.t === 'gust' || it.t === 'berg') {
+      // pushed zone: bar along its length with an arrow for the direction
+      g.globalAlpha = 0.35;
+      g.fillRect(x, PAD + AIR, Math.max(6, (it.len ?? 4) * PX), LIP * PY);
+      g.globalAlpha = 1;
+      g.fillStyle = '#fff';
+      g.fillText(`${it.t} ${(it.push ?? 0) > 0 ? '▲' : '▼'}`, x + 4, y);
+      g.fillStyle = hex(st.color);
+    }
+    if (st.kind === 'hazard' || st.kind === 'event') g.rect(x - 6, y - 6, 12, 12);
     else if (st.kind === 'prompt') { g.moveTo(x, y - 8); g.lineTo(x + 8, y + 6); g.lineTo(x - 8, y + 6); }
     else g.arc(x, y, st.kind === 'power' ? 8 : 5, 0, Math.PI * 2);
     g.fill();
@@ -121,6 +129,9 @@ cv.addEventListener('click', (e) => {
     const th = air ? LIP : Math.max(0, Math.min(LIP, Math.round((LIP - (y - PAD - AIR) / PY) / 5) * 5));
     const it: Item = { t: tool, s, th };
     if (air || tool === 'jelly') { it.air = true; it.th = LIP; }
+    // gust / iceberg: placed in the upper half pushes up the wall, lower half pushes down
+    if (tool === 'gust') { it.push = th >= LIP / 2 ? DEFAULT_TUNING.gustPushDeg : -DEFAULT_TUNING.gustPushDeg; it.len = DEFAULT_TUNING.gustLen; }
+    if (tool === 'berg') { it.push = th >= LIP / 2 ? DEFAULT_TUNING.bergPushDeg : -DEFAULT_TUNING.bergPushDeg; it.len = DEFAULT_TUNING.bergLen; }
     if (tool === 'prompt') {
       it.th = 0;
       delete it.air;
@@ -139,7 +150,7 @@ cv.addEventListener('click', (e) => {
 // --- level and chunk fields -------------------------------------------------------
 const pick = $<HTMLSelectElement>('l-pick');
 pick.innerHTML = Object.keys(sources).map((k) => `<option value="${k}">${k}</option>`).join('');
-pick.value = saved?.chunks?.length ? 'custom' : 'sunset-cove';
+pick.value = saved?.chunks?.length ? 'custom' : ALL_LEVELS[0]!.id;
 pick.addEventListener('change', () => { level = clone(sources[pick.value]!); ci = 0; refresh(); });
 $('l-name').addEventListener('change', (e) => { level.name = (e.target as HTMLInputElement).value; });
 $('l-sky').addEventListener('input', (e) => { level.sky = (e.target as HTMLInputElement).value; });

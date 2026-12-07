@@ -6,6 +6,7 @@ const at = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
 export default defineConfig({
   root: 'web',
   base: './',
+  define: { __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16)) },
   resolve: { alias: { '@sim': at('./sim/src/index.ts') } },
   build: {
     outDir: '../dist',

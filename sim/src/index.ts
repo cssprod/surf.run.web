@@ -3,10 +3,31 @@
 // replaying recorded inputs. The numbered tick order in step() is the spec.
 import defaultTuning from '../data/tuning.json';
 import tricks from '../data/tricks.json';
+import boards from '../data/boards.json';
 
 export type Tuning = typeof defaultTuning;
 export const DEFAULT_TUNING: Tuning = defaultTuning;
 export const TRICKS = tricks;
+export type Board = (typeof boards)[number];
+export const BOARDS: Board[] = boards;
+
+/** Board stats are multipliers applied to the tuning for the run. */
+export function applyBoard(t: Tuning, b: Board): Tuning {
+  return {
+    ...t,
+    turnRateDeg: t.turnRateDeg * b.turn,
+    landToleranceDeg: t.landToleranceDeg * b.land,
+    flatBonus: t.flatBonus + b.flat,
+  };
+}
+
+/** Player level from lifetime score: level n needs xpPerLevel * (n-1)^2. */
+export function playerLevel(xp: number): number {
+  return 1 + Math.floor(Math.sqrt(Math.max(0, xp) / TRICKS.xpPerLevel));
+}
+export function xpForLevel(level: number): number {
+  return TRICKS.xpPerLevel * (level - 1) * (level - 1);
+}
 
 /** One tick of player input. Quantize (see replay.ts) before stepping. */
 export interface Input {
@@ -22,8 +43,11 @@ export const NO_INPUT: Input = { carve: 0, stall: false, spin: 0, grab: 0 };
 
 // --- level data ---------------------------------------------------------------
 /**
- * Item types: dollar, pearl, wax (collectibles); rock, coral, kelp, jelly
- * (hazards); foil, magnet, nitro (power-ups); prompt (tutorial text, no rule).
+ * Item types. Collectibles: dollar, pearl, wax. Static hazards: rock, coral,
+ * kelp, jelly (air). Moving hazards (angle from itemTheta): ice, jetski,
+ * surfer. Power-ups: foil, magnet, nitro. Biome events: gust (pushes theta
+ * for `len` metres), berg (short hard shove), bolt (speed boost if riding
+ * high), vent (auto-launch). prompt: tutorial text, no rule.
  */
 export interface Item {
   t: string;
@@ -34,6 +58,10 @@ export interface Item {
   /** true = only reachable in the air */
   air?: boolean;
   text?: string;
+  /** gust, berg: degrees per second, positive = up the wall */
+  push?: number;
+  /** gust, berg: metres the push lasts */
+  len?: number;
 }
 export interface Chunk {
   id: string;
@@ -42,6 +70,8 @@ export interface Chunk {
   radius?: number;
   /** [from, to] metres inside the chunk where the wave closes out */
   closeOut?: number[];
+  /** Endless mode pick weight (default 1; 0 = never) */
+  weight?: number;
   items: Item[];
 }
 export interface LevelData {
@@ -49,9 +79,15 @@ export interface LevelData {
   name: string;
   sky: string;
   water: string;
+  /** view only: short sight distance */
+  dark?: boolean;
   chunks: Chunk[];
 }
+export interface Biome {
+  name: string; sky: string; water: string; dark: boolean;
+}
 export interface Seg {
+  id: string; biome: number;
   s0: number; s1: number; waveSpeed: number; radius: number; close0: number; close1: number;
 }
 /** A level flattened for the sim: absolute positions, items sorted by s. */
@@ -60,29 +96,96 @@ export interface Course {
   length: number;
   segs: Seg[];
   items: Item[];
+  biomes: Biome[];
+}
+
+const biomeOf = (d: LevelData): Biome => ({ name: d.name, sky: d.sky, water: d.water, dark: !!d.dark });
+
+function addChunk(c: Chunk, biome: number, s: number, speedAdd: number, segs: Seg[], items: Item[], t: Tuning): number {
+  const co = c.closeOut && c.closeOut.length === 2 ? c.closeOut : null;
+  segs.push({
+    id: c.id, biome, s0: s, s1: s + c.length,
+    waveSpeed: (c.waveSpeed ?? t.waveSpeed) + speedAdd, radius: c.radius ?? t.barrelRadius,
+    close0: co ? s + co[0]! : -1, close1: co ? s + co[1]! : -1,
+  });
+  for (const it of c.items) items.push({ ...it, s: s + it.s });
+  return s + c.length;
 }
 
 export function compileLevel(d: LevelData, t: Tuning = DEFAULT_TUNING): Course {
   const segs: Seg[] = [];
   const items: Item[] = [];
   let s = 0;
-  for (const c of d.chunks) {
-    const co = c.closeOut && c.closeOut.length === 2 ? c.closeOut : null;
-    segs.push({
-      s0: s, s1: s + c.length,
-      waveSpeed: c.waveSpeed ?? t.waveSpeed, radius: c.radius ?? t.barrelRadius,
-      close0: co ? s + co[0]! : -1, close1: co ? s + co[1]! : -1,
-    });
-    for (const it of c.items) items.push({ ...it, s: s + it.s });
-    s += c.length;
+  for (const c of d.chunks) s = addChunk(c, 0, s, 0, segs, items, t);
+  items.sort((a, b) => a.s - b.s);
+  return { id: d.id, length: s, segs, items, biomes: [biomeOf(d)] };
+}
+
+/** Small seeded generator (mulberry32). The only source of randomness in the sim. */
+export function rng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let x = a;
+    x = Math.imul(x ^ (x >>> 15), x | 1);
+    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Endless mode: chunks drawn at random (by weight) from one biome's pool,
+ * switching biome every endlessBiomeLength metres through a short empty
+ * transition chunk. The wave speeds up a little with every biome. The same
+ * seed always builds the same course.
+ */
+export function buildEndless(levels: LevelData[], seed: number, t: Tuning = DEFAULT_TUNING, total = 30000): Course {
+  const rand = rng(seed);
+  const segs: Seg[] = [];
+  const items: Item[] = [];
+  let s = 0;
+  let prev = -1;
+  for (let n = 0; s < total; n++) {
+    let b = Math.floor(rand() * levels.length);
+    if (b === prev) b = (b + 1) % levels.length;
+    prev = b;
+    const pool = levels[b]!.chunks.filter((c) => (c.weight ?? 1) > 0);
+    const sum = pool.reduce((a, c) => a + (c.weight ?? 1), 0);
+    const speedAdd = n * t.endlessSpeedRamp;
+    const baseSpeed = pool[0]?.waveSpeed ?? t.waveSpeed;
+    s = addChunk(
+      { id: `transition-${n}`, length: 80, waveSpeed: baseSpeed, items: [20, 30, 40, 50, 60].map((x) => ({ t: 'dollar', s: x, th: 40 })) },
+      b, s, speedAdd, segs, items, t,
+    );
+    const end = s + t.endlessBiomeLength;
+    while (s < end && pool.length > 0) {
+      let r = rand() * sum;
+      let c = pool[0]!;
+      for (const p of pool) { r -= p.weight ?? 1; if (r <= 0) { c = p; break; } }
+      s = addChunk({ ...c, items: c.items.filter((it) => it.t !== 'prompt') }, b, s, speedAdd, segs, items, t);
+    }
   }
   items.sort((a, b) => a.s - b.s);
-  return { id: d.id, length: s, segs, items };
+  return { id: 'endless', length: s, segs, items, biomes: levels.map(biomeOf) };
+}
+
+/** Where a moving hazard is on the wall at a given tick (degrees). */
+export function itemTheta(it: Item, tick: number, t: Tuning): number {
+  const time = tick / t.tickHz;
+  const lip = t.lipAngleDeg;
+  if (it.t === 'ice') return (((it.th - t.iceDriftDeg * time) % lip) + lip) % lip;
+  if (it.t === 'jetski' || it.t === 'surfer') {
+    const jet = it.t === 'jetski';
+    const ph = time / (jet ? t.jetskiPeriod : t.surferPeriod) + it.s * 0.013;
+    const tri = 4 * Math.abs(ph - Math.floor(ph + 0.5)) - 1;
+    return clamp(it.th + (jet ? t.jetskiAmpDeg : t.surferAmpDeg) * tri, 0, lip - 5);
+  }
+  return it.th;
 }
 
 // --- state --------------------------------------------------------------------
 export type Mode = 'ride' | 'air' | 'wiped' | 'done';
-export type WipeCause = '' | 'foam' | 'landing' | 'rock' | 'coral';
+export type WipeCause = '' | 'foam' | 'landing' | 'rock' | 'coral' | 'ice' | 'crash';
 export type SimEvent = '' | 'launch' | 'land' | 'wipe' | 'finish';
 
 export interface SimState {
@@ -127,6 +230,11 @@ export interface SimState {
   foilT: number;
   magnetT: number;
   nitroT: number;
+  /** wind or shockwave pushing theta (deg/s) until distance gustEnd */
+  gustPush: number;
+  gustEnd: number;
+  /** angle the surfer returns to the face at after this jump */
+  landTheta: number;
 }
 
 const NONE: readonly number[] = [];
@@ -138,7 +246,7 @@ export function createState(c: Course, t: Tuning = DEFAULT_TUNING): SimState {
     s: 0, v: wave + t.startLead, theta: 0, gap: t.startGap, seg: 0, nextItem: 0,
     airH: 0, airVy: 0, spin: 0, flip: 0, grab: 0, grabTicks: 0,
     points: 0, coins: 0, combo: 0, comboT: 0, bestCombo: 0, lastTrick: 0, lastLabel: '',
-    stunT: 0, foilT: 0, magnetT: 0, nitroT: 0,
+    stunT: 0, foilT: 0, magnetT: 0, nitroT: 0, gustPush: 0, gustEnd: 0, landTheta: 0,
   };
 }
 
@@ -150,7 +258,9 @@ export function comboMult(combo: number, t: Tuning): number {
 }
 
 const DEG = Math.PI / 180;
-const clamp = (x: number, lo: number, hi: number): number => (x < lo ? lo : x > hi ? hi : x);
+function clamp(x: number, lo: number, hi: number): number {
+  return x < lo ? lo : x > hi ? hi : x;
+}
 const offUpright = (deg: number): number => {
   const m = Math.abs(deg) % 360;
   return Math.min(m, 360 - m);
@@ -160,6 +270,15 @@ function wipe(st: SimState, cause: WipeCause): void {
   st.mode = 'wiped';
   st.cause = cause;
   st.event = 'wipe';
+}
+
+function launch(st: SimState, vy: number, landTheta: number): void {
+  st.mode = 'air';
+  st.event = 'launch';
+  st.airH = 0;
+  st.airVy = vy;
+  st.landTheta = landTheta;
+  st.spin = 0; st.flip = 0; st.grab = 0; st.grabTicks = 0;
 }
 
 function land(st: SimState, t: Tuning): void {
@@ -194,7 +313,7 @@ function land(st: SimState, t: Tuning): void {
   st.lastTrick = pts;
   st.lastLabel = names.join(' + ');
   st.v += t.landBoost;
-  st.theta = t.landThetaDeg;
+  st.theta = st.landTheta;
   st.spin = 0;
   st.flip = 0;
   st.grab = 0;
@@ -226,6 +345,29 @@ function touch(st: SimState, it: Item, t: Tuning): boolean {
     case 'kelp':
       if (st.foilT > 0 || !near(t.kelpHalfWidthDeg)) return false;
       st.v -= t.kelpSlow;
+      return true;
+    case 'ice':
+    case 'jetski':
+    case 'surfer': {
+      const half = it.t === 'ice' ? t.iceHalfWidthDeg : t.crashHalfWidthDeg;
+      if (st.mode !== 'ride' || Math.abs(st.theta - itemTheta(it, st.tick, t)) > half) return false;
+      wipe(st, it.t === 'ice' ? 'ice' : 'crash');
+      return true;
+    }
+    case 'gust':
+      st.gustPush = it.push ?? t.gustPushDeg;
+      st.gustEnd = it.s + (it.len ?? t.gustLen);
+      return true;
+    case 'berg':
+      st.gustPush = it.push ?? t.bergPushDeg;
+      st.gustEnd = it.s + (it.len ?? t.bergLen);
+      return true;
+    case 'bolt':
+      if (st.mode === 'ride' && st.theta >= t.boltMinThetaDeg) st.nitroT = Math.max(st.nitroT, t.boltTime);
+      return true;
+    case 'vent':
+      if (!near(t.ventHalfWidthDeg)) return false;
+      launch(st, t.ventVy, st.theta);
       return true;
     case 'jelly':
       if (st.mode !== 'air') return false;
@@ -260,13 +402,14 @@ export function step(prev: SimState, rawInput: Input, t: Tuning, c: Course): Sim
     // 1. Carve against the wave's push toward the trough.
     const turn = t.turnRateDeg / (1 + t.turnSpeedFalloff * st.v);
     const th0 = st.theta;
-    const th = clamp(th0 + (carve * turn - t.wavePushDeg) * dt, 0, lip);
+    const gust = st.s < st.gustEnd ? st.gustPush : 0;
+    const th = clamp(th0 + (carve * turn - t.wavePushDeg + gust) * dt, 0, lip);
     st.theta = th;
     // 2. Gravity along the wall: climbing costs speed, dropping pays more back.
     const dh = seg.radius * (Math.cos(th0 * DEG) - Math.cos(th * DEG));
     st.v -= (dh > 0 ? t.climbCost : t.dropGain) * dh;
     // 3. Speed settles toward a cruise speed that is higher on a high line.
-    const cruise = wave + t.cruiseOffset + t.highLineBonus * (th / lip);
+    const cruise = wave + t.cruiseOffset + t.highLineBonus * (th / lip) + t.flatBonus * (1 - th / lip);
     st.v += (cruise - st.v) * t.speedRelax * dt;
     // 4. Stall, nitro, speed limits.
     const floor = wave + t.stallFloorOffset;
@@ -280,19 +423,15 @@ export function step(prev: SimState, rawInput: Input, t: Tuning, c: Course): Sim
     }
     // 6. Lip launch (the lip is shut inside a close-out).
     if (!closing && th >= lip && carve > 0 && st.v >= wave + t.launchMinOffset) {
-      st.mode = 'air';
-      st.event = 'launch';
-      st.airH = 0;
-      st.airVy = t.launchVy + t.launchVyPerSpeed * (st.v - (wave + t.launchMinOffset));
-      st.spin = 0; st.flip = 0; st.grab = 0; st.grabTicks = 0;
+      launch(st, t.launchVy + t.launchVyPerSpeed * (st.v - (wave + t.launchMinOffset)), t.landThetaDeg);
     }
   } else {
     // Air: ballistic arc off the face; spin, backflip, grab; land or wipe out.
     st.airVy -= t.airGravity * dt;
     st.airH += st.airVy * dt;
     st.spin += clamp(input.spin, -1, 1) * t.spinRateDeg * dt;
-    if (carve < 0) st.flip += -carve * t.flipRateDeg * dt;
-    if (input.grab > 0) {
+    if (carve < 0 && TRICKS.flip.level <= t.trickLevel) st.flip += -carve * t.flipRateDeg * dt;
+    if (input.grab > 0 && (TRICKS.grabs[input.grab - 1]?.level ?? 99) <= t.trickLevel) {
       if (st.grab === 0) st.grab = input.grab;
       if (input.grab === st.grab) st.grabTicks += 1;
     }

@@ -19,11 +19,11 @@ One soft currency: coins. There is no second currency and no coin packs.
 Current levels pay roughly 70 to 150 coins for a full clear (Sunset Cove about
 100 placed, Coral Shallows about 150), less for a typical first run.
 
-## Sinks (built in Phase 3)
+## Sinks (prices live in `sim/data/boards.json`)
 | Item | Price target | Reasoning |
 | --- | --- | --- |
-| Second board | 300 to 500 | Plan gate: affordable within about 3 to 5 runs |
-| Third board | 1,200 to 1,500 | A few sessions |
+| Shortboard | 350 | Plan gate: affordable within about 3 to 5 runs |
+| Fish | 900 | A few sessions |
 | Trick book unlocks | by player level, not coins | Keeps coins for boards |
 
 No consumables are sold for coins: power-ups come only from the level, so a
