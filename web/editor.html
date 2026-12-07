@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Surf Run level editor</title>
+    <style>
+      body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #101820; color: #fff; }
+      header, #chunkbar, #tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; }
+      header { background: #0b1d2a; }
+      h1 { font-size: 16px; margin: 0 12px 0 0; }
+      button, select, input, a.btn { font: inherit; color: #fff; background: #ffffff1c; border: 1px solid #fff6; border-radius: 6px; padding: 5px 10px; text-decoration: none; }
+      select option { color: #000; }
+      input[type=number], input[type=text] { width: 5.5em; background: #000; }
+      input#c-id, input#l-name { width: 10em; }
+      #tools button { display: flex; align-items: center; gap: 6px; }
+      #tools button.on { outline: 2px solid #ffd166; background: #ffffff38; }
+      #tools i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+      #wrap { overflow-x: auto; margin: 0 12px; border: 1px solid #fff3; background: #0b2a3a; }
+      canvas { display: block; cursor: crosshair; }
+      #help { padding: 6px 12px; opacity: .75; font-size: 13px; }
+      textarea { display: block; width: calc(100% - 24px); height: 150px; margin: 8px 12px; box-sizing: border-box; background: #000; color: #9fe; font: 12px ui-monospace, monospace; }
+      #status { color: #4be0a0; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Level editor</h1>
+      <label>Level <select id="l-pick"></select></label>
+      <label>Name <input id="l-name" type="text" /></label>
+      <label>Sky <input id="l-sky" type="color" /></label>
+      <label>Water <input id="l-water" type="color" /></label>
+      <label>Load file <input id="l-file" type="file" accept=".json,application/json" /></label>
+      <button id="save">Save for play-test + copy JSON</button>
+      <a class="btn" href="./index.html">Open game</a>
+      <span id="status"></span>
+    </header>
+    <div id="chunkbar">
+      <label>Chunk <select id="c-pick"></select></label>
+      <button id="c-add">+ chunk</button><button id="c-del">Delete chunk</button>
+      <label>id <input id="c-id" type="text" /></label>
+      <label>length m <input id="c-len" type="number" min="50" max="400" step="10" /></label>
+      <label>wave speed <input id="c-speed" type="number" min="6" max="20" step="0.5" /></label>
+      <label>radius <input id="c-rad" type="number" min="2.5" max="6" step="0.1" /></label>
+      <label>close-out from <input id="c-co0" type="number" step="5" placeholder="none" /></label>
+      <label>to <input id="c-co1" type="number" step="5" placeholder="none" /></label>
+    </div>
+    <div id="tools"></div>
+    <div id="help">Flattened barrel: left to right is distance, bottom is the trough (0°), the orange line is the lip (150°), the band above it is the air. Click to place the selected item; click an item to remove it.</div>
+    <div id="wrap"><canvas id="cv"></canvas></div>
+    <textarea id="json" readonly placeholder="Saved level JSON appears here. Paste it into levels/<id>.json."></textarea>
+    <script type="module" src="/src/editor.ts"></script>
+  </body>
+</html>

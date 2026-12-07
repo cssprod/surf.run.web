@@ -1,12 +1,16 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
+const at = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
+
 export default defineConfig({
   root: 'web',
   base: './',
-  resolve: {
-    alias: { '@sim': fileURLToPath(new URL('./sim/src/index.ts', import.meta.url)) },
+  resolve: { alias: { '@sim': at('./sim/src/index.ts') } },
+  build: {
+    outDir: '../dist',
+    emptyOutDir: true,
+    rollupOptions: { input: { index: at('./web/index.html'), editor: at('./web/editor.html') } },
   },
-  build: { outDir: '../dist', emptyOutDir: true },
   test: { root: '.', include: ['sim/test/**/*.test.ts'], environment: 'node' },
 });

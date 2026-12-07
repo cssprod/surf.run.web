@@ -1,0 +1,9 @@
+{
+  "spin": { "name": "Spin", "score": 100 },
+  "flip": { "name": "Backflip", "score": 150 },
+  "grabs": [
+    { "name": "Rail Grab", "mult": 1 },
+    { "name": "Tail Grab", "mult": 1.3 },
+    { "name": "Stalefish", "mult": 1.6 }
+  ]
+}

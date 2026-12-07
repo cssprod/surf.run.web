@@ -6,24 +6,32 @@ recorded web runs exactly.
 
 ## Layout
 - `sim/` pure gameplay logic. No DOM, Three.js, `Date`, `Math.random` or
-  `performance` here (its tsconfig has no DOM lib). Fixed 60 Hz `step()`,
-  state is `s` (distance), `v` (speed), `theta` (angle around barrel, deg).
-- `sim/data/tuning.json` every gameplay number lives here, never inline.
-- `levels/*.json` chunk lists; `boards.json`, `tricks.json` come in Phase 3.
-- `web/` Three.js view, input, UI. Imports the sim as `@sim`.
+  `performance` here (its tsconfig has no DOM lib). Fixed 60 Hz `step()`;
+  the numbered tick order in `sim/src/index.ts` is the spec Unity copies.
+- `sim/data/tuning.json` every gameplay number; `tricks.json` trick names
+  and scores. Never inline a constant. Speeds are offsets from the chunk's
+  wave speed.
+- `levels/*.json` one file per level: chunks with `length`, `waveSpeed`,
+  optional `radius` and `closeOut`, and `items` at `(s, th)`. Item types and
+  rules: `touch()` in the sim; looks: `web/src/items.ts`.
+- `sim/src/replay.ts` input recording; always `quantize()` before `step()`.
+- `web/` view.ts (render only, pooled meshes), input.ts, audio.ts (synth),
+  panel.ts (live tuning, key `` ` ``), main.ts (screens, HUD, save),
+  editor.ts + editor.html (level editor; saves to localStorage `surfrun.custom`).
+- `docs/economy.md` economy design. `window.__surf` exposes state for
+  browser play-tests.
 
 ## Commands
 - `npm run check` typecheck + tests + production build (run before commit)
-- `npm test` sim unit tests (vitest) · `npm run dev` Vite dev server
+- `npm test` sim unit tests (vitest), incl. bots that must finish each level
+- `npm run dev` Vite dev server
 
 ## Rules
 - New mechanics: rule in `sim/` with a test, constants in `tuning.json`,
-  visual in `web/`. Randomness must come from a seeded RNG in sim state.
-- Phase gates in the plan are hard: no content before the Phase 1 feel gate.
+  visual in `web/`. Any randomness must come from a seeded RNG in sim state.
+- A new level must be added to the `levels` tests so a bot proves it is
+  finishable and replays exactly.
+- Feel changes found in the tuning panel must be copied back to `tuning.json`.
 
-## Phase 1 state
-- Movement model and tick order: `sim/src/index.ts` (`step`). Replays:
-  `sim/src/replay.ts`; always `quantize()` input before `step()`.
-- Web: `view.ts` (render only), `input.ts`, `panel.ts` (live tuning, key `` ` ``),
-  `main.ts` (run flow, HUD). Test level: `levels/greybox.json`.
-- Feel changes found in the panel must be copied back into `tuning.json`.
+## Status
+Phases 0-2 built. Phase 1 and 2 human play-test gates have not been run.

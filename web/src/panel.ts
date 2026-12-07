@@ -34,9 +34,9 @@ export function addSection<T extends Record<string, number>>(
     name.textContent = k;
     const range = document.createElement('input');
     range.type = 'range';
-    range.min = '0';
-    range.max = String(d === 0 ? 10 : d * 3);
-    range.step = String(d === 0 ? 0.1 : d / 100);
+    range.min = String(d < 0 ? d * 3 : 0);
+    range.max = String(d === 0 ? 10 : d < 0 ? 0 : d * 3);
+    range.step = String(d === 0 ? 0.1 : Math.abs(d) / 100);
     const num = document.createElement('input');
     num.type = 'number';
     num.step = range.step;

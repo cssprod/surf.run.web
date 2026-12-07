@@ -1,7 +1,8 @@
-// Grey-box Three.js view of the sim. The surfer stays at z = 0 and the world
-// scrolls past (texture offset + rock positions). Reads state, never writes it.
+// Placeholder-art Three.js view of the sim. The surfer stays at z = 0 and the
+// world scrolls past. Reads state, never writes it.
 import * as THREE from 'three';
-import type { Level, SimState, Tuning } from '@sim';
+import type { Course, LevelData, SimState, Tuning } from '@sim';
+import { ITEM_STYLE } from './items';
 
 export const DEFAULT_VIEW = {
   fov: 75,
@@ -16,8 +17,8 @@ export type ViewTuning = typeof DEFAULT_VIEW;
 const DEG = Math.PI / 180;
 const TILE = 4;
 const Z_BACK = 25;
-const Z_FRONT = -150;
-const BG = 0x8fc7e8;
+const AHEAD = 150;
+const POOL = 28;
 
 function gridTexture(): THREE.Texture {
   const c = document.createElement('canvas');
@@ -28,7 +29,7 @@ function gridTexture(): THREE.Texture {
   g.fillStyle = '#ffffff';
   g.fillRect(0, 0, 64, 64);
   g.fillRect(64, 64, 64, 64);
-  g.strokeStyle = '#6b8796';
+  g.strokeStyle = '#8aa3b0';
   g.lineWidth = 3;
   g.strokeRect(0, 0, 128, 128);
   const tex = new THREE.CanvasTexture(c);
@@ -38,66 +39,123 @@ function gridTexture(): THREE.Texture {
   return tex;
 }
 
+/** Unit-radius arc strip from angle a0 to a1 (degrees), z from 0 to -1. */
+function arcStrip(a0: number, a1: number, n: number, flatLeft: boolean): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const col: number[] = [];
+  const idx: number[] = [];
+  const vert = (x: number, y: number, u: number, shade: number): void => {
+    for (const z of [0, -1]) {
+      pos.push(x, y, z);
+      uv.push(u, -z);
+      col.push(0.55 + 0.45 * shade, 0.55 + 0.45 * shade, 0.55 + 0.45 * shade);
+    }
+  };
+  if (flatLeft) vert(-20, 0, -20, 0.3);
+  for (let i = 0; i <= n; i++) {
+    const a = (a0 + ((a1 - a0) * i) / n) * DEG;
+    vert(Math.sin(a), 1 - Math.cos(a), a, i / n);
+  }
+  const rows = n + (flatLeft ? 1 : 0);
+  for (let i = 0; i < rows; i++) {
+    const a = i * 2;
+    idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+function itemGeometry(shape: string): THREE.BufferGeometry {
+  switch (shape) {
+    case 'disc': return new THREE.CylinderGeometry(1, 1, 0.25, 12).rotateX(Math.PI / 2);
+    case 'sphere': return new THREE.SphereGeometry(1, 12, 8);
+    case 'cone': return new THREE.ConeGeometry(0.8, 2.4, 7).translate(0, 0.8, 0);
+    case 'rock': return new THREE.DodecahedronGeometry(1);
+    case 'gem': return new THREE.OctahedronGeometry(1);
+    case 'ring': return new THREE.TorusGeometry(1, 0.35, 6, 14);
+    default: return new THREE.BoxGeometry(1.6, 0.8, 1);
+  }
+}
+
 export class View {
   readonly renderer = new THREE.WebGLRenderer({ antialias: true });
   private scene = new THREE.Scene();
+  private fog = new THREE.Fog(0, 40, AHEAD);
   private camera = new THREE.PerspectiveCamera(75, 1, 0.1, 400);
   private tex = gridTexture();
+  private waveMat = new THREE.MeshBasicMaterial({ map: this.tex, vertexColors: true, side: THREE.DoubleSide });
   private wave: THREE.Mesh | null = null;
-  private waveKey = '';
+  private lipKey = 0;
   private lipLine: THREE.Mesh;
+  private curtains: THREE.Mesh[] = [];
   private foam: THREE.Mesh;
   private surfer = new THREE.Group();
   private rig = new THREE.Group();
   private body: THREE.Mesh;
-  private rocks: THREE.Mesh[] = [];
+  private bodyMat = new THREE.MeshBasicMaterial({ color: 0x222b33 });
+  private boardMat = new THREE.MeshBasicMaterial({ color: 0xff4d6d });
+  private pools = new Map<string, THREE.Mesh[]>();
+  private first = 0;
   private camTheta = 0;
+  private radius = 4;
+  private time = 0;
 
   constructor(parent: HTMLElement) {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     parent.appendChild(this.renderer.domElement);
-    this.scene.background = new THREE.Color(BG);
-    this.scene.fog = new THREE.Fog(BG, 40, 150);
+    this.scene.fog = this.fog;
 
     this.lipLine = new THREE.Mesh(
-      new THREE.BoxGeometry(0.12, 0.12, Z_BACK - Z_FRONT),
+      new THREE.BoxGeometry(0.14, 0.14, 1).translate(0, 0, -0.5),
       new THREE.MeshBasicMaterial({ color: 0xffb020 }),
     );
-    this.lipLine.position.z = (Z_BACK + Z_FRONT) / 2;
     this.scene.add(this.lipLine);
 
+    const curtainMat = new THREE.MeshBasicMaterial({ color: 0x14324a, side: THREE.DoubleSide });
+    for (let i = 0; i < 3; i++) {
+      const m = new THREE.Mesh(arcStrip(150, 330, 24, false), curtainMat);
+      m.visible = false;
+      this.curtains.push(m);
+      this.scene.add(m);
+    }
+
     this.foam = new THREE.Mesh(
-      new THREE.PlaneGeometry(160, 60),
+      new THREE.PlaneGeometry(200, 80),
       new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false }),
     );
     this.scene.add(this.foam);
 
-    const board = new THREE.Mesh(
-      new THREE.BoxGeometry(0.55, 0.08, 1.9),
-      new THREE.MeshBasicMaterial({ color: 0xff4d6d }),
-    );
+    const board = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 1.9), this.boardMat);
     board.position.y = 0.06;
     const nose = new THREE.Mesh(
       new THREE.BoxGeometry(0.3, 0.09, 0.4),
       new THREE.MeshBasicMaterial({ color: 0xffd166 }),
     );
     nose.position.set(0, 0.07, -0.9);
-    this.body = new THREE.Mesh(
-      new THREE.BoxGeometry(0.4, 1.1, 0.4),
-      new THREE.MeshBasicMaterial({ color: 0x222b33 }),
-    );
-    this.body.position.y = 0.65;
+    this.body = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.1, 0.4), this.bodyMat);
     this.rig.add(board, nose, this.body);
     this.surfer.add(this.rig);
     this.scene.add(this.surfer);
 
-    const rockGeo = new THREE.DodecahedronGeometry(1);
-    const rockMat = new THREE.MeshBasicMaterial({ color: 0x7a2e2e });
-    for (let i = 0; i < 8; i++) {
-      const m = new THREE.Mesh(rockGeo, rockMat);
-      m.visible = false;
-      this.rocks.push(m);
-      this.scene.add(m);
+    // Object pools: every item mesh is created once here and recycled.
+    for (const [type, st] of Object.entries(ITEM_STYLE)) {
+      if (st.kind === 'prompt') continue;
+      const geo = itemGeometry(st.shape);
+      const mat = new THREE.MeshBasicMaterial({ color: st.color });
+      const list: THREE.Mesh[] = [];
+      for (let i = 0; i < POOL; i++) {
+        const m = new THREE.Mesh(geo, mat);
+        m.scale.setScalar(st.size);
+        m.visible = false;
+        list.push(m);
+        this.scene.add(m);
+      }
+      this.pools.set(type, list);
     }
     this.resize();
   }
@@ -108,100 +166,118 @@ export class View {
     this.camera.updateProjectionMatrix();
   }
 
-  /** Half-tube from the trough (0 deg) up to the lip, plus flat water beside it. */
-  private buildWave(R: number, lip: number): void {
-    if (this.wave) {
-      this.scene.remove(this.wave);
-      this.wave.geometry.dispose();
-    }
-    const N = 40;
-    const pos: number[] = [];
-    const uv: number[] = [];
-    const col: number[] = [];
-    const idx: number[] = [];
-    const vert = (x: number, y: number, z: number, u: number, shade: number): void => {
-      pos.push(x, y, z);
-      uv.push(u, -z / TILE);
-      col.push(0.1 + 0.35 * shade, 0.45 + 0.4 * shade, 0.6 + 0.35 * shade);
-    };
-    vert(-80, 0, Z_BACK, -80 / TILE, 0.25);
-    vert(-80, 0, Z_FRONT, -80 / TILE, 0.25);
-    for (let i = 0; i <= N; i++) {
-      const a = (i / N) * lip * DEG;
-      const u = (R * a) / TILE;
-      vert(R * Math.sin(a), R - R * Math.cos(a), Z_BACK, u, i / N);
-      vert(R * Math.sin(a), R - R * Math.cos(a), Z_FRONT, u, i / N);
-    }
-    for (let i = 0; i <= N; i++) {
-      const a = i * 2;
-      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    geo.setIndex(idx);
-    this.wave = new THREE.Mesh(
-      geo,
-      new THREE.MeshBasicMaterial({ map: this.tex, vertexColors: true, side: THREE.DoubleSide }),
-    );
-    this.scene.add(this.wave);
-    const a = lip * DEG;
-    this.lipLine.position.x = R * Math.sin(a);
-    this.lipLine.position.y = R - R * Math.cos(a);
+  setLevel(d: LevelData, c: Course): void {
+    const sky = new THREE.Color(d.sky || '#8fc7e8');
+    this.scene.background = sky;
+    this.fog.color = sky;
+    this.waveMat.color = new THREE.Color(d.water || '#2a8fb0');
+    this.radius = c.segs[0]?.radius ?? 4;
+    this.reset();
   }
 
-  render(st: SimState, t: Tuning, level: Level, v: ViewTuning, carve: number, frameDt: number): void {
-    const R = t.barrelRadius;
-    const key = `${R}/${t.lipAngleDeg}`;
-    if (key !== this.waveKey) {
-      this.waveKey = key;
-      this.buildWave(R, t.lipAngleDeg);
+  /** call at the start of every run */
+  reset(): void {
+    this.first = 0;
+    this.camTheta = 0;
+  }
+
+  render(
+    st: SimState, t: Tuning, c: Course, v: ViewTuning,
+    carve: number, frameDt: number, taken: ReadonlySet<number>,
+  ): void {
+    this.time += frameDt;
+    const lip = t.lipAngleDeg;
+    if (lip !== this.lipKey) {
+      this.lipKey = lip;
+      if (this.wave) { this.scene.remove(this.wave); this.wave.geometry.dispose(); }
+      this.wave = new THREE.Mesh(arcStrip(0, lip, 40, true), this.waveMat);
+      this.scene.add(this.wave);
     }
-    this.tex.offset.y = (st.s / TILE) % 1;
+    const seg = c.segs[st.seg]!;
+    this.radius += (seg.radius - this.radius) * Math.min(1, 3 * frameDt);
+    const R = this.radius;
+    const len = Z_BACK + AHEAD;
+    this.wave!.scale.set(R, R, len);
+    this.wave!.position.z = Z_BACK;
+    this.tex.repeat.set(R / TILE, len / TILE);
+    this.tex.offset.y = ((st.s - Z_BACK) / TILE) % 1;
+    const la = lip * DEG;
+    this.lipLine.position.set(R * Math.sin(la), R - R * Math.cos(la), Z_BACK);
+    this.lipLine.scale.z = len;
+
+    // Close-out sections: the lip curls shut over the barrel.
+    let cu = 0;
+    for (let i = Math.max(0, st.seg - 1); i <= st.seg + 1 && i < c.segs.length; i++) {
+      const sg = c.segs[i]!;
+      if (sg.close0 < 0 || cu >= this.curtains.length) continue;
+      const z0 = Math.min(Z_BACK, -(sg.close0 - st.s));
+      const z1 = Math.max(-AHEAD, -(sg.close1 - st.s));
+      if (z1 >= z0) continue;
+      const m = this.curtains[cu++]!;
+      m.visible = true;
+      m.position.z = z0;
+      m.scale.set(R, R, z0 - z1);
+    }
+    for (; cu < this.curtains.length; cu++) this.curtains[cu]!.visible = false;
 
     // Surfer: on the wall at theta; in the air, off the face toward the tube centre.
     const a = st.theta * DEG;
-    const r = Math.max(0.3, R - st.airH);
+    const lift = st.foilT > 0 && st.mode === 'ride' ? 0.45 : 0;
+    const r = Math.max(0.3, R - st.airH - lift);
     this.surfer.position.set(r * Math.sin(a), R - r * Math.cos(a), 0);
     this.surfer.rotation.z = a;
     const air = st.mode === 'air';
     this.rig.rotation.y = air ? st.spin * DEG : 0;
+    this.rig.rotation.x = st.mode === 'wiped' ? 1.2 : air ? st.flip * DEG : 0;
     this.rig.rotation.z = air || st.mode === 'wiped' ? 0 : -carve * 0.35;
-    this.rig.rotation.x = st.mode === 'wiped' ? 1.2 : 0;
     this.body.scale.y = air && st.grabTicks > 0 ? 0.55 : 1;
     this.body.position.y = 0.1 + 0.55 * this.body.scale.y;
+    this.bodyMat.color.setHex(st.stunT > 0 ? 0xd94bff : 0x222b33);
+    this.boardMat.color.setHex(st.nitroT > 0 ? 0xff9a1f : st.foilT > 0 ? 0x2f6bff : st.magnetT > 0 ? 0xff2f6b : 0xff4d6d);
 
     this.foam.position.set(-20, 10, st.gap);
 
-    // Rocks from the looping level that fall inside the visible window.
-    let used = 0;
-    for (const rk of level.rocks) {
-      let k = Math.max(0, Math.ceil((st.s - Z_BACK - rk.s) / level.loopLength));
-      for (; used < this.rocks.length; k++) {
-        const z = -(rk.s + k * level.loopLength - st.s);
-        if (z < Z_FRONT) break;
-        const m = this.rocks[used++]!;
-        const ra = rk.theta * DEG;
-        m.visible = true;
-        m.position.set((R - 0.5) * Math.sin(ra), R - (R - 0.5) * Math.cos(ra), z);
-      }
+    // Items inside the visible window, drawn from the pools.
+    while (this.first < c.items.length && c.items[this.first]!.s < st.s - Z_BACK) this.first++;
+    const used = new Map<string, number>();
+    for (let i = this.first; i < c.items.length; i++) {
+      const it = c.items[i]!;
+      const z = -(it.s - st.s);
+      if (z < -AHEAD) break;
+      const pool = this.pools.get(it.t);
+      if (!pool) continue;
+      const style = ITEM_STYLE[it.t]!;
+      if (taken.has(i) && style.kind !== 'hazard') continue;
+      const n = used.get(it.t) ?? 0;
+      if (n >= pool.length) continue;
+      used.set(it.t, n + 1);
+      const m = pool[n]!;
+      const ia = it.th * DEG;
+      const off = it.air ? 2.2 : style.kind === 'hazard' ? 0.3 : 0.7;
+      m.visible = true;
+      m.position.set((R - off) * Math.sin(ia), R - (R - off) * Math.cos(ia), z);
+      m.rotation.z = ia;
+      if (style.kind !== 'hazard') m.rotation.y = this.time * 3;
+      else if (it.t === 'jelly') m.position.y += Math.sin(this.time * 4 + i) * 0.2;
     }
-    for (; used < this.rocks.length; used++) this.rocks[used]!.visible = false;
+    for (const [type, pool] of this.pools) {
+      for (let n = used.get(type) ?? 0; n < pool.length && pool[n]!.visible; n++) pool[n]!.visible = false;
+    }
 
     // Camera: trails theta, pulls back with speed, never sits inside the foam.
     this.camTheta += (st.theta - this.camTheta) * Math.min(1, v.camFollow * frameDt);
     const ca = this.camTheta * DEG;
     const cz = Math.min(
-      v.camDist + v.camSpeedPull * Math.max(0, st.v - t.waveSpeed),
+      v.camDist + v.camSpeedPull * Math.max(0, st.v - seg.waveSpeed),
       Math.max(1.5, st.gap - 0.5),
     );
     this.camera.position.set(R * Math.sin(ca) * v.camRadius, R - R * Math.cos(ca) * v.camRadius, cz);
     const roll = ca * v.camRoll;
     this.camera.up.set(-Math.sin(roll), Math.cos(roll), 0);
     this.camera.lookAt(R * Math.sin(a) * 0.7, R - R * Math.cos(a) * 0.7, -8);
-    if (this.camera.fov !== v.fov) {
-      this.camera.fov = v.fov;
+    const fov = v.fov + (st.nitroT > 0 ? 10 : 0);
+    if (Math.abs(this.camera.fov - fov) > 0.05) {
+      this.camera.fov += (fov - this.camera.fov) * Math.min(1, 6 * frameDt);
       this.camera.updateProjectionMatrix();
     }
     this.renderer.render(this.scene, this.camera);
