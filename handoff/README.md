@@ -20,6 +20,9 @@ in the web repo and replace this folder.
 | Asset and audio list | `asset-list.md` | The art and audio contract |
 | Economy design | `../docs/economy.md` in the web repo | Ads and purchase rules for Phase 6 |
 
+`MANIFEST.json` lists every file with the first 16 hex digits of its SHA-256,
+so two copies of the package can be compared.
+
 ## What does not carry over
 The Three.js rendering, shaders, interface code, synthesised audio and
 placeholder art. They are rebuilt in Unity. The web reference implementation of

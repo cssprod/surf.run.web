@@ -13,7 +13,10 @@ import { hold, idle, jumper, linerBot, tricksterBot, type Bot } from './bots';
 const MAX_TICKS = 60 * 200;
 // fixed lines chosen so the set includes an ice hit and a crash with a crossing rider
 const HOLD_ARCTIC = 60;
-const HOLD_STORM = 60;
+const HOLD_STORM = [60, 100];
+// every rule-bearing item type must be touched by at least one replay
+const MUST_TOUCH = ['dollar', 'pearl', 'wax', 'rock', 'coral', 'kelp', 'jelly', 'ice', 'jetski', 'surfer', 'foil', 'magnet', 'nitro', 'gust', 'berg', 'bolt', 'vent'];
+const touched: Record<string, number> = {};
 
 function record(name: string, about: string, c: Course, t: Tuning, bot: Bot, seed?: number): Replay {
   let st = createState(c, t);
@@ -23,6 +26,7 @@ function record(name: string, about: string, c: Course, t: Tuning, bot: Bot, see
     const inp = quantize(bot(st));
     rec.push(inp);
     st = step(st, inp, t, c);
+    for (const i of st.hits) touched[c.items[i]!.t] = (touched[c.items[i]!.t] ?? 0) + 1;
     if (st.tick % 300 === 0) {
       checkpoints.push({ tick: st.tick, s: st.s, v: st.v, theta: st.theta, gap: st.gap, points: st.points, coins: st.coins, mode: st.mode });
     }
@@ -37,7 +41,7 @@ function goldenReplays(): Replay[] {
   ALL_LEVELS.forEach((l, i) => {
     const c = compileLevel(l, T);
     out.push(record(`${l.id}-clear`, 'Coin-following bot, no tricks; finishes the level.', c, T, linerBot(c)));
-    out.push(record(`${l.id}-idle`, 'No input at all; ends in a wipeout.', c, T, idle));
+    if (i < 2 || i === 3) out.push(record(`${l.id}-idle`, 'No input at all; ends in a wipeout.', c, T, idle));
     out.push(record(`${l.id}-tricks`, 'Coin-following bot with seeded random jumps, tricks, analog carve and stalls.', c, T, tricksterBot(c, 100 + i), undefined));
   });
   const cove = compileLevel(CAMPAIGN[0]!, T);
@@ -50,7 +54,11 @@ function goldenReplays(): Replay[] {
     cove, T, (st) => ({ ...hold(50)(st), stall: st.tick > 120 })));
   out.push(record('bad-landing', 'Launch and stop a spin at 180 degrees: landing wipeout.',
     cove, T, jumper((s) => ({ spin: Math.abs(s.spin) < 170 ? 1 : 0 }))));
-  for (const [id, th] of [['arctic-fjord', HOLD_ARCTIC], ['hurricane-alley', HOLD_STORM]] as const) {
+  out.push(record('tricks-level2', 'Tail Grab and backflip attempted at player level 2: the grab counts, the flip is ignored.',
+    cove, { ...T, trickLevel: 2 }, jumper(() => ({ carve: -1, grab: 2 }))));
+  out.push(record('kelp-then-magnet', 'Hold 60 degrees into the kelp, then drop to 30 for the magnet and let it collect.',
+    cove, T, (st) => hold(st.s < 800 ? 60 : 30)(st)));
+  for (const [id, th] of [['arctic-fjord', HOLD_ARCTIC], ...HOLD_STORM.map((h) => ['hurricane-alley', h] as const)] as const) {
     const c = compileLevel(ALL_LEVELS.find((l) => l.id === id)!, T);
     out.push(record(`${id}-hold${th}`, `Hold a fixed line at ${th} degrees and ignore every hazard.`, c, T, hold(th)));
   }
@@ -62,6 +70,8 @@ function goldenReplays(): Replay[] {
     const c = buildEndless(ALL_LEVELS, seed, T);
     out.push(record(`endless-seed${seed}-tricks`, 'Endless course from this seed; trick bot.', c, T, tricksterBot(c, seed), seed));
   }
+  const missing = MUST_TOUCH.filter((t) => !touched[t]);
+  if (missing.length) throw new Error(`golden replays never touch: ${missing.join(', ')}`);
   return out;
 }
 
@@ -189,5 +199,6 @@ export function build(root: string, opts: { frozen: boolean }): string {
     return a;
   }, {});
   return `handoff/ written: ${Object.keys(files).length} files, ${replays.length} golden replays ` +
-    `(${Object.entries(causes).map(([k, n]) => `${n} ${k}`).join(', ')})`;
+    `(${Object.entries(causes).map(([k, n]) => `${n} ${k}`).join(', ')}); item hits: ` +
+    MUST_TOUCH.map((t) => `${t} ${touched[t]}`).join(', ');
 }

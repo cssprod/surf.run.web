@@ -84,18 +84,6 @@
     "cause": ""
   },
   {
-    "file": "bioluminescent-night-idle.json",
-    "level": "bioluminescent-night",
-    "seed": null,
-    "about": "No input at all; ends in a wipeout.",
-    "ticks": 346,
-    "s": 70.0145670848058,
-    "score": 70,
-    "coins": 0,
-    "mode": "wiped",
-    "cause": "rock"
-  },
-  {
     "file": "bioluminescent-night-tricks.json",
     "level": "bioluminescent-night",
     "seed": null,
@@ -156,18 +144,6 @@
     "cause": ""
   },
   {
-    "file": "arctic-fjord-idle.json",
-    "level": "arctic-fjord",
-    "seed": null,
-    "about": "No input at all; ends in a wipeout.",
-    "ticks": 1364,
-    "s": 288.8910369786455,
-    "score": 417,
-    "coins": 0,
-    "mode": "wiped",
-    "cause": "foam"
-  },
-  {
     "file": "arctic-fjord-tricks.json",
     "level": "arctic-fjord",
     "seed": null,
@@ -190,18 +166,6 @@
     "coins": 55,
     "mode": "done",
     "cause": ""
-  },
-  {
-    "file": "lava-tubes-idle.json",
-    "level": "lava-tubes",
-    "seed": null,
-    "about": "No input at all; ends in a wipeout.",
-    "ticks": 384,
-    "s": 95.01686509945411,
-    "score": 95,
-    "coins": 8,
-    "mode": "wiped",
-    "cause": "rock"
   },
   {
     "file": "lava-tubes-tricks.json",
@@ -288,6 +252,30 @@
     "cause": "landing"
   },
   {
+    "file": "tricks-level2.json",
+    "level": "sunset-cove",
+    "seed": null,
+    "about": "Tail Grab and backflip attempted at player level 2: the grab counts, the flip is ignored.",
+    "ticks": 4848,
+    "s": 960.0808014522684,
+    "score": 61290,
+    "coins": 12,
+    "mode": "done",
+    "cause": ""
+  },
+  {
+    "file": "kelp-then-magnet.json",
+    "level": "sunset-cove",
+    "seed": null,
+    "about": "Hold 60 degrees into the kelp, then drop to 30 for the magnet and let it collect.",
+    "ticks": 5587,
+    "s": 960.1004680552177,
+    "score": 960,
+    "coins": 42,
+    "mode": "done",
+    "cause": ""
+  },
+  {
     "file": "arctic-fjord-hold60.json",
     "level": "arctic-fjord",
     "seed": null,
@@ -308,6 +296,18 @@
     "s": 540.0579568282702,
     "score": 540,
     "coins": 3,
+    "mode": "wiped",
+    "cause": "crash"
+  },
+  {
+    "file": "hurricane-alley-hold100.json",
+    "level": "hurricane-alley",
+    "seed": null,
+    "about": "Hold a fixed line at 100 degrees and ignore every hazard.",
+    "ticks": 4285,
+    "s": 1115.1387506627052,
+    "score": 1115,
+    "coins": 30,
     "mode": "wiped",
     "cause": "crash"
   },

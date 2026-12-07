@@ -28,11 +28,15 @@ Input is quantized before every step: `carve = round(clamp(carve, -1, 1) * 100) 
 (and -0 becomes 0), `spin` to its sign, `grab` to an integer 0 to 3. Always
 step with the quantized value, in play as well as in replays.
 
+"No input" means `carve = 0`, `stall = false`, `spin = 0`, `grab = 0`.
+
 ## 3. Level data and the compiled course
 A level file is `{ id, name, sky, water, dark?, chunks[] }`. A chunk is
 `{ id, length, waveSpeed?, radius?, closeOut?: [from, to], weight?, items[] }`.
 An item is `{ t, s, th, air?, text?, push?, len? }` with `s` in metres from the
-chunk start and `th` in degrees.
+chunk start and `th` in degrees. `t` is the item type; `air` is `true` or
+absent. The sim reads only `chunks` from a level; `name`, `sky`, `water` and
+`dark` are for the view. Treat a chunk without `items` as having none.
 
 Compiling a level walks the chunks in order with a running distance `S`:
 - one segment per chunk: `s0 = S`, `s1 = S + length`,
@@ -42,6 +46,9 @@ Compiling a level walks the chunks in order with a running distance `S`:
 - every item is copied with `s = S + item.s`;
 - then `S += length`.
 
+After compiling, every item's `s` is absolute (metres from the start of the
+course); every rule in this spec that reads `item.s` means that value.
+
 Finally all items are sorted by `s` with a **stable** sort (ties keep their
 original order). In C# use `OrderBy`, not `List.Sort`. Course length is the
 final `S`.
@@ -50,8 +57,8 @@ final `S`.
 | Field | Start value | Meaning |
 | --- | --- | --- |
 | `tick` | 0 | Ticks stepped |
-| `mode` | ride | ride, air, wiped, done |
-| `cause` | empty | Wipeout cause: foam, landing, rock, coral, ice, crash |
+| `mode` | `ride` | `ride`, `air`, `wiped`, `done` (lowercase strings) |
+| `cause` | `""` | Wipeout cause: `foam`, `landing`, `rock`, `coral`, `ice`, `crash` (lowercase strings; empty string when not wiped out) |
 | `event` | empty | This tick only: launch, land, wipe, finish |
 | `hits` | empty | This tick only: indices of items touched |
 | `s` | 0 | Distance along the wave, m |
@@ -111,6 +118,7 @@ cleared). Otherwise `tick += 1`, clear `event` and `hits`, then:
 **If in the air** (instead of 1 to 6):
 - `airVy -= airGravity * dt`; `airH += airVy * dt`.
 - `spin += clamp(input.spin, -1, 1) * spinRateDeg * dt`.
+  The spin is never locked, whatever its `level` in `tricks.json`.
 - If `carve < 0` and the backflip is unlocked (section 8): `flip += -carve * flipRateDeg * dt`.
 - If `input.grab > 0` and that grab is unlocked: if `grab == 0` then
   `grab = input.grab`; if `input.grab == grab` then `grabTicks += 1`.
@@ -121,7 +129,8 @@ Landing: `off(d) = m = abs(d) mod 360; min(m, 360 - m)`.
 `o = max(off(spin), off(flip))`. Set `airH = 0`, `airVy = 0`.
 - If `o > landToleranceDeg`: wipe out with cause landing.
 - Else `turns = round(abs(spin) / 360)`, `flips = round(abs(flip) / 360)`;
-  the grab counts if `grab > 0` and `grabTicks >= grabMinTicks`.
+  the grab counts if `grab > 0` and `grabTicks >= grabMinTicks`; then
+  `grab.mult` is `grabs[grab - 1].mult` (do not index when `grab == 0`).
   `pts = turns * spin.score + flips * flip.score`
   `+ (grab counts ? grabTicks * dt * grabScorePerSec * grab.mult : 0)`.
 - If `pts > 0`: if `o <= perfectLandDeg` then `pts += landBonus`; `combo += 1`;
@@ -141,6 +150,9 @@ Spin", "Backflip" or "`<n>`x Backflip", and the grab name, joined by " + ".
 8. Items. While `nextItem < count` and `items[nextItem].s <= s`: take that
    index, `nextItem += 1`, apply the item (section 6); if it was touched add
    the index to `hits`; if it wiped the surfer out, stop and end the tick.
+   Items see the state as it is at that moment: `theta`, `mode` and `s` after
+   steps 1 to 7, and after any earlier item in the same tick (a vent that
+   launches the surfer makes later items in that tick see `mode = air`).
 9. If `gap <= 0`: `gap = 0`, wipe out with cause foam. Otherwise if
    `s >= course length`: `mode = done`, `event = finish`.
 
@@ -212,15 +224,25 @@ next():
 ```
 `imul` is 32-bit wrapping multiplication; `>>>` is a logical shift.
 
-Build, with running distance `S = 0`, `prev = -1`, and `n = 0, 1, 2, ...` while `S < total`:
+Build, with running distance `S = 0`, `prev = -1`, and `n = 0, 1, 2, ...`. The
+`S < total` test is made only here, once per biome section, so the finished
+course is somewhat longer than `total`:
 1. `b = floor(next() * levels.length)`; if `b == prev` then `b = (b + 1) mod levels.length`; `prev = b`.
 2. `pool` = that level's chunks with `(weight ?? 1) > 0`, in file order; `sum` = total of their weights.
-3. `speedAdd = n * endlessSpeedRamp`, added to every chunk's wave speed in this biome section.
-4. Add a transition chunk: id `transition-<n>`, length 80, wave speed
-   `pool[0].waveSpeed ?? tuning.waveSpeed`, five `dollar` items at `s = 20, 30, 40, 50, 60`, `th = 40`.
-5. `end = S + endlessBiomeLength`. While `S < end`: `r = next() * sum`; walk the
-   pool subtracting each weight from `r` and take the first chunk where
-   `r <= 0`; add it with its `prompt` items removed.
+3. `speedAdd = n * endlessSpeedRamp`. Every chunk added in this section,
+   **including the transition chunk**, gets wave speed
+   `(chunk.waveSpeed ?? tuning.waveSpeed) + speedAdd`.
+4. Add a transition chunk: id `transition-<n>`, length 80, `waveSpeed` =
+   `pool[0].waveSpeed ?? tuning.waveSpeed` (before `speedAdd`), default radius,
+   no close-out, five `dollar` items at `s = 20, 30, 40, 50, 60`, `th = 40`.
+5. `end = S + endlessBiomeLength`. While `S < end` (this inner loop does not
+   test `total`): `r = next() * sum`; walk the pool in order subtracting each
+   weight from `r` and take the first chunk where `r <= 0`; if none qualifies
+   (possible only through rounding), take the **first** chunk of the pool. Add
+   it with its `prompt` items removed.
+
+The run starts on `transition-0`, so the starting speed is that segment's wave
+speed plus `startLead`.
 
 Every segment records its biome index `b`. Items are sorted as in section 3.
 A replay of an Endless run stores the seed.
@@ -233,12 +255,15 @@ A replay file (`replays/*.json`):
 - `tuning` is the complete tuning the run used (board and player level already
   applied). Load it from the replay, not from `data/tuning.json`.
 - `frames` is run-length encoded input: `[carve x 100, spin, flags, count]`,
-  where `flags` bit 0 is stall and bits 1 to 2 are the grab (`grab = flags >> 1`).
-  `carve = first / 100`. Apply the same input for `count` ticks.
-- `level` is a level id, or `endless` (build with `seed`).
+  where `spin` is -1, 0 or 1 as is, `flags` bit 0 is stall and bits 1 to 2 are
+  the grab (`grab = flags >> 1`). `carve = first / 100`. Apply the same input
+  for `count` ticks. The counts add up to `expect.ticks`.
+- `level` is a level id, or `endless` (build with `seed`). `seed` is absent
+  for level replays (`null` in `index.json`).
 - `expect` is `{ ticks, s, score, coins, mode, cause }` after the last frame.
-- `checkpoints` are `{ tick, s, v, theta, gap, points, coins, mode }` every 300
-  ticks, to find where a port first diverges.
+- `checkpoints` are `{ tick, s, v, theta, gap, points, coins, mode }` after
+  every 300th tick while the run lasts, to find where a port first diverges.
+  Whole-number floats appear as JSON integers.
 
 A port passes a replay when `ticks`, `coins`, `mode`, `cause` and `score` match
 exactly and `s` matches within 1e-6. `replays/index.json` lists every file with
@@ -250,8 +275,10 @@ its expected result.
 - `cos` is the only library maths function in `step`. If a replay drifts by a
   few 1e-12 and then diverges at an item edge, compare `Math.Cos` results
   first.
-- `x mod y` for the ice angle is written to be safe for negatives; keep the
-  double-mod form.
+- `mod` everywhere in this spec is the truncated remainder (the `%` operator
+  of JavaScript and C#; `math.fmod` in Python), whose result takes the sign of
+  the left operand. The ice angle's double-mod form makes it non-negative;
+  keep it.
 - Keep the operation order of each formula as written; do not let the compiler
   fuse or reorder floating-point operations (avoid `float`, avoid Burst
   fast-math for the sim).

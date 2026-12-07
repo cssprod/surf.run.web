@@ -29,6 +29,14 @@ Carving feel (Phase 1 gate), the Sunset Cove tutorial (Phase 2 gate), touch
 controls on a real phone, frame rate on a mid-range phone, audio, and every
 difficulty and economy number.
 
+## Known balance risk to check first
+A scripted player that jumps off the lip non-stop holding one grab scores about
+60,000 on Sunset Cove (golden replay `tricks-level2`), against about 1,000 for
+riding it without tricks. Because player level comes from lifetime score, that
+one run passes level 5 and unlocks every trick. Whether real players can chain
+like this is a beta question; if they can, lower `comboMax` or
+`grabScorePerSec`, or raise `xpPerLevel`.
+
 ## Top complaints (to fill in)
 
 ## What was cut (to fill in)
