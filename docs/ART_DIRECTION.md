@@ -1,5 +1,39 @@
 # Surf Run: Art Direction
 
+> **Current direction (supersedes the rest of this document).** The owner
+> chose a bright, chunky cartoon look from a reference image, and a game that
+> is only the run and its levels. Everything below the line, the realistic
+> direction and the flat interface of section 10, is kept for the record and
+> is no longer the target.
+
+## Current look
+- **Layout:** an open channel of turquoise water between two curling waves,
+  seen from behind and above the surfer, with a landmark on the horizon. The
+  sim is unchanged: its wall angle is unrolled onto this cross-section with
+  arc length kept, so hit widths on screen are the sim's. The right wave is
+  the rideable wall; its white crest is the launch lip. The left wave is
+  scenery.
+- **Style:** saturated colour blocks, rounded friendly shapes, light tops and
+  darker bases, white foam around anything in the water. Two to four colours
+  per object. No textures or asset files: everything is built in code.
+- **Readability:** coins are gold and round; hazards are bulky or spiky in
+  warm or dark colours and are never gold; power-ups keep one colour and one
+  shape each (foil blue, magnet pink-red, boost orange). Hazards are drawn at
+  their true hit width; the surfer and pickups are drawn larger than life.
+- **Biomes:** the same style in six palettes with their own horizon: sunny
+  cove with a lighthouse island, reef atoll, moonlit glowing night, storm,
+  arctic fjord, volcano.
+- **Interface:** white display type with a dark-blue outline, score top
+  left, coins and a round orange pause button top right, glossy orange and
+  blue buttons. Screens: menu, levels, settings (sound, touch), pause,
+  results.
+- **Limit:** the reference is a painted illustration; code-built models
+  match its style and composition with simpler shapes.
+
+---
+
+# Superseded: realistic direction
+
 The visual, atmospheric and interface standard for the Unity build (Phases 5
 to 7). It defines what "finished" looks like, the order the art passes run in,
 and the physical rules every asset, light and effect follows.

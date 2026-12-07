@@ -55,7 +55,7 @@ void main() {
   vec2 pw = vec2(across * 0.22 - uTime * 0.5, along * 0.55 + across * 0.5 * side);
   float n = mix(fbm(pf), fbm(pw), wall);
   col = mix(col, uDeep, smoothstep(0.42, 0.3, n) * mix(0.16, 0.28, wall));
-  col = mix(col, uLip, smoothstep(0.58, 0.64, n) * 0.35);
+  col = mix(col, uLip, smoothstep(0.58, 0.64, n) * mix(0.2, 0.35, wall));
   // thin bright ripple lines
   float rip = fbm(mix(vec2(across * 2.4, along * 0.5 + uTime * 0.6), vec2(across * 0.9 - uTime * 1.2, along * 1.6), wall));
   col = mix(col, uFoam, smoothstep(0.035, 0.0, abs(rip - 0.5)) * mix(0.16, 0.2, wall));
@@ -76,8 +76,8 @@ void main() {
   float back = vWorld.z;
   if (back > -0.6 && uWake > 0.0) {
     float d = abs(across - uSurf);
-    float spread = 0.22 + max(0.0, back) * 0.11;
-    float w = smoothstep(0.2, 0.04, abs(d - spread)) + smoothstep(0.5, 0.0, d) * smoothstep(1.5, -0.6, back) * 0.6;
+    float spread = 0.26 + max(0.0, back) * 0.07;
+    float w = smoothstep(0.14, 0.03, abs(d - spread)) + smoothstep(0.45, 0.0, d) * smoothstep(1.2, -0.6, back) * 0.5;
     w *= smoothstep(-0.6, 0.2, back) * exp(-max(0.0, back) * 0.1) * (0.6 + 0.4 * noise(vec2(across * 5.0, along * 3.0)));
     foam = max(foam, clamp(w, 0.0, 1.0) * uWake);
     col += uGlowColor * uGlow * clamp(w, 0.0, 1.0) * 1.5;

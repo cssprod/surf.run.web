@@ -89,7 +89,13 @@ export class Surfer {
       part(cone(0.11, 0.6, 8), 0xfff06a, { rot: [Math.PI / 2, 0, 0], at: [0, 0.08, 1.3] }),
     ]), MAT_GLOW);
     this.ring = new THREE.Mesh(merge([part(torus(0.75, 0.035, 20), 0xff2f6b, { rot: [Math.PI / 2, 0, 0], at: [0, 0.5, 0] })]), MAT_GLOW);
-    lift.add(board, this.body, this.strut, this.flame, this.ring);
+    // soft shadow on the water under the board
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2).scale(0.42, 1, 1.1),
+      new THREE.MeshBasicMaterial({ color: 0x06305a, transparent: true, opacity: 0.28, depthWrite: false }),
+    );
+    shadow.position.y = -0.03;
+    lift.add(shadow, board, this.body, this.strut, this.flame, this.ring);
     this.rig.add(lift);
     this.root.add(this.rig);
     this.root.rotation.order = 'ZYX';

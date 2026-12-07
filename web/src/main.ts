@@ -1,19 +1,17 @@
 import {
   BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, buildEndless, comboMult, compileLevel, createState,
-  decodeFrames, playerLevel, quantize, replayMatches, score, step, xpForLevel,
-  type Course, type Input, type LevelData, type Replay, type SimState, type Tuning,
+  playerLevel, quantize, score, step,
+  type Course, type Input, type LevelData, type SimState, type Tuning,
 } from '@sim';
 import { ALL_LEVELS, BONUS, CAMPAIGN } from '../../levels/index';
 import { GameAudio } from './audio';
 import { InputSource } from './input';
 import { ITEM_STYLE } from './items';
 import { addSection, store } from './panel';
-import { exportEvents, track } from './track';
-import {
-  TRICK_ICON, bindSliders, btn, chip, countUp, esc, icon, meter, slider, stat, tabs, toggle,
-  type IconName, type Tab,
-} from './ui';
-import { DEFAULT_VIEW, View, type ViewTuning } from './view';
+import { track } from './track';
+import { bindSliders, btn, countUp, esc, icon, slider, type IconName } from './ui';
+import { DEFAULT_VIEW, View, type ViewTuning } from './view/index';
+import { themeOf } from './view/themes';
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 
@@ -30,23 +28,18 @@ interface Save {
   /** lifetime score; sets the player level that unlocks tricks */
   xp: number;
   best: Record<string, { score: number; dist: number; done: boolean }>;
-  boards: string[];
-  board: string;
-  settings: { volume: number; sens: number; fps: boolean; flash: boolean; reduceMotion: boolean; unlockAll: boolean; tester: string };
+  settings: { volume: number; sens: number; unlockAll: boolean };
 }
-const save: Save = {
-  coins: 0, xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id,
-  settings: { volume: 0.7, sens: 1, fps: false, flash: true,
-    reduceMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, unlockAll: false, tester: '' },
-};
+const save: Save = { coins: 0, xp: 0, best: {}, settings: { volume: 0.7, sens: 1, unlockAll: false } };
 {
   const s = store.get<Partial<Save>>('surfrun.save', {});
   save.coins = s.coins ?? 0;
   save.xp = s.xp ?? 0;
   Object.assign(save.best, s.best);
-  if (s.boards?.length) save.boards = s.boards;
-  if (s.board && save.boards.includes(s.board)) save.board = s.board;
-  Object.assign(save.settings, s.settings);
+  save.settings.volume = s.settings?.volume ?? 0.7;
+  save.settings.sens = s.settings?.sens ?? 1;
+  // not in the settings screen: set by hand in storage for testing
+  save.settings.unlockAll = !!s.settings?.unlockAll;
 }
 const persist = (): void => store.set('surfrun.save', save);
 const campaignDone = (): boolean => CAMPAIGN.every((l) => save.best[l.id]?.done);
@@ -58,7 +51,6 @@ function unlocked(i: number): boolean {
   if (BONUS.includes(l)) return campaignDone();
   return !!save.best[LEVELS[i - 1]!.id]?.done;
 }
-const board = (): (typeof BOARDS)[number] => BOARDS.find((b) => b.id === save.board) ?? BOARDS[0]!;
 
 const liveTuning: Tuning = { ...DEFAULT_TUNING };
 const viewTuning: ViewTuning = { ...DEFAULT_VIEW };
@@ -70,9 +62,6 @@ window.addEventListener('resize', () => view.resize());
 const applySettings = (): void => {
   audio.setVolume(save.settings.volume);
   input.sensitivity = save.settings.sens;
-  $('fps').hidden = !save.settings.fps;
-  document.documentElement.classList.toggle('reduce-motion', save.settings.reduceMotion);
-  document.documentElement.classList.toggle('motion-ok', !save.settings.reduceMotion);
 };
 applySettings();
 
@@ -81,19 +70,15 @@ addSection(panel, 'Sim (tuning.json)', 'surfrun.tuning', DEFAULT_TUNING, liveTun
 addSection(panel, 'Camera', 'surfrun.view', DEFAULT_VIEW, viewTuning);
 
 // --- run state ----------------------------------------------------------------
-type Phase = 'menu' | 'run' | 'replay' | 'pause' | 'over';
+type Phase = 'menu' | 'run' | 'pause' | 'over';
 let phase: Phase = 'menu';
-let resumeTo: Phase = 'run';
 let levelIndex = 0;
 let seed = 0;
-let levelName = LEVELS[0]!.name;
 let tuning: Tuning = liveTuning;
 let course: Course = compileLevel(LEVELS[0]!, tuning);
 let state: SimState = createState(course, tuning);
 let recorder = new Recorder();
 let lastInput: Input = { carve: 0, stall: false, spin: 0, grab: 0 };
-let lastReplay: Replay | null = store.get<Replay | null>('surfrun.replay', null);
-let playback: { replay: Replay; inputs: Input[]; i: number } | null = null;
 const taken = new Set<number>();
 let toastUntil = 0;
 let shownBiome = 0;
@@ -106,13 +91,7 @@ function load(i: number, t: Tuning, endlessSeed: number): void {
   levelIndex = i;
   seed = endlessSeed;
   tuning = t;
-  if (i === ENDLESS) {
-    course = buildEndless(ALL_LEVELS, seed, tuning);
-    levelName = 'Endless';
-  } else {
-    course = compileLevel(LEVELS[i]!, tuning);
-    levelName = LEVELS[i]!.name;
-  }
+  course = i === ENDLESS ? buildEndless(ALL_LEVELS, seed, tuning) : compileLevel(LEVELS[i]!, tuning);
   state = createState(course, tuning);
   taken.clear();
   view.setCourse(course);
@@ -124,28 +103,17 @@ function load(i: number, t: Tuning, endlessSeed: number): void {
 }
 
 function start(i: number): void {
-  const t = { ...applyBoard(liveTuning, board()), trickLevel: playerLevel(save.xp) };
+  const t = { ...applyBoard(liveTuning, BOARDS[0]!), trickLevel: playerLevel(save.xp) };
   load(i, t, i === ENDLESS ? Math.floor(Math.random() * 2 ** 31) : 0);
   recorder = new Recorder();
-  playback = null;
   phase = 'run';
   runStart = performance.now();
-  track('run_start', { level: course.id, board: save.board, plevel: t.trickLevel, seed });
-  hideScreen();
-}
-
-function startReplay(r: Replay): void {
-  const i = r.level === 'endless' ? ENDLESS : LEVELS.findIndex((l) => l.id === r.level);
-  if (i !== ENDLESS && i < 0) return showMessage('Replay level not found', `This replay is for "${r.level}".`);
-  load(i, r.tuning, r.seed ?? 0);
-  playback = { replay: r, inputs: decodeFrames(r.frames), i: 0 };
-  phase = 'replay';
+  track('run_start', { level: course.id, board: BOARDS[0]!.id, plevel: t.trickLevel, seed });
   hideScreen();
 }
 
 // --- screens ------------------------------------------------------------------
-// Every screen is a modal sheet over the live scene, built from the components
-// in ui.ts (art direction, section 10).
+// Only the game and its levels: menu, level select, settings, pause, results.
 const screen = $('screen');
 let screenOpen = false;
 const actions: Record<string, () => void> = {};
@@ -170,92 +138,45 @@ screen.addEventListener('click', (e) => {
   audio.unlock();
   actions[el.dataset.act!]?.();
 });
-
-const TABS: Tab[] = [
-  { act: 'levels', label: 'Levels', icon: 'levels' },
-  { act: 'shop', label: 'Boards', icon: 'board' },
-  { act: 'tricks', label: 'Tricks', icon: 'book' },
-  { act: 'settings', label: 'Settings', icon: 'settings' },
-];
-const nav = (current: string): string =>
-  `<div class="row">${btn('home', '', { cls: 'icon quiet', icon: 'back', label: 'Back to menu' })}${tabs(TABS, current)}</div>`;
-const navActs = (): Record<string, () => void> => ({
-  home: showMenu, levels: showLevels, shop: showShop, tricks: showTricks, settings: () => showSettings(showMenu, true),
-});
-const wallet = (): string => chip('coin', 'coin', `<span class="num">${save.coins}</span>`);
+const coinTag = (n: number | string): string => `<span class="coins"><i class="coin"></i><b class="num">${n}</b></span>`;
 
 function showMenu(): void {
   phase = 'menu';
-  const lvl = playerLevel(save.xp);
   const next = Math.max(0, CAMPAIGN.findIndex((l, i) => unlocked(i) && !save.best[l.id]?.done));
-  // The menu sits over a slow shot of the biome that Play will start.
+  // The menu sits over a slow shot of the level that Play will start.
   if (levelIndex !== next || state.tick !== 0) load(next, liveTuning, 0);
   showScreen(
-    `<div class="title"><h1>SURF RUN</h1><small>closed beta · placeholder art</small></div>
-     <div class="row">${wallet()}${chip('', 'star', `Level ${lvl}`)}${chip('', 'board', board().name)}</div>
-     <div class="col">${btn('play', campaignDone() ? 'Play' : `Play: ${CAMPAIGN[next]!.name}`, { cls: 'primary', icon: 'play' })}</div>
-     <div class="grid2">${btn('levels', 'Levels', { icon: 'levels' })}
-     ${btn('endless', 'Endless', { icon: unlocked(ENDLESS) ? 'endless' : 'lock', off: !unlocked(ENDLESS) })}
-     ${btn('shop', 'Boards', { icon: 'board' })}${btn('tricks', 'Tricks', { icon: 'book' })}
-     ${btn('settings', 'Settings', { icon: 'settings' })}
-     <a class="btn" href="./editor.html">${icon('edit')}<span>Editor</span></a></div>
-     ${unlocked(ENDLESS) ? '' : '<p class="sub">Endless mode opens when the campaign is finished.</p>'}`,
-    { ...navActs(), play: () => start(next), endless: () => start(ENDLESS) },
+    `<h1 class="logo">SURF<br>RUN</h1>
+     <div class="col">${btn('play', campaignDone() ? 'Play' : CAMPAIGN[next]!.name, { cls: 'primary big', icon: 'play' })}
+     ${btn('levels', 'Levels', { icon: 'levels' })}
+     ${unlocked(ENDLESS) ? btn('endless', 'Endless', { icon: 'endless' }) : ''}
+     ${btn('settings', 'Settings', { icon: 'settings' })}</div>
+     <div class="row">${coinTag(save.coins)}</div>`,
+    { play: () => start(next), levels: showLevels, endless: () => start(ENDLESS), settings: () => showSettings(showMenu) },
   );
 }
 
 function showLevels(): void {
   phase = 'menu';
-  const acts: Record<string, () => void> = { ...navActs(), endless: () => start(ENDLESS) };
-  const card = (i: number, title: string, sky: string, water: string, id: string, lockText: string): string => {
+  const acts: Record<string, () => void> = { back: showMenu };
+  const card = (i: number, title: string, name: string, id: string): string => {
     const b = save.best[id];
     const open = unlocked(i);
+    const th = themeOf(name);
+    const css = (n: number): string => `#${n.toString(16).padStart(6, '0')}`;
     acts[`lvl${i}`] = () => start(i);
-    const info = !open ? lockText : b ? `Best ${b.score} pts · ${b.done ? 'finished' : `${b.dist} m`}` : 'Not played yet';
-    return `<button class="card level" data-act="lvl${i}" ${open ? '' : 'disabled'} style="--sky:${sky};--water:${water}">
-      <span class="thumb"></span><span class="body"><h3>${esc(title)}${!open ? icon('lock') : b?.done ? icon('check') : ''}</h3>
-      <p class="num">${info}</p></span></button>`;
+    const info = !open ? 'Locked' : b ? `Best ${b.score}` : 'New';
+    return `<button class="card level" data-act="lvl${i}" ${open ? '' : 'disabled'}
+      style="--sky:${css(th.skyTop)};--sky2:${css(th.skyHorizon)};--water:${css(th.floor)};--water2:${css(th.wall)}">
+      <span class="thumb">${!open ? icon('lock', 'lg') : b?.done ? icon('check', 'lg') : ''}</span>
+      <span class="body"><b>${esc(title)}</b><span class="num">${info}</span></span></button>`;
   };
-  const cards = LEVELS.map((l, i) => card(
-    i, `${BONUS.includes(l) ? 'Bonus' : l.id === 'custom' ? 'Test' : i + 1}. ${l.name}`, l.sky, l.water, l.id,
-    BONUS.includes(l) ? 'Finish the campaign' : 'Finish the level before',
-  )).join('') + card(ENDLESS, 'Endless', 'var(--ink-700)', 'var(--sun-500)', 'endless', 'Finish the campaign');
-  showScreen(`${nav('levels')}<h2>Levels</h2><div class="cards two">${cards}</div>`, acts);
+  const cards = LEVELS.map((l, i) => card(i, l.name, l.name, l.id)).join('') +
+    (unlocked(ENDLESS) ? card(ENDLESS, 'Endless', CAMPAIGN[0]!.name, 'endless') : '');
+  showScreen(`<h2>Levels</h2><div class="cards">${cards}</div><div class="col">${btn('back', 'Back', { icon: 'back' })}</div>`, acts);
 }
 
-function showShop(): void {
-  phase = 'menu';
-  const acts = navActs();
-  /** `d` is the change from the standard board; the arrow and sign carry it, not the colour alone. */
-  const delta = (label: string, d: number, text: string): string =>
-    `<div class="stat"><span>${label}</span><span class="val num ${d > 0 ? 'ok' : d < 0 ? 'bad' : ''}">` +
-    `${icon(d > 0 ? 'up' : d < 0 ? 'down' : 'same', 'sm')}${d === 0 ? 'standard' : text}</span></div>`;
-  const pct = (v: number): string => `${v > 1 ? '+' : '−'}${Math.round(Math.abs(v - 1) * 100)}%`;
-  const cards = BOARDS.map((b) => {
-    const owned = save.boards.includes(b.id);
-    const current = save.board === b.id;
-    acts[`b-${b.id}`] = () => {
-      if (!owned) {
-        if (save.coins < b.price) return;
-        save.coins -= b.price;
-        save.boards.push(b.id);
-        track('purchase', { item: b.id, price: b.price, wallet: save.coins });
-        audio.play('power');
-      }
-      save.board = b.id;
-      persist();
-      showShop();
-    };
-    const action = current ? btn(`b-${b.id}`, 'Selected', { icon: 'check', off: true })
-      : owned ? btn(`b-${b.id}`, 'Select', { cls: 'primary' })
-      : btn(`b-${b.id}`, `Buy · ${b.price}`, { cls: 'primary', icon: save.coins < b.price ? 'lock' : 'coin', off: save.coins < b.price });
-    return `<div class="card board ${current ? 'selected' : ''}"><h3>${b.name}${icon('board')}</h3><p>${b.desc}</p>
-      <div class="stats ruled">${delta('Carve', b.turn - 1, pct(b.turn))}${delta('Landing', b.land - 1, pct(b.land))}
-      ${delta('Flat speed', b.flat, `+${b.flat} m/s`)}</div>${action}</div>`;
-  }).join('');
-  showScreen(`${nav('shop')}<h2>Board shop</h2><div class="row">${wallet()}</div><div class="cards">${cards}</div>`, acts);
-}
-
+/** How each trick is done, shown when it unlocks. */
 const TRICK_LIST: Array<{ name: string; level: number; how: string }> = [
   { ...TRICKS.spin, how: 'A or D · drag sideways' },
   { ...TRICKS.grabs[0]!, how: 'J · second finger, left third' },
@@ -264,194 +185,86 @@ const TRICK_LIST: Array<{ name: string; level: number; how: string }> = [
   { ...TRICKS.grabs[2]!, how: 'L · second finger, right third' },
 ].sort((a, b) => a.level - b.level);
 
-function showTricks(): void {
-  phase = 'menu';
-  const lvl = playerLevel(save.xp);
-  const from = xpForLevel(lvl);
-  const to = xpForLevel(lvl + 1);
-  const rows = TRICK_LIST.map((t) => {
-    const locked = t.level > lvl;
-    return `<div class="trickrow ${locked ? 'locked' : ''}">${icon(TRICK_ICON[t.name] ?? 'star')}
-      <div><b>${t.name}</b><span>${locked ? `Unlocks at level ${t.level}` : t.how}</span></div>${locked ? icon('lock') : ''}</div>`;
-  }).join('');
-  showScreen(
-    `${nav('tricks')}<h2>Trick book</h2>
-     <div class="panelbox">${stat(`Level ${lvl}`, `${Math.max(0, to - save.xp)} pts to level ${lvl + 1}`)}
-     ${meter((100 * (save.xp - from)) / Math.max(1, to - from), '', 'Progress to the next level')}
-     <p class="sub" style="font-size:var(--t-14);padding:var(--s-2) 0">Every point you score counts toward your level. All tricks are done in the air.</p></div>
-     <div class="panelbox">${rows}</div>`,
-    navActs(),
-  );
-}
-
-function showSettings(back: () => void, withNav = false): void {
+function showSettings(back: () => void): void {
   const s = save.settings;
-  const again = (): void => showSettings(back, withNav);
   showScreen(
-    `${withNav ? nav('settings') : ''}<h2>Settings</h2>
-     <div class="panelbox stats ruled">
-     ${slider('s-vol', 'Sound volume', 0, 1, 0.05, s.volume)}${slider('s-sens', 'Touch sensitivity', 0.5, 2, 0.1, s.sens)}
-     ${toggle('s-motion', 'Reduce motion', s.reduceMotion)}${toggle('s-flash', 'Lightning flashes', s.flash)}
-     ${toggle('s-fps', 'Show frame rate', s.fps)}</div>
-     <div class="panelbox stats ruled">
-     ${toggle('s-unlock', 'Unlock all levels (testing)', s.unlockAll)}
-     <label class="stat">Tester name <input id="s-tester" class="field" type="text" size="12" value="${esc(s.tester)}" placeholder="for beta data"></label>
-     <label class="stat">Load replay file <input id="s-import" type="file" accept="application/json,.json" style="max-width:55%"></label></div>
-     <div class="row">${btn('data', 'Export beta data', { cls: 'sm', icon: 'export' })}${btn('tune', 'Tuning panel', { cls: 'sm' })}
-     ${btn('reset', 'Reset progress', { cls: 'sm quiet' })}</div>
-     ${withNav ? '' : `<div class="col">${btn('back', 'Done', { cls: 'primary' })}</div>`}`,
-    {
-      ...(withNav ? navActs() : {}),
-      back,
-      data: () => showData(again),
-      tune: () => { panel.hidden = !panel.hidden; },
-      reset: () => showScreen(
-        `<h2>Reset progress?</h2><p class="sub">Coins, boards, level and best scores on this device are erased. This cannot be undone.</p>
-         <div class="col">${btn('yes', 'Erase progress')}${btn('no', 'Keep playing', { cls: 'primary' })}</div>`,
-        {
-          no: again,
-          yes: () => {
-            Object.assign(save, { coins: 0, xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id });
-            persist();
-            back();
-          },
-        }, true),
-    },
+    `<h2>Settings</h2>
+     <div class="panelbox">${slider('s-vol', 'Sound', 0, 1, 0.05, s.volume)}${slider('s-sens', 'Touch sensitivity', 0.5, 2, 0.1, s.sens)}</div>
+     <div class="col">${btn('back', 'Done', { cls: 'primary' })}</div>`,
+    { back }, true,
   );
   const on = (id: string, fn: (el: HTMLInputElement) => void): void =>
     $(id).addEventListener('input', (e) => { fn(e.target as HTMLInputElement); applySettings(); persist(); });
   on('s-vol', (el) => { s.volume = Number(el.value); });
   on('s-sens', (el) => { s.sens = Number(el.value); });
-  on('s-motion', (el) => { s.reduceMotion = el.checked; });
-  on('s-fps', (el) => { s.fps = el.checked; });
-  on('s-flash', (el) => { s.flash = el.checked; });
-  on('s-unlock', (el) => { s.unlockAll = el.checked; });
-  on('s-tester', (el) => { s.tester = el.value.trim(); });
-  $('s-import').addEventListener('change', async (e) => {
-    const file = (e.target as HTMLInputElement).files?.[0];
-    if (!file) return;
-    try {
-      const r = JSON.parse(await file.text()) as Replay;
-      if (r.version !== 2 || !Array.isArray(r.frames)) throw new Error('not a version 2 replay file');
-      lastReplay = r;
-      startReplay(r);
-    } catch (err) { showMessage('Could not load replay', esc(String(err))); }
-  });
-}
-
-function download(name: string, text: string): void {
-  // Some hosts block downloads, so the text also goes to the clipboard.
-  navigator.clipboard?.writeText(text).catch(() => {});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
-
-function showData(back: () => void): void {
-  const text = exportEvents(save.settings.tester);
-  showScreen(
-    `<h2>Beta data</h2><p>This is everything the game recorded on this device: runs, wipeouts, coins and
-     purchases. Nothing is sent automatically. Send this text or file to the developer.</p>
-     <textarea class="field" readonly rows="6" style="width:min(520px,100%)">${esc(text)}</textarea>
-     <div class="row">${btn('copy', 'Copy and download', { cls: 'primary', icon: 'export' })}${btn('back', 'Back')}</div>`,
-    { back, copy: () => download(`surfrun-beta-${save.settings.tester || 'tester'}.json`, text) },
-  );
-}
-
-function showMessage(title: string, text: string): void {
-  phase = 'menu';
-  showScreen(`<h2>${title}</h2><p class="sub">${text}</p><div class="col">${btn('ok', 'OK', { cls: 'primary' })}</div>`, { ok: showMenu }, true);
 }
 
 function pause(): void {
-  if (phase !== 'run' && phase !== 'replay') return;
-  resumeTo = phase;
+  if (phase !== 'run') return;
   phase = 'pause';
   showScreen(
     `<h2>Paused</h2><div class="col">${btn('resume', 'Resume', { cls: 'primary', icon: 'play' })}${btn('restart', 'Restart', { icon: 'replay' })}
-     ${btn('settings', 'Settings', { icon: 'settings' })}${btn('menu', 'Quit to menu', { cls: 'quiet' })}</div>`,
+     ${btn('settings', 'Settings', { icon: 'settings' })}${btn('menu', 'Quit', { icon: 'home' })}</div>`,
     {
-      resume: () => { phase = resumeTo; last = performance.now(); hideScreen(); },
+      resume: () => { phase = 'run'; last = performance.now(); hideScreen(); },
       restart: () => start(levelIndex),
-      settings: () => showSettings(() => { phase = resumeTo; pause(); }),
+      settings: () => showSettings(() => { phase = 'run'; pause(); }),
       menu: () => {
-        if (resumeTo === 'run') track('run_quit', { level: course.id, dist: Math.floor(state.s), chunk: course.segs[state.seg]!.id });
+        track('run_quit', { level: course.id, dist: Math.floor(state.s), chunk: course.segs[state.seg]!.id });
         showMenu();
       },
     }, true,
   );
 }
 
-const CAUSES: Record<string, [string, IconName]> = {
-  foam: ['Caught by the foam ball', 'foam'],
-  landing: ['Bad landing', 'warning'],
-  rock: ['Hit a reef rock', 'rock'],
-  coral: ['Hit a coral head', 'coral'],
-  ice: ['Hit drifting ice', 'ice'],
-  crash: ['Crashed into another rider', 'jetski'],
+const CAUSES: Record<string, string> = {
+  foam: 'Caught by the foam',
+  landing: 'Bad landing',
+  rock: 'Hit a rock',
+  coral: 'Hit the coral',
+  ice: 'Hit the ice',
+  crash: 'Crashed into a rider',
 };
 
 function finish(): void {
-  const wasRun = phase === 'run';
   const done = state.mode === 'done';
   const pts = score(state);
   const endless = levelIndex === ENDLESS;
   let note = '';
-  if (wasRun) {
-    lastReplay = recorder.finish(course, tuning, state, endless ? seed : undefined);
-    store.set('surfrun.replay', lastReplay);
-    const before = playerLevel(save.xp);
-    save.coins += state.coins;
-    save.xp += pts;
-    const after = playerLevel(save.xp);
-    const first = !save.best[course.id];
-    const b = save.best[course.id];
-    if (!b || pts > b.score) {
-      note = b ? chip('go', 'star', 'New best score') : '';
-      save.best[course.id] = { score: pts, dist: Math.floor(state.s), done: done || !!b?.done };
-    } else if (done) b.done = true;
-    if (after > before) {
-      const got = TRICK_LIST.filter((t) => t.level > before && t.level <= after).map((t) => t.name);
-      note += chip('go', 'up', `Level ${after}${got.length ? ` · new trick: ${got.join(', ')}` : ''}`);
-    }
-    persist();
-    track('run_end', {
-      level: course.id, done, first, cause: state.cause, dist: Math.floor(state.s), chunk: course.segs[state.seg]!.id,
-      score: pts, coins: state.coins, wallet: save.coins, combo: state.bestCombo, board: save.board,
-      seconds: Math.round((performance.now() - runStart) / 1000),
-    });
-  } else if (playback) {
-    note = replayMatches(playback.replay, state)
-      ? chip('go', 'check', 'Replay matched the recorded result')
-      : chip('danger', 'warning', 'Replay DIVERGED from the recorded result');
+  store.set('surfrun.replay', recorder.finish(course, tuning, state, endless ? seed : undefined));
+  const before = playerLevel(save.xp);
+  save.coins += state.coins;
+  save.xp += pts;
+  const after = playerLevel(save.xp);
+  const first = !save.best[course.id];
+  const b = save.best[course.id];
+  if (!b || pts > b.score) {
+    note = b ? '<p class="note">New best!</p>' : '';
+    save.best[course.id] = { score: pts, dist: Math.floor(state.s), done: done || !!b?.done };
+  } else if (done) b.done = true;
+  if (after > before) {
+    note += TRICK_LIST.filter((t) => t.level > before && t.level <= after)
+      .map((t) => `<p class="note">New trick: ${t.name}<small>${t.how}</small></p>`).join('');
   }
+  persist();
+  track('run_end', {
+    level: course.id, done, first, cause: state.cause, dist: Math.floor(state.s), chunk: course.segs[state.seg]!.id,
+    score: pts, coins: state.coins, wallet: save.coins, combo: state.bestCombo, board: BOARDS[0]!.id,
+    seconds: Math.round((performance.now() - runStart) / 1000),
+  });
   phase = 'over';
   const next = !endless && levelIndex + 1 < LEVELS.length && unlocked(levelIndex + 1) ? levelIndex + 1 : -2;
-  const cause = CAUSES[state.cause];
   showScreen(
-    `<h2>${done ? `${esc(levelName)} complete` : state.mode === 'wiped' ? 'Wipeout' : 'Replay stopped'}</h2>
-     ${state.mode === 'wiped' ? `<p class="sub">${cause ? icon(cause[1]) : ''} ${cause?.[0] ?? state.cause}</p>` : ''}
-     ${note ? `<div class="row">${note}</div>` : ''}
-     <div class="score"><span id="r-score" class="num">${pts}</span><small>points</small></div>
-     <div class="panelbox stats ruled">
-     ${stat('Coins', `+${state.coins}${wasRun ? ` · total ${save.coins}` : ''}`, 'big')}
-     ${stat('Distance', endless ? `${Math.floor(state.s)} m` : `${Math.floor(state.s)} of ${course.length} m`, 'big')}
-     ${stat('Best combo', state.bestCombo > 0 ? `${state.bestCombo} tricks` : 'none', 'big')}</div>
-     <div class="row">${done && next >= 0
-    ? btn('next', 'Next level', { cls: 'primary', icon: 'play' }) + btn('retry', 'Play again', { icon: 'replay' })
-    : btn('retry', 'Retry', { cls: 'primary', icon: 'replay' })}${btn('menu', 'Menu')}</div>
-     <div class="row">${lastReplay ? btn('replay', 'Watch replay', { cls: 'sm quiet', icon: 'play' }) + btn('export', 'Export replay', { cls: 'sm quiet', icon: 'export' }) : ''}</div>`,
-    {
-      next: () => start(next),
-      retry: () => start(levelIndex),
-      menu: showMenu,
-      replay: () => lastReplay && startReplay(lastReplay),
-      export: () => lastReplay && download(`surfrun-${lastReplay.level}-${Math.floor(lastReplay.expect.s)}m.json`, JSON.stringify(lastReplay)),
-    },
+    `<h2>${done ? 'Level complete!' : 'Wipeout!'}</h2>
+     ${done ? '' : `<p class="sub">${CAUSES[state.cause] ?? ''}</p>`}${note}
+     <div class="score"><small>Score</small><span id="r-score" class="num">${pts}</span></div>
+     <div class="row">${coinTag(`+${state.coins}`)}<span class="dist num">${Math.floor(state.s)} m</span></div>
+     <div class="col">${done && next >= 0
+    ? btn('next', 'Next level', { cls: 'primary big', icon: 'play' }) + btn('retry', 'Play again', { icon: 'replay' })
+    : btn('retry', 'Retry', { cls: 'primary big', icon: 'replay' })}${btn('menu', 'Menu', { icon: 'home' })}</div>`,
+    { next: () => start(next), retry: () => start(levelIndex), menu: showMenu }, true,
   );
-  countUp($('r-score'), pts, save.settings.reduceMotion);
+  countUp($('r-score'), pts, false);
 }
 
 input.onKey = (code) => {
@@ -473,11 +286,11 @@ const PROMPTS: Record<string, [string, string]> = {
   carve: ['Hold W to carve up the wave. Let go and the wave pulls you back down.', 'Drag up to carve up the wave. Let go and the wave pulls you back down.'],
   pump: ['Pump for speed: carve up with W, then drop back down with S. Follow the coins.', 'Pump for speed: drag up to climb, then drag down to drop. Follow the coins.'],
   rock: ['Rocks sit in the trough. Carve up the wall to go around them.', 'Rocks sit in the trough. Carve up the wall to go around them.'],
-  launch: ['Launch! Hold W all the way up to the orange lip.', 'Launch! Drag up and hold, all the way to the orange lip.'],
+  launch: ['Launch! Hold W all the way up to the white crest.', 'Launch! Drag up and hold, all the way to the white crest.'],
   trick: ['In the air: A or D to spin, J to grab. Land straight!', 'In the air: drag sideways to spin, second finger to grab. Land straight!'],
   stall: ['Hold Space to stall. Riding close to the foam earns bonus points.', 'Touch and hold still to stall. Riding close to the foam earns bonus points.'],
   kelp: ['Kelp slows you down. Steer around it.', 'Kelp slows you down. Steer around it.'],
-  power: ['Grab the pelican magnet. It pulls in every coin.', 'Grab the pelican magnet. It pulls in every coin.'],
+  power: ['Grab the magnet. It pulls in every coin.', 'Grab the magnet. It pulls in every coin.'],
   finish: ['Almost there!', 'Almost there!'],
 };
 function currentPrompt(): string {
@@ -527,18 +340,19 @@ function syncChips(list: ChipSpec[]): void {
 }
 
 // --- main loop: fixed-step sim, render every frame ----------------------------
-$('pause').innerHTML = icon('pause');
-$('coins').innerHTML = `${icon('coin')}<span class="num">0</span>`;
+$('pause').innerHTML = icon('pause', 'fill');
+$('leadicon').innerHTML = icon('foam', 'fill');
 const hud = {
-  gap: $('gapfill'), gapMeter: $('gap'), gapLabel: $('gaplabel'), prog: $('progfill'), stats: $('stats'),
-  coins: $('coins').lastElementChild as HTMLElement, combo: $('combo'), comboText: $('combotext'),
-  comboFill: $('combofill'), powers: $('powers'), prompt: $('prompt'), toast: $('trick'), fps: $('fps'), flash: $('flash'),
+  gap: $('gapfill'), gapMeter: $('gap'), prog: $('progfill'), stats: $('stats'), dist: $('dist'),
+  coins: $('coinval'), combo: $('combo'), comboText: $('combotext'),
+  comboFill: $('combofill'), powers: $('powers'), prompt: $('prompt'), toast: $('trick'), flash: $('flash'),
 };
 let acc = 0;
 let last = performance.now();
-let fps = 60;
 let leadDanger: boolean | null = null;
-let statsHtml = '';
+let shownScore = -1;
+let shownCoins = -1;
+let shownDist = -1;
 const toast = (html: string, now: number, biome = false): void => {
   hud.toast.innerHTML = html;
   hud.toast.classList.toggle('biome', biome);
@@ -554,11 +368,10 @@ function onTick(now: number): void {
     if (kind === 'coin' || kind === 'power') taken.add(i);
     if (type === 'bolt') {
       audio.play('wipe');
-      if (save.settings.flash) {
-        hud.flash.style.transition = 'none';
-        hud.flash.style.opacity = '0.75';
-        requestAnimationFrame(() => { hud.flash.style.transition = 'opacity .5s'; hud.flash.style.opacity = '0'; });
-      }
+      // a soft flash: bright enough to read as lightning, not a full white-out
+      hud.flash.style.transition = 'none';
+      hud.flash.style.opacity = '0.45';
+      requestAnimationFrame(() => { hud.flash.style.transition = 'opacity .5s'; hud.flash.style.opacity = '0'; });
       if (state.nitroT > 0) toast('Lightning boost!', now);
     } else audio.play(kind === 'power' ? 'power' : type === 'gust' || type === 'berg' ? 'kelp' : type);
   }
@@ -580,21 +393,14 @@ function onTick(now: number): void {
 view.renderer.setAnimationLoop((now) => {
   const frameDt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  fps += (1 / Math.max(frameDt, 1e-4) - fps) * 0.05;
   const dt = 1 / tuning.tickHz;
-  const playing = phase === 'run' || phase === 'replay';
+  const playing = phase === 'run';
   if (playing) {
     acc += frameDt;
-    while (acc >= dt && (phase === 'run' || phase === 'replay')) {
+    while (acc >= dt && phase === 'run') {
       acc -= dt;
-      if (playback) {
-        const next = playback.inputs[playback.i++];
-        if (!next) { finish(); break; }
-        lastInput = next;
-      } else {
-        lastInput = quantize(input.sample(state.mode));
-        recorder.push(lastInput);
-      }
+      lastInput = quantize(input.sample(state.mode));
+      recorder.push(lastInput);
       state = step(state, lastInput, tuning, course);
       onTick(now);
     }
@@ -608,19 +414,16 @@ view.renderer.setAnimationLoop((now) => {
     leadDanger = danger;
     hud.gapMeter.classList.toggle('stop', danger);
     hud.gapMeter.classList.toggle('go', !danger);
-    hud.gapLabel.classList.toggle('danger', danger);
-    // The label and icon change with the colour, so the state never rests on hue alone.
-    hud.gapLabel.innerHTML = danger ? `${icon('warning')}Foam close · barrel bonus` : 'Lead over foam';
   }
   hud.prog.style.width = `${(100 * state.s) / course.length}%`;
-  const stats = `${score(state)}<small> pts${levelIndex === ENDLESS ? ` · ${Math.floor(state.s)} m` : ''}` +
-    `${phase === 'replay' ? ' · REPLAY' : ''}</small>`;
-  if (stats !== statsHtml) hud.stats.innerHTML = statsHtml = stats;
-  const coins = String(state.coins);
-  if (hud.coins.textContent !== coins) hud.coins.textContent = coins;
+  const pts = score(state);
+  if (pts !== shownScore) hud.stats.textContent = (shownScore = pts).toLocaleString('en-US');
+  if (state.coins !== shownCoins) hud.coins.textContent = `× ${shownCoins = state.coins}`;
+  const dist = levelIndex === ENDLESS ? Math.floor(state.s) : -1;
+  if (dist !== shownDist) { shownDist = dist; hud.dist.textContent = dist < 0 ? '' : `${dist} m`; }
   hud.combo.hidden = state.combo <= 0;
   if (state.combo > 0) {
-    hud.comboText.textContent = `x${comboMult(state.combo + 1, tuning).toFixed(1)} next trick`;
+    hud.comboText.textContent = `COMBO x${comboMult(state.combo + 1, tuning).toFixed(1)}`;
     hud.comboFill.style.width = `${(100 * state.comboT) / tuning.comboTimeMax}%`;
   }
   const chips: ChipSpec[] = [];
@@ -635,13 +438,12 @@ view.renderer.setAnimationLoop((now) => {
   const prompt = playing ? currentPrompt() : '';
   if (hud.prompt.textContent !== prompt) hud.prompt.textContent = prompt;
   hud.prompt.hidden = !prompt;
-  if (save.settings.fps) hud.fps.textContent = `${fps.toFixed(0)} fps`;
 
   // Menus sit over a live, slowly moving shot of the level (10.4). Only the
   // drawn distance moves; the sim state is untouched.
   let shown = state;
   if (phase === 'menu' && state.tick === 0 && course.length > 400) {
-    if (!save.settings.reduceMotion) drift += MENU_DRIFT * frameDt;
+    drift += MENU_DRIFT * frameDt;
     if (drift > course.length - 300) { drift = 0; view.setCourse(course); }
     shown = { ...state, s: state.s + drift };
   }

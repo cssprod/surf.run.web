@@ -1,7 +1,4 @@
-// Interface components and icons: docs/ART_DIRECTION.md section 10.
-// Markup builders only; the look is in ui.css. The game (main.ts), the level
-// editor and the component gallery (ui.html) all build their interface here,
-// so the Unity UI Toolkit theme has one reference to copy.
+// Interface markup builders and icons. The look is in ui.css.
 
 /** 10.5: 2 px stroke on a 24 px grid. Hazards are angular, collectibles round. */
 export const ICONS = {
@@ -81,9 +78,6 @@ export const meter = (pct: number, cls = '', label = ''): string =>
   `<span class="meter ${cls}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"` +
   `${label ? ` aria-label="${label}"` : ''}><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></span>`;
 
-export const toggle = (id: string, label: string, on: boolean): string =>
-  `<label class="stat">${label}<input id="${id}" class="toggle" type="checkbox" role="switch" ${on ? 'checked' : ''}></label>`;
-
 export const slider = (id: string, label: string, min: number, max: number, step: number, value: number): string =>
   `<label class="stat">${label}<input id="${id}" class="slider" type="range" min="${min}" max="${max}" step="${step}" value="${value}"` +
   ` style="--fill:${(100 * (value - min)) / (max - min)}%"></label>`;
@@ -94,12 +88,6 @@ export function bindSliders(root: ParentNode): void {
     el.style.setProperty('--fill', `${(100 * (Number(el.value) - min)) / (max - min)}%`);
   }));
 }
-
-export interface Tab { act: string; label: string; icon: IconName }
-export const tabs = (list: Tab[], current: string): string =>
-  `<nav class="tabs" role="tablist">${list.map((t) =>
-    `<button role="tab" data-act="${t.act}" aria-selected="${t.act === current}" aria-label="${t.label}">${icon(t.icon)}<span>${t.label}</span></button>`,
-  ).join('')}</nav>`;
 
 /** The icon for a level item or trick, used identically in the HUD, shop and trick book. */
 export const ITEM_ICON: Record<string, IconName> = {
