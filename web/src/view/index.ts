@@ -142,6 +142,15 @@ export class View {
       this.pools.set(type, list);
     }
     this.resize();
+    // Developer hook (read-only): lets browser perf tests read renderer.info
+    // and the View without touching main.ts. Not used by the game.
+    Object.assign(window, { __view: this });
+  }
+
+  /** Draw calls and triangles of the last frame (developer stats). */
+  get stats(): { calls: number; triangles: number; geometries: number; textures: number; programs: number } {
+    const i = this.renderer.info;
+    return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, programs: i.programs?.length ?? 0 };
   }
 
   resize(): void {
