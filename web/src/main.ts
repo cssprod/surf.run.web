@@ -96,6 +96,8 @@ function finish(): void {
 
 function exportReplay(): void {
   if (!lastReplay) return;
+  // Some hosts block downloads, so the JSON also goes to the clipboard.
+  navigator.clipboard?.writeText(JSON.stringify(lastReplay)).catch(() => {});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(lastReplay)], { type: 'application/json' }));
   a.download = `surfrun-${lastReplay.level}-${Math.floor(lastReplay.expect.s)}m.json`;
