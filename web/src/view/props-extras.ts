@@ -79,20 +79,20 @@ const FOIL = 0x2f6bff;
 const FOIL_LIGHT = 0x8fb4ff;
 const FOIL_DARK = 0x1a3a9a;
 
-/** Hydrofoil: white board plate, mast, fuselage, a big swept gull wing and a small tail wing. */
+/** Hydrofoil: short mast with a mounting plate, fuselage, a big swept gull wing and a small tail wing. */
 function foil(): THREE.Object3D {
   const b: THREE.BufferGeometry[] = [];
-  const wy = -0.2; // wing height; the model is centred on the origin
-  b.push(part(ball(1, 14), 0xffffff, { scale: [0.15, 0.035, 0.26], at: [0, 0.3, 0.02] }));
-  b.push(part(cyl(0.04, 0.05, 0.5, 10), FOIL, { scale: [1, 1, 2.4], at: [0, 0.05, 0.02] }));
-  b.push(part(box(0.02, 0.38, 0.05), FOIL_LIGHT, { at: [0.035, 0.07, 0.07] }));
-  b.push(part(capsule(0.05, 0.5, 10), FOIL, { rot: FLAT, at: [0, wy, 0.06] }));
+  const wy = -0.12; // wing height; the model is centred on the origin
+  b.push(part(box(0.16, 0.04, 0.22), FOIL_DARK, { at: [0, 0.25, 0.04] }));
+  b.push(part(cyl(0.035, 0.045, 0.38, 10), FOIL, { scale: [1, 1, 2.4], at: [0, 0.06, 0.04] }));
+  b.push(part(box(0.02, 0.3, 0.04), FOIL_LIGHT, { at: [0.03, 0.08, 0.09] }));
+  b.push(part(capsule(0.045, 0.48, 10), FOIL, { rot: FLAT, at: [0, wy, 0.08] }));
   for (const s of [1, -1]) {
     // front wing half: swept back, tip raised; light top stripe; tail wing behind
-    const rot: V3 = [0, -s * 0.38, s * 0.16];
-    b.push(part(ball(1, 16), FOIL, { scale: [0.23, 0.05, 0.13], rot, at: [s * 0.17, wy, -0.06] }));
-    b.push(part(ball(1, 12), FOIL_LIGHT, { scale: [0.17, 0.03, 0.06], rot, at: [s * 0.16, wy + 0.028, -0.08] }));
-    b.push(part(ball(1, 10), FOIL_DARK, { scale: [0.12, 0.03, 0.06], rot: [0, -s * 0.3, -s * 0.1], at: [s * 0.1, wy + 0.01, 0.36] }));
+    const rot: V3 = [0, -s * 0.42, s * 0.14];
+    b.push(part(ball(1, 16), FOIL, { scale: [0.25, 0.06, 0.16], rot, at: [s * 0.16, wy, -0.04] }));
+    b.push(part(ball(1, 12), FOIL_LIGHT, { scale: [0.19, 0.035, 0.08], rot, at: [s * 0.15, wy + 0.035, -0.07] }));
+    b.push(part(ball(1, 10), FOIL_DARK, { scale: [0.13, 0.035, 0.07], rot: [0, -s * 0.3, -s * 0.1], at: [s * 0.1, wy + 0.01, 0.36] }));
   }
   return pickup(b, [halo(0x9ec0ff, 0.5)]);
 }
