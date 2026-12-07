@@ -11,7 +11,7 @@ export default defineConfig({
   build: {
     outDir: '../dist',
     emptyOutDir: true,
-    rollupOptions: { input: { index: at('./web/index.html'), editor: at('./web/editor.html'), ui: at('./web/ui.html') } },
+    rollupOptions: { input: { index: at('./web/index.html'), editor: at('./web/editor.html'), lab: at('./web/lab.html') } },
   },
   test: { root: '.', include: ['sim/test/**/*.test.ts'], environment: 'node' },
 });
