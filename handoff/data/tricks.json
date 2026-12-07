@@ -1,0 +1,30 @@
+{
+  "xpPerLevel": 1500,
+  "spin": {
+    "name": "Spin",
+    "score": 100,
+    "level": 1
+  },
+  "flip": {
+    "name": "Backflip",
+    "score": 150,
+    "level": 3
+  },
+  "grabs": [
+    {
+      "name": "Rail Grab",
+      "mult": 1,
+      "level": 1
+    },
+    {
+      "name": "Tail Grab",
+      "mult": 1.3,
+      "level": 2
+    },
+    {
+      "name": "Stalefish",
+      "mult": 1.6,
+      "level": 5
+    }
+  ]
+}

@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -p sim --noEmit && tsc -p web --noEmit",
     "test": "vitest run",
-    "check": "npm run typecheck && npm test && vite build"
+    "check": "npm run typecheck && npm test && vite build",
+    "handoff": "node tools/handoff.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"

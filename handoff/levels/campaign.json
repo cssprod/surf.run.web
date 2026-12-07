@@ -1,0 +1,20 @@
+{
+  "campaign": [
+    "sunset-cove",
+    "coral-shallows",
+    "bioluminescent-night",
+    "hurricane-alley",
+    "arctic-fjord"
+  ],
+  "bonus": [
+    "lava-tubes"
+  ],
+  "endlessPool": [
+    "sunset-cove",
+    "coral-shallows",
+    "bioluminescent-night",
+    "hurricane-alley",
+    "arctic-fjord",
+    "lava-tubes"
+  ]
+}

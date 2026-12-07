@@ -15,6 +15,10 @@ export interface Replay {
   seed?: number;
   tuning: Tuning;
   frames: Frame[];
+  /** golden replays only: label, and state sampled every 300 ticks to locate a divergence */
+  name?: string;
+  about?: string;
+  checkpoints?: Array<{ tick: number; s: number; v: number; theta: number; gap: number; points: number; coins: number; mode: Mode }>;
   expect: { ticks: number; s: number; score: number; coins: number; mode: Mode; cause: WipeCause };
 }
 
