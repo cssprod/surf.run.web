@@ -1,0 +1,9 @@
+{
+  "id": "greybox",
+  "loopLength": 300,
+  "rocks": [
+    { "s": 140, "theta": 0 },
+    { "s": 215, "theta": 30 },
+    { "s": 290, "theta": 0 }
+  ]
+}

@@ -20,3 +20,10 @@ recorded web runs exactly.
 - New mechanics: rule in `sim/` with a test, constants in `tuning.json`,
   visual in `web/`. Randomness must come from a seeded RNG in sim state.
 - Phase gates in the plan are hard: no content before the Phase 1 feel gate.
+
+## Phase 1 state
+- Movement model and tick order: `sim/src/index.ts` (`step`). Replays:
+  `sim/src/replay.ts`; always `quantize()` input before `step()`.
+- Web: `view.ts` (render only), `input.ts`, `panel.ts` (live tuning, key `` ` ``),
+  `main.ts` (run flow, HUD). Test level: `levels/greybox.json`.
+- Feel changes found in the panel must be copied back into `tuning.json`.

@@ -5,13 +5,60 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <title>Surf Run</title>
     <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1d2a; touch-action: none; }
-      canvas { display: block; }
-      #hud { position: fixed; top: 8px; left: 8px; color: #fff; font: 12px/1.4 ui-monospace, monospace; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1d2a; touch-action: none;
+        font: 14px/1.4 system-ui, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
+      canvas { display: block; touch-action: none; }
+      [hidden] { display: none !important; }
+      #hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #000a; }
+      #gap { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+        width: min(60vw, 360px); height: 12px; background: #0006; border: 2px solid #fff; border-radius: 8px; overflow: hidden; }
+      #gapfill { height: 100%; background: #4be0a0; }
+      #gapfill.danger { background: #ff4d4d; }
+      #gaplabel { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 20px); width: 100%; text-align: center; font-size: 11px; }
+      #stats { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 38px); width: 100%; text-align: center;
+        font: 600 15px ui-monospace, monospace; white-space: pre; }
+      #trick { position: absolute; top: 35%; width: 100%; text-align: center; font: 800 40px system-ui; color: #ffd166;
+        opacity: 0; transition: opacity .3s; }
+      #fps { position: absolute; bottom: 6px; left: 8px; font: 11px ui-monospace, monospace; opacity: .8; }
+      #gear { position: fixed; top: 8px; right: 8px; width: 40px; height: 40px; border-radius: 8px; border: 0;
+        background: #0007; color: #fff; font-size: 20px; }
+      #overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; padding: 24px; background: #0b1d2acc; pointer-events: none; }
+      #overlay h1 { margin: 0 0 8px; font-size: 34px; }
+      #overlay p { margin: 6px 0; max-width: 520px; }
+      #overlay .go { margin-top: 18px; font-weight: 700; color: #ffd166; }
+      .ok { color: #4be0a0; } .bad { color: #ff6b6b; }
+      #buttons { margin-top: 14px; pointer-events: auto; }
+      #buttons button { font: inherit; padding: 10px 16px; margin: 0 4px; border-radius: 8px; border: 1px solid #fff8;
+        background: #fff2; color: #fff; }
+      #panel { position: fixed; top: 56px; right: 8px; bottom: 8px; width: min(340px, 92vw); overflow-y: auto;
+        background: #101820ee; border-radius: 8px; padding: 8px 10px; font-size: 12px; touch-action: pan-y; }
+      #panel h3 { margin: 8px 0 4px; font-size: 13px; }
+      #panel label { display: grid; grid-template-columns: 9.5em 1fr 5em; gap: 6px; align-items: center; margin: 2px 0; }
+      #panel .changed { color: #ffd166; }
+      #panel input[type=number] { width: 100%; box-sizing: border-box; background: #000; color: #fff; border: 1px solid #456; }
+      #panel button, #panel .file { font: inherit; margin: 6px 6px 6px 0; padding: 5px 10px; }
     </style>
   </head>
   <body>
-    <div id="hud"></div>
+    <div id="hud">
+      <div id="gap"><div id="gapfill"></div></div>
+      <div id="gaplabel">lead over foam ball</div>
+      <div id="stats"></div>
+      <div id="trick"></div>
+      <div id="fps"></div>
+    </div>
+    <div id="overlay">
+      <div id="msg"></div>
+      <div id="buttons" hidden>
+        <button id="b-replay">Watch replay (R)</button>
+        <button id="b-export">Export replay (E)</button>
+      </div>
+    </div>
+    <button id="gear" title="Tuning panel (`)">⚙</button>
+    <div id="panel" hidden>
+      <label class="file">Load replay file <input id="import" type="file" accept="application/json,.json" /></label>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
