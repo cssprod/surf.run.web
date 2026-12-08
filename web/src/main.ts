@@ -130,18 +130,21 @@ function load(i: number, t: Tuning, endlessSeed: number): void {
   $('prog').hidden = i === ENDLESS;
 }
 
-function start(i: number): void {
+/** quick = a retry: skip the Ready hold */
+function start(i: number, quick = false): void {
   const t = { ...applyBoard(liveTuning, board()), trickLevel: playerLevel(save.xp) };
   load(i, t, i === ENDLESS ? Math.floor(Math.random() * 2 ** 31) : 0);
   recorder = new Recorder();
   playback = null;
   phase = 'run';
   runStart = performance.now();
-  goAt = runStart + 850;
+  goAt = quick ? 0 : runStart + 850;
   endAt = 0;
   coinStreak = 0;
-  toast('Ready', runStart, true);
-  audio.play('ready');
+  if (!quick) {
+    toast('Ready', runStart, true);
+    audio.play('ready');
+  }
   track('run_start', { level: course.id, board: save.board, plevel: t.trickLevel, seed });
   hideScreen();
 }
@@ -365,7 +368,7 @@ function pause(): void {
         if (goAt) goAt = last + 500;
         hideScreen();
       },
-      restart: () => start(levelIndex),
+      restart: () => start(levelIndex, true),
       settings: () => showSettings(() => { phase = resumeTo; pause(); }),
       menu: () => {
         if (resumeTo === 'run') track('run_quit', { level: course.id, dist: Math.floor(state.s), chunk: course.segs[state.seg]!.id });
@@ -439,7 +442,7 @@ function finish(): void {
      <div class="row small">${lastReplay ? btn('replay', 'Watch replay') + btn('export', 'Export replay') : ''}</div>`,
     {
       next: () => start(next),
-      retry: () => start(levelIndex),
+      retry: () => start(levelIndex, true),
       menu: showMenu,
       replay: () => lastReplay && startReplay(lastReplay),
       export: () => lastReplay && download(`surfrun-${lastReplay.level}-${Math.floor(lastReplay.expect.s)}m.json`, JSON.stringify(lastReplay)),
