@@ -23,7 +23,8 @@ recorded web runs exactly.
   ice / jetski / surfer whose angle comes from `itemTheta(item, tick)`.
 - `sim/src/replay.ts` input recording; always `quantize()` before `step()`.
 - `web/` view.ts (render only, pooled meshes), input.ts, audio.ts (synth),
-  panel.ts (live tuning, key `` ` ``), main.ts (screens, HUD, save),
+  fx.ts (pooled particles; `view.fx()` shows spray, splashes, shake: view-only
+  feedback, its randomness never reaches the sim), panel.ts (live tuning, key `` ` ``), main.ts (screens, HUD, save),
   editor.ts + editor.html (level editor; saves to localStorage `surfrun.custom`).
 - `web/src/track.ts` local beta event log; `tools/beta-report.mjs` turns
   exports into the Phase 3 gate numbers. `docs/beta-plan.md` is the procedure.

@@ -44,10 +44,11 @@ export class GameAudio {
   }
 
   /** call every frame; playing = a run is active */
-  update(playing: boolean, speed: number, carve: number, riding: boolean): void {
+  update(playing: boolean, speed: number, carve: number, riding: boolean, danger = 0): void {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    this.surf.gain.setTargetAtTime(playing ? 0.22 : 0.05, now, 0.2);
+    // danger 0..1: the foam ball roars as it closes in
+    this.surf.gain.setTargetAtTime(playing ? 0.22 + 0.3 * danger : 0.05, now, 0.2);
     this.surfFilter.frequency.setTargetAtTime(300 + speed * 45, now, 0.2);
     this.carve.gain.setTargetAtTime(playing && riding ? Math.abs(carve) * 0.12 : 0, now, 0.05);
   }
@@ -68,9 +69,13 @@ export class GameAudio {
     o.stop(t + dur);
   }
 
-  play(name: string): void {
+  /** streak: coins picked up in a row; each one rings a semitone higher */
+  play(name: string, streak = 0): void {
+    const up = 2 ** (Math.min(streak, 12) / 12);
     switch (name) {
-      case 'dollar': this.tone('square', 990, 1320, 0.09, 0.12); break;
+      case 'dollar': this.tone('square', 990 * up, 1320 * up, 0.09, 0.12); break;
+      case 'go': this.tone('triangle', 880, 880, 0.25, 0.2); break;
+      case 'ready': this.tone('triangle', 440, 440, 0.12, 0.16); break;
       case 'pearl': this.tone('square', 1320, 1980, 0.1, 0.14); this.tone('square', 1980, 2640, 0.14, 0.12, 0.08); break;
       case 'wax': this.tone('triangle', 660, 880, 0.15, 0.2); break;
       case 'launch': this.tone('sawtooth', 220, 880, 0.3, 0.14); break;

@@ -2,6 +2,7 @@
 // world scrolls past. Reads state, never writes it.
 import * as THREE from 'three';
 import { itemTheta, type Course, type SimState, type Tuning } from '@sim';
+import { Particles } from './fx';
 import { ITEM_STYLE } from './items';
 
 export const DEFAULT_VIEW = {
@@ -19,6 +20,12 @@ const TILE = 4;
 const Z_BACK = 25;
 const AHEAD = 150;
 const POOL = 28;
+const LUMPS = 9;
+const WHITE = new THREE.Color(0xffffff);
+const rnd = (a: number, b: number): number => a + Math.random() * (b - a);
+
+/** One-shot feedback the game asks the view to show. */
+export type Fx = 'coin' | 'power' | 'hit' | 'launch' | 'land' | 'trick' | 'wipe' | 'finish';
 
 function gridTexture(): THREE.Texture {
   const c = document.createElement('canvas');
@@ -96,6 +103,15 @@ export class View {
   private lipLine: THREE.Mesh;
   private curtains: THREE.Mesh[] = [];
   private foam: THREE.Mesh;
+  private lumps: THREE.Mesh[] = [];
+  private fxp = new Particles();
+  private tmpColor = new THREE.Color();
+  private sprayAcc = 0;
+  private shakeAmt = 0;
+  private squash = 0;
+  private lastS = 0;
+  /** 0 turns screen shake off (settings) */
+  shakeScale = 1;
   private surfer = new THREE.Group();
   private rig = new THREE.Group();
   private body: THREE.Mesh;
@@ -131,6 +147,15 @@ export class View {
       new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false }),
     );
     this.scene.add(this.foam);
+    // Churning front of the foam ball: lumps that bob along the face.
+    const lumpGeo = new THREE.IcosahedronGeometry(1, 1);
+    const lumpMat = new THREE.MeshBasicMaterial({ color: 0xf4fbff, fog: false });
+    for (let i = 0; i < LUMPS; i++) {
+      const m = new THREE.Mesh(lumpGeo, i % 2 ? lumpMat : this.foam.material);
+      this.lumps.push(m);
+      this.scene.add(m);
+    }
+    this.scene.add(this.fxp.points);
 
     const board = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 1.9), this.boardMat);
     board.position.y = 0.06;
@@ -167,6 +192,7 @@ export class View {
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.camera.aspect = window.innerWidth / window.innerHeight;
     this.camera.updateProjectionMatrix();
+    this.fxp.setScale(window.innerHeight, this.camera.fov);
   }
 
   setCourse(c: Course): void {
@@ -188,6 +214,35 @@ export class View {
   reset(): void {
     this.first = 0;
     this.camTheta = 0;
+    this.shakeAmt = 0;
+    this.squash = 0;
+    this.lastS = 0;
+    this.fxp.clear();
+  }
+
+  /** Particles, shake and squash for a sim event. Call once per event. */
+  fx(kind: Fx, color = 0xffffff): void {
+    const p = this.surfer.position;
+    const a = this.surfer.rotation.z;
+    // unit vectors at the surfer: n = off the wave face, tg = up the wall
+    const nx = -Math.sin(a), ny = Math.cos(a), tx = Math.cos(a), ty = Math.sin(a);
+    const burst = (n: number, speed: number, life: number, size: number, c: THREE.Color): void => {
+      for (let i = 0; i < n; i++) {
+        const up = rnd(0.2, 1) * speed, side = rnd(-1, 1) * speed;
+        this.fxp.emit(p.x, p.y, p.z, nx * up + tx * side, ny * up + ty * side, rnd(-1, 1) * speed * 0.5, rnd(0.5, 1) * life, rnd(0.6, 1) * size, c);
+      }
+    };
+    const c = this.tmpColor.setHex(color);
+    switch (kind) {
+      case 'coin': burst(7, 3, 0.4, 0.16, c); break;
+      case 'power': burst(26, 6, 0.7, 0.22, c); break;
+      case 'hit': burst(18, 5, 0.5, 0.2, c); this.shakeAmt = Math.max(this.shakeAmt, 0.25); break;
+      case 'launch': burst(22, 5, 0.6, 0.2, WHITE); break;
+      case 'trick': burst(30, 6, 0.7, 0.2, c.setHex(0xffd166)); // falls through to the landing splash
+      case 'land': burst(26, 4.5, 0.55, 0.24, WHITE); this.squash = 1; this.shakeAmt = Math.max(this.shakeAmt, 0.18); break;
+      case 'wipe': burst(90, 8, 1.1, 0.34, WHITE); this.shakeAmt = 0.8; break;
+      case 'finish': for (const h of [0xffd166, 0x39d5ff, 0xff4d6d, 0xffffff]) burst(22, 7, 1.1, 0.24, c.setHex(h)); break;
+    }
   }
 
   render(
@@ -253,7 +308,39 @@ export class View {
     this.bodyMat.color.setHex(st.stunT > 0 ? 0xd94bff : 0x222b33);
     this.boardMat.color.setHex(st.nitroT > 0 ? 0xff9a1f : st.foilT > 0 ? 0x2f6bff : st.magnetT > 0 ? 0xff2f6b : 0xff4d6d);
 
-    this.foam.position.set(-20, 10, st.gap);
+    this.foam.position.set(-20, 10, st.gap + 2.2);
+    for (let i = 0; i < LUMPS; i++) {
+      const m = this.lumps[i]!;
+      const la2 = (-25 + ((lip + 25) * i) / (LUMPS - 1)) * DEG;
+      const rr = R - 0.9 + 0.35 * Math.sin(this.time * 5 + i * 1.7);
+      m.position.set(rr * Math.sin(la2), R - rr * Math.cos(la2), st.gap + 1.6 + 0.5 * Math.sin(this.time * 3.1 + i * 2.3));
+      m.scale.setScalar(R * 0.34 * (1 + 0.12 * Math.sin(this.time * 4.3 + i)));
+      m.rotation.set(this.time * 1.3 + i, this.time * 0.9, i);
+    }
+
+    // Spray off the rail while riding, mist off the foam ball, then advance.
+    const scroll = frameDt > 0 ? Math.max(0, Math.min(3, st.s - this.lastS)) : 0;
+    this.lastS = st.s;
+    if (frameDt > 0 && st.mode === 'ride') {
+      const pull = Math.max(0, st.v - seg.waveSpeed);
+      this.sprayAcc += frameDt * (16 + 70 * Math.abs(carve) + 5 * pull + (st.nitroT > 0 ? 60 : 0));
+      const sp = this.surfer.position;
+      const hot = st.nitroT > 0 ? this.tmpColor.setHex(0xffb44d) : WHITE;
+      for (; this.sprayAcc >= 1; this.sprayAcc--) {
+        const up = rnd(0.6, 2.6), side = -carve * rnd(0.5, 3) + rnd(-0.6, 0.6);
+        this.fxp.emit(
+          sp.x + rnd(-0.2, 0.2), sp.y, 0.8, -Math.sin(a) * up + Math.cos(a) * side, Math.cos(a) * up + Math.sin(a) * side,
+          rnd(0, 2), rnd(0.3, 0.6), rnd(0.1, 0.2), hot,
+        );
+      }
+    }
+    if (frameDt > 0 && Math.random() < frameDt * 40) {
+      const fa = rnd(-20, lip) * DEG;
+      this.fxp.emit(R * 0.9 * Math.sin(fa), R - R * 0.9 * Math.cos(fa), st.gap + 0.4, rnd(-1, 1), rnd(0, 2.5), -rnd(2, 6) - scroll / Math.max(frameDt, 1e-3), 0.7, rnd(0.2, 0.4), WHITE);
+    }
+    this.fxp.update(frameDt, scroll, 6);
+    this.squash *= Math.exp(-9 * frameDt);
+    this.rig.scale.set(1 + 0.25 * this.squash, 1 - 0.4 * this.squash, 1 + 0.25 * this.squash);
 
     // Items inside the visible window, drawn from the pools.
     while (this.first < c.items.length && c.items[this.first]!.s < st.s - Z_BACK) this.first++;
@@ -294,6 +381,12 @@ export class View {
       Math.max(1.5, st.gap - 0.5),
     );
     this.camera.position.set(R * Math.sin(ca) * v.camRadius, R - R * Math.cos(ca) * v.camRadius, cz);
+    if (this.shakeAmt > 0.002 && frameDt > 0) {
+      const k = this.shakeAmt * this.shakeScale;
+      this.camera.position.x += rnd(-1, 1) * k;
+      this.camera.position.y += rnd(-1, 1) * k;
+      this.shakeAmt *= Math.exp(-7 * frameDt);
+    }
     const roll = ca * v.camRoll;
     this.camera.up.set(-Math.sin(roll), Math.cos(roll), 0);
     this.camera.lookAt(R * Math.sin(a) * 0.7, R - R * Math.cos(a) * 0.7, -8);
@@ -301,6 +394,7 @@ export class View {
     if (Math.abs(this.camera.fov - fov) > 0.05) {
       this.camera.fov += (fov - this.camera.fov) * Math.min(1, 6 * frameDt);
       this.camera.updateProjectionMatrix();
+      this.fxp.setScale(window.innerHeight, this.camera.fov);
     }
     this.renderer.render(this.scene, this.camera);
   }

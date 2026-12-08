@@ -28,11 +28,11 @@ interface Save {
   best: Record<string, { score: number; dist: number; done: boolean }>;
   boards: string[];
   board: string;
-  settings: { volume: number; sens: number; fps: boolean; flash: boolean; unlockAll: boolean; tester: string };
+  settings: { volume: number; sens: number; fps: boolean; flash: boolean; shake: boolean; unlockAll: boolean; tester: string };
 }
 const save: Save = {
   coins: 0, xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id,
-  settings: { volume: 0.7, sens: 1, fps: false, flash: true, unlockAll: false, tester: '' },
+  settings: { volume: 0.7, sens: 1, fps: false, flash: true, shake: true, unlockAll: false, tester: '' },
 };
 {
   const s = store.get<Partial<Save>>('surfrun.save', {});
@@ -66,7 +66,9 @@ const applySettings = (): void => {
   audio.setVolume(save.settings.volume);
   input.sensitivity = save.settings.sens;
   $('fps').hidden = !save.settings.fps;
+  view.shakeScale = save.settings.shake ? 1 : 0;
 };
+const buzz = (ms: number): void => { if (save.settings.shake && input.usedTouch) navigator.vibrate?.(ms); };
 applySettings();
 
 const panel = $('panel');
@@ -91,6 +93,21 @@ const taken = new Set<number>();
 let toastUntil = 0;
 let shownBiome = 0;
 let runStart = 0;
+/** run holds on "Ready" until this time; 0 = go */
+let goAt = 0;
+/** a wipeout or finish plays out until this time before the results show; 0 = none */
+let endAt = 0;
+let coinStreak = 0;
+let lastCoinAt = 0;
+// Menu backdrop: the camera drifts down the current level with nobody playing.
+let demo: SimState = state;
+let demoS = 0;
+function demoState(dt: number, now: number): SimState {
+  demoS += 16 * dt;
+  if (demoS > Math.max(60, course.length - 170)) { demoS = 0; view.reset(); }
+  const seg = Math.max(0, course.segs.findIndex((g) => demoS < g.s1));
+  return { ...demo, s: demoS, seg, theta: 30 + 24 * Math.sin(now / 1100), gap: tuning.maxGap };
+}
 view.setCourse(course);
 
 function load(i: number, t: Tuning, endlessSeed: number): void {
@@ -120,6 +137,11 @@ function start(i: number): void {
   playback = null;
   phase = 'run';
   runStart = performance.now();
+  goAt = runStart + 850;
+  endAt = 0;
+  coinStreak = 0;
+  toast('Ready', runStart, true);
+  audio.play('ready');
   track('run_start', { level: course.id, board: save.board, plevel: t.trickLevel, seed });
   hideScreen();
 }
@@ -130,6 +152,7 @@ function startReplay(r: Replay): void {
   load(i, r.tuning, r.seed ?? 0);
   playback = { replay: r, inputs: decodeFrames(r.frames), i: 0 };
   phase = 'replay';
+  goAt = endAt = 0;
   hideScreen();
 }
 
@@ -159,6 +182,12 @@ const btn = (act: string, label: string, cls = '', off = false): string =>
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function showMenu(): void {
+  if (phase !== 'menu') {
+    demo = createState(course, tuning);
+    demoS = 0;
+    taken.clear();
+    view.reset();
+  }
   phase = 'menu';
   const lvl = playerLevel(save.xp);
   const next = Math.max(0, CAMPAIGN.findIndex((l, i) => unlocked(i) && !save.best[l.id]?.done));
@@ -169,7 +198,9 @@ function showMenu(): void {
      ${btn('endless', unlocked(ENDLESS) ? 'Endless mode' : 'Endless (finish the campaign)', '', !unlocked(ENDLESS))}
      ${btn('shop', 'Board shop')}${btn('tricks', 'Trick book')}${btn('settings', 'Settings')}
      <a class="btn" href="./editor.html">Level editor</a></div>
-     <p class="wallet">● ${save.coins} coins · level ${lvl} · ${board().name}</p>`,
+     <p class="wallet">● ${save.coins} coins · level ${lvl} · ${board().name}</p>
+     <p class="keys">${input.usedTouch || matchMedia('(pointer: coarse)').matches ? 'Drag up and down to carve · hold still to stall · drag sideways in the air to spin'
+    : '<kbd>W</kbd> <kbd>S</kbd> carve · <kbd>Space</kbd> stall · in the air <kbd>A</kbd> <kbd>D</kbd> spin, <kbd>J</kbd> grab · <kbd>Esc</kbd> pause'}</p>`,
     {
       play: () => start(next),
       levels: showLevels,
@@ -257,7 +288,7 @@ function showSettings(back: () => void): void {
     `<h2>Settings</h2>
      <label class="set">Sound volume <input id="s-vol" type="range" min="0" max="1" step="0.05" value="${s.volume}"></label>
      <label class="set">Touch sensitivity <input id="s-sens" type="range" min="0.5" max="2" step="0.1" value="${s.sens}"></label>
-     ${check('s-flash', 'Lightning flashes', s.flash)}${check('s-fps', 'Show frame rate', s.fps)}
+     ${check('s-flash', 'Lightning flashes', s.flash)}${check('s-shake', 'Screen shake and vibration', s.shake)}${check('s-fps', 'Show frame rate', s.fps)}
      ${check('s-unlock', 'Unlock all levels (testing)', s.unlockAll)}
      <label class="set">Tester name <input id="s-tester" type="text" value="${esc(s.tester)}" placeholder="for beta data"></label>
      <label class="set">Load replay file <input id="s-import" type="file" accept="application/json,.json"></label>
@@ -279,6 +310,7 @@ function showSettings(back: () => void): void {
   on('s-sens', (el) => { s.sens = Number(el.value); });
   on('s-fps', (el) => { s.fps = el.checked; });
   on('s-flash', (el) => { s.flash = el.checked; });
+  on('s-shake', (el) => { s.shake = el.checked; });
   on('s-unlock', (el) => { s.unlockAll = el.checked; });
   on('s-tester', (el) => { s.tester = el.value.trim(); });
   $('s-import').addEventListener('change', async (e) => {
@@ -320,14 +352,19 @@ function showMessage(title: string, text: string): void {
 }
 
 function pause(): void {
-  if (phase !== 'run' && phase !== 'replay') return;
+  if ((phase !== 'run' && phase !== 'replay') || endAt) return;
   resumeTo = phase;
   phase = 'pause';
   showScreen(
     `<h2>Paused</h2><div class="col">${btn('resume', 'Resume', 'primary')}${btn('restart', 'Restart')}
      ${btn('settings', 'Settings')}${btn('menu', 'Quit to menu')}</div>`,
     {
-      resume: () => { phase = resumeTo; last = performance.now(); hideScreen(); },
+      resume: () => {
+        phase = resumeTo;
+        last = performance.now();
+        if (goAt) goAt = last + 500;
+        hideScreen();
+      },
       restart: () => start(levelIndex),
       settings: () => showSettings(() => { phase = resumeTo; pause(); }),
       menu: () => {
@@ -353,6 +390,8 @@ function finish(): void {
   const pts = score(state);
   const endless = levelIndex === ENDLESS;
   let note = '';
+  let xpBar = '';
+  let xpTo = 0;
   if (wasRun) {
     lastReplay = recorder.finish(course, tuning, state, endless ? seed : undefined);
     store.set('surfrun.replay', lastReplay);
@@ -370,6 +409,11 @@ function finish(): void {
       const got = TRICK_LIST.filter((t) => t.level > before && t.level <= after).map((t) => t.name);
       note += `<p class="ok">Level ${after}!${got.length ? ` New trick: ${got.join(', ')}` : ''}</p>`;
     }
+    const span = xpForLevel(after + 1) - xpForLevel(after);
+    const from = after > before ? 0 : (save.xp - pts - xpForLevel(after)) / span;
+    xpTo = (save.xp - xpForLevel(after)) / span;
+    xpBar = `<div class="xp">Level ${after} · ${xpForLevel(after + 1) - save.xp} points to level ${after + 1}
+      <div class="xpbar"><div id="r-xp" style="width:${(100 * from).toFixed(1)}%"></div></div></div>`;
     persist();
     track('run_end', {
       level: course.id, done, first, cause: state.cause, dist: Math.floor(state.s), chunk: course.segs[state.seg]!.id,
@@ -386,10 +430,10 @@ function finish(): void {
   const row = (k: string, v: string): string => `<tr><td>${k}</td><td>${v}</td></tr>`;
   showScreen(
     `<h2>${done ? `${esc(levelName)} complete!` : state.mode === 'wiped' ? 'Wipeout' : 'Replay stopped'}</h2>${note}
-     <table>${row('Score', String(pts))}${row('Coins', `+${state.coins}${wasRun ? ` (total ${save.coins})` : ''}`)}
+     <table>${row('Score', '<span id="r-score">0</span>')}${row('Coins', `+${state.coins}${wasRun ? ` (total ${save.coins})` : ''}`)}
      ${row('Distance', endless ? `${Math.floor(state.s)} m` : `${Math.floor(state.s)} m of ${course.length} m`)}
      ${row('Best combo', state.bestCombo > 0 ? `${state.bestCombo} tricks` : 'none')}
-     ${state.mode === 'wiped' ? row('Wipeout', CAUSES[state.cause] ?? state.cause) : ''}</table>
+     ${state.mode === 'wiped' ? row('Wipeout', CAUSES[state.cause] ?? state.cause) : ''}</table>${xpBar}
      <div class="row">${done && next >= 0 ? btn('next', 'Next level', 'primary') + btn('retry', 'Play again') : btn('retry', 'Retry', 'primary')}
      ${btn('menu', 'Menu')}</div>
      <div class="row small">${lastReplay ? btn('replay', 'Watch replay') + btn('export', 'Export replay') : ''}</div>`,
@@ -401,6 +445,18 @@ function finish(): void {
       export: () => lastReplay && download(`surfrun-${lastReplay.level}-${Math.floor(lastReplay.expect.s)}m.json`, JSON.stringify(lastReplay)),
     },
   );
+  // Count the score up and fill the level bar.
+  const scoreEl = $('r-score');
+  const t0 = performance.now();
+  const count = (now: number): void => {
+    if (!scoreEl.isConnected) return;
+    const k = Math.min(1, (now - t0) / 700);
+    scoreEl.textContent = String(Math.round(pts * (1 - (1 - k) ** 3)));
+    if (k < 1) requestAnimationFrame(count);
+  };
+  requestAnimationFrame(count);
+  const xpEl = document.getElementById('r-xp');
+  if (xpEl) requestAnimationFrame(() => { xpEl.style.width = `${(100 * xpTo).toFixed(1)}%`; });
 }
 
 input.onKey = (code) => {
@@ -460,16 +516,38 @@ const hud = {
 let acc = 0;
 let last = performance.now();
 let fps = 60;
-const toast = (html: string, now: number): void => {
+function toast(html: string, now: number, big = false): void {
   hud.toast.innerHTML = html;
-  toastUntil = now + 1500;
-};
+  hud.toast.classList.toggle('big', big);
+  bump(hud.toast, 'pop');
+  toastUntil = now + (big ? 800 : 1500);
+}
+/** restart a one-shot CSS animation */
+function bump(el: HTMLElement, cls = 'bump'): void {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
 
 function onTick(now: number): void {
   for (const i of state.hits) {
     const type = course.items[i]!.t;
     const kind = ITEM_STYLE[type]?.kind;
-    if (kind === 'coin' || kind === 'power') taken.add(i);
+    const color = ITEM_STYLE[type]?.color;
+    if (kind === 'coin' || kind === 'power') {
+      taken.add(i);
+      view.fx(kind, color);
+    } else if (kind === 'hazard') {
+      view.fx('hit', color);
+      buzz(30);
+    }
+    if (kind === 'coin') {
+      coinStreak = now - lastCoinAt < 900 ? coinStreak + 1 : 0;
+      lastCoinAt = now;
+      bump(hud.coins);
+      audio.play(type, coinStreak);
+      continue;
+    }
     if (type === 'bolt') {
       audio.play('wipe');
       if (save.settings.flash) {
@@ -480,9 +558,12 @@ function onTick(now: number): void {
       if (state.nitroT > 0) toast('Lightning boost!', now);
     } else audio.play(kind === 'power' ? 'power' : type === 'gust' || type === 'berg' ? 'kelp' : type);
   }
-  if (state.event === 'launch') audio.play('launch');
+  if (state.event === 'launch') { audio.play('launch'); view.fx('launch'); }
   if (state.event === 'land') {
     audio.play(state.lastTrick > 0 ? 'trick' : 'land');
+    view.fx(state.lastTrick > 0 ? 'trick' : 'land');
+    buzz(state.lastTrick > 0 ? 25 : 12);
+    if (state.lastTrick > 0) bump(hud.stats);
     if (state.lastTrick > 0) toast(`${state.lastLabel}<br><b>+${Math.round(state.lastTrick)}</b>`, now);
   }
   const biome = course.segs[state.seg]!.biome;
@@ -490,9 +571,19 @@ function onTick(now: number): void {
     shownBiome = biome;
     toast(`<b>${esc(course.biomes[biome]!.name)}</b>`, now);
   }
-  if (state.event === 'wipe') audio.play('wipe');
-  if (state.event === 'finish') audio.play('finish');
-  if (state.event === 'wipe' || state.event === 'finish') finish();
+  // Let the wipeout or the finish play out for a beat before the results.
+  if (state.event === 'wipe') {
+    audio.play('wipe');
+    view.fx('wipe');
+    buzz(120);
+    endAt = now + 900;
+  }
+  if (state.event === 'finish') {
+    audio.play('finish');
+    view.fx('finish');
+    toast('<b>Finish!</b>', now, true);
+    endAt = now + 1000;
+  }
 }
 
 view.renderer.setAnimationLoop((now) => {
@@ -500,10 +591,19 @@ view.renderer.setAnimationLoop((now) => {
   last = now;
   fps += (1 / Math.max(frameDt, 1e-4) - fps) * 0.05;
   const dt = 1 / tuning.tickHz;
+  if (endAt && now >= endAt && phase !== 'pause') {
+    endAt = 0;
+    finish();
+  }
   const playing = phase === 'run' || phase === 'replay';
-  if (playing) {
+  if (playing && goAt && now >= goAt) {
+    goAt = 0;
+    toast('<b>GO!</b>', now, true);
+    audio.play('go');
+  }
+  if (playing && !goAt && !endAt) {
     acc += frameDt;
-    while (acc >= dt && (phase === 'run' || phase === 'replay')) {
+    while (acc >= dt && (phase === 'run' || phase === 'replay') && !endAt) {
       acc -= dt;
       if (playback) {
         const next = playback.inputs[playback.i++];
@@ -517,7 +617,11 @@ view.renderer.setAnimationLoop((now) => {
       onTick(now);
     }
   }
-  audio.update(playing, state.v, lastInput.carve, state.mode === 'ride');
+  const danger = playing && state.mode !== 'wiped'
+    ? Math.max(0, Math.min(1, 2 - state.gap / tuning.barrelBonusGap)) : 0;
+  audio.update(playing, state.v, lastInput.carve, state.mode === 'ride', danger);
+  $('vig').style.opacity = danger.toFixed(2);
+  $('gap').classList.toggle('danger', danger >= 1);
 
   hud.toast.style.opacity = now < toastUntil ? '1' : '0';
   hud.gap.style.width = `${(100 * state.gap) / tuning.maxGap}%`;
@@ -537,6 +641,7 @@ view.renderer.setAnimationLoop((now) => {
   if (state.nitroT > 0) chips.push(`<i style="background:#ff9a1f">BOOST ${state.nitroT.toFixed(1)}</i>`);
   if (state.stunT > 0) chips.push('<i style="background:#d94bff">STUNNED</i>');
   const seg = course.segs[state.seg]!;
+  if (danger >= 1) chips.push(`<i style="background:#4be0a0;color:#1b2a35">DEEP BARREL +${tuning.barrelBonusPerSec}/s</i>`);
   if (state.s >= seg.close0 - 40 && state.s < seg.close1) chips.push('<i style="background:#14324a">CLOSE-OUT</i>');
   if (playing) chips.push(...warnings());
   const chipHtml = chips.join('');
@@ -545,7 +650,8 @@ view.renderer.setAnimationLoop((now) => {
   if (hud.prompt.textContent !== prompt) hud.prompt.textContent = prompt;
   hud.prompt.hidden = !prompt;
   if (save.settings.fps) hud.fps.textContent = `${fps.toFixed(0)} fps`;
-  view.render(state, tuning, course, viewTuning, lastInput.carve, frameDt, taken);
+  if (phase === 'menu') view.render(demoState(frameDt, now), tuning, course, viewTuning, 0.3, frameDt, taken);
+  else view.render(state, tuning, course, viewTuning, lastInput.carve, phase === 'pause' ? 0 : frameDt, taken);
 });
 
 // Read-only hook for automated play-tests and bug reports.
