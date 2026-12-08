@@ -15,7 +15,15 @@
   scenery.
 - **Style:** saturated colour blocks, rounded friendly shapes, light tops and
   darker bases, white foam around anything in the water. Two to four colours
-  per object. No textures or asset files: everything is built in code.
+  per object.
+- **Owner's art:** the objects sheet, character sheet and background plate
+  are the source of truth. Cut-outs live in `web/public/art/`: coin, gem,
+  magnet, rocket board, rock, buoy, crate and shark fin are drawn straight
+  from the sheet as upright cut-outs; the board deck is the sheet's board;
+  the Sunset Cove horizon is the plate's sky and lighthouse island. The
+  surfer is a 3D model coloured and dressed after the character sheet (it
+  has to pose and spin). Anything the sheets do not cover is built in code
+  in the same style.
 - **Readability:** coins are gold and round; hazards are bulky or spiky in
   warm or dark colours and are never gold; power-ups keep one colour and one
   shape each (foil blue, magnet pink-red, boost orange). Hazards are drawn at

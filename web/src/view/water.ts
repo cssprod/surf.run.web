@@ -71,12 +71,21 @@ void main() {
 
   float foam = 0.0;
   if (wall < 1.0) {
-    // Sun sparkle on the flat water.
+    // Caustic net on the flat water: bright wobbling cells, as on a sunlit lagoon floor.
+    float c1 = 1.0 - abs(noise(vec2(across * 1.15 + uTime * 0.22, along * 0.5)) * 2.0 - 1.0);
+    float c2 = 1.0 - abs(noise(vec2(across * 0.95 - uTime * 0.17 + 5.0, along * 0.42 + 3.0)) * 2.0 - 1.0);
+    col = mix(col, uLip, smoothstep(0.7, 0.98, c1 * c2 + 0.25 * c1) * (1.0 - wall) * 0.38);
+    // Sun sparkle.
     float sp = noise(vec2(across * 7.0, along * 7.0)) * noise(vec2(across * 2.1 + uTime * 0.7, along * 2.1 - uTime * 0.4));
-    col += uFoam * smoothstep(0.56, 0.62, sp) * (1.0 - wall) * 0.55;
-    // long foam streaks on the flat
-    float lane = noise(vec2(across * 2.2, along * 0.025)) * noise(vec2(across * 6.0, along * 0.9 + uTime * 0.3));
-    foam = smoothstep(0.43, 0.5, lane) * (1.0 - wall) * 0.4;
+    col += uFoam * smoothstep(0.58, 0.64, sp) * (1.0 - wall) * 0.3;
+    // Two beaded lines of foam running down the channel, as in the reference plate.
+    float la = min(abs(vAcross - 0.09), abs(vAcross - 0.3)) * uL + (noise(vec2(along * 0.35, 2.0)) - 0.5) * 0.12;
+    float bead = noise(vec2(across * 9.0, along * 2.6 + uTime * 0.5));
+    foam = smoothstep(0.13, 0.03, la) * smoothstep(0.25, 0.55, bead) * (1.0 - wall) * 0.85;
+  } else {
+    // Long ridges drawn up the wave face.
+    float ridge = sin(across * 6.0 + noise(vec2(along * 0.07, 4.0)) * 2.5);
+    col = mix(col, uLip, smoothstep(0.6, 1.0, ridge) * 0.16 * smoothstep(1.0, 0.8, vT));
   }
   // Foam: the crest that curls over above the lip, and flecks torn off below it.
   // The edge noise moves vT by at most 0.095, so below 0.89 the crest cannot show.

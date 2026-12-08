@@ -1,7 +1,7 @@
-// Sunset Cove horizon: a rocky tropical island with palms and a red-and-white
-// lighthouse to the right of the channel, a small islet to the left, and open
-// sea between them.
+// Sunset Cove horizon: the owner's painted plate (bottom of this file). The
+// code-built island above it is the earlier version.
 import * as THREE from 'three';
+import { art } from './sprites';
 import { MAT, MAT_FLAT, ball, cone, cyl, merge, part, rng, rockGeo } from './build';
 
 const ROCK = [0xd99a5b, 0xc9834a, 0xe6b072, 0xb8713f];
@@ -76,7 +76,9 @@ function lighthouse(x: number, y: number, z: number, h: number, smooth: THREE.Bu
   smooth.push(part(ball(h * 0.018, 6), 0xe2452f, { at: [x, y + h * 0.985, z] }));
 }
 
-export function coveBackdrop(): THREE.Object3D {
+/** The island built from primitives; kept for the lab and as a fallback. */
+export function coveIsland(): THREE.Object3D {
+
   const flat: THREE.BufferGeometry[] = [];
   const smooth: THREE.BufferGeometry[] = [];
   island(64, -250, 120, 46, 7, flat, smooth, 9);
@@ -87,4 +89,21 @@ export function coveBackdrop(): THREE.Object3D {
   const nofog = (m: THREE.Material): THREE.Material => { const c = m.clone(); (c as THREE.MeshLambertMaterial).fog = false; return c; };
   g.add(new THREE.Mesh(merge(flat), nofog(MAT_FLAT)), new THREE.Mesh(merge(smooth), nofog(MAT)));
   return g;
+}
+
+// The painted horizon from the owner's background plate: sky, sun, clouds and
+// the lighthouse island (web/public/art/cove-horizon.webp, 1116 x PLATE_H px,
+// its sea horizon PLATE_HORIZON of the way down). Stood 300 m off with the
+// horizon row at y = 0; its edges fade into the sky dome and the sea.
+const PLATE_W = 1116;
+const PLATE_H = 716;
+const PLATE_HORIZON = 0.965;
+const WIDTH_M = 330;
+
+export function coveBackdrop(): THREE.Object3D {
+  const h = (WIDTH_M * PLATE_H) / PLATE_W;
+  const geo = new THREE.PlaneGeometry(WIDTH_M, h).translate(0, h * (PLATE_HORIZON - 0.5), 0);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: art('cove-horizon'), transparent: true, fog: false, depthWrite: false }));
+  m.position.set(0, 0, -300);
+  return m;
 }

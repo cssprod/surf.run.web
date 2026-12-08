@@ -7,6 +7,7 @@ import { MAT, ball, merge, part, rng } from './build';
 import { LEFT_GAP, LEFT_SCALE, LIP_X, LIP_Y, place, widthOf, type Placed } from './profile';
 import { PROPS } from './props';
 import { Sky } from './sky';
+import { tintArt } from './sprites';
 import { Surfer, type SurferPose } from './surfer';
 import { themeOf, type Theme } from './themes';
 import { blendWater, channelGeometry, waterMaterial } from './water';
@@ -213,6 +214,7 @@ export class View {
     // Light comes from the sun's side of the sky but in front of the models, so the faces the player sees are lit.
     this.sun.position.set(th.sunDir[0] * 30, th.sunDir[1] * 30 + 12, 18);
     this.roofMat.color.lerp(this.tmp.setHex(th.wall), k);
+    tintArt(this.tmp.setHex(th.artTint ?? 0xffffff), k);
   }
 
   render(
@@ -291,6 +293,8 @@ export class View {
       m.rotation.z = it.air ? 0 : p.phi;
       const spin = m.userData.spin as number | undefined;
       if (spin) m.rotation.y = this.time * spin + i;
+      const sway = m.userData.sway as number | undefined;
+      if (sway) m.rotation.y = Math.sin(this.time * sway + i) * 0.7;
       // The iceberg stands outside the channel, beyond the left wave.
       if (it.t === 'berg') { m.position.set((-LEFT_GAP - LIP_X * LEFT_SCALE) * L - 5, 0, z); m.rotation.z = 0; }
     }

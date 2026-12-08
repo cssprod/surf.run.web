@@ -221,9 +221,9 @@ const CAUSES: Record<string, string> = {
   foam: 'Caught by the foam',
   landing: 'Bad landing',
   rock: 'Hit a rock',
-  coral: 'Hit the coral',
+  coral: 'Hit a buoy',
   ice: 'Hit the ice',
-  crash: 'Crashed into a rider',
+  crash: 'Crashed',
 };
 
 function finish(): void {
@@ -289,7 +289,7 @@ const PROMPTS: Record<string, [string, string]> = {
   launch: ['Launch! Hold W all the way up to the white crest.', 'Launch! Drag up and hold, all the way to the white crest.'],
   trick: ['In the air: A or D to spin, J to grab. Land straight!', 'In the air: drag sideways to spin, second finger to grab. Land straight!'],
   stall: ['Hold Space to stall. Riding close to the foam earns bonus points.', 'Touch and hold still to stall. Riding close to the foam earns bonus points.'],
-  kelp: ['Kelp slows you down. Steer around it.', 'Kelp slows you down. Steer around it.'],
+  kelp: ['Crates slow you down. Steer around them.', 'Crates slow you down. Steer around them.'],
   power: ['Grab the magnet. It pulls in every coin.', 'Grab the magnet. It pulls in every coin.'],
   finish: ['Almost there!', 'Almost there!'],
 };

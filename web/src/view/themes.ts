@@ -17,6 +17,8 @@ export interface Theme {
   /** 0 hides the sun disc, 1 full */
   sunDisc: number;
   clouds: number; cloudColor: number;
+  /** tint for the painted cut-outs, which are unlit; white when omitted */
+  artTint?: number;
   backdrop: 'cove' | 'reef' | 'night' | 'storm' | 'arctic' | 'lava';
 }
 
@@ -37,13 +39,13 @@ export const THEMES: Record<string, Theme> = {
     skyTop: 0x060a2c, skyHorizon: 0x1b2f6e, fog: 0x101d4a,
     floor: 0x0d2f78, wall: 0x123f96, lip: 0x2f7fe0, deep: 0x071a4c, foam: 0x9ff8ff,
     sun: 0xdfe8ff, sunPower: 1.7, ambientSky: 0x9fb4f0, ambientWater: 0x3fe0e8, ambientPower: 2.3,
-    glow: 1, glowColor: 0x35f0e0, sunDir: [0.4, 0.5, -0.76], sunDisc: 0.9, clouds: 0, cloudColor: 0x2a3c7a, backdrop: 'night',
+    glow: 1, glowColor: 0x35f0e0, sunDir: [0.4, 0.5, -0.76], sunDisc: 0.9, clouds: 0, cloudColor: 0x2a3c7a, artTint: 0x9fb2ee, backdrop: 'night',
   },
   'Hurricane Alley': {
     skyTop: 0x3f4d66, skyHorizon: 0x9fb0bf, fog: 0x8fa2b2,
     floor: 0x2f8f9c, wall: 0x3fa89e, lip: 0x9fd8cc, deep: 0x1f6274, foam: 0xf2f7f8,
     sun: 0xdfe8f0, sunPower: 1.2, ambientSky: 0xa9b8c6, ambientWater: 0x3f9aa0, ambientPower: 1.5,
-    glow: 0, glowColor: 0x000000, sunDir: [-0.2, 0.8, -0.56], sunDisc: 0, clouds: 9, cloudColor: 0x6d7b8c, backdrop: 'storm',
+    glow: 0, glowColor: 0x000000, sunDir: [-0.2, 0.8, -0.56], sunDisc: 0, clouds: 9, cloudColor: 0x6d7b8c, artTint: 0xc9d2da, backdrop: 'storm',
   },
   'Arctic Fjord': {
     skyTop: 0x4aa6f0, skyHorizon: 0xe6f6ff, fog: 0xe0f2fc,
@@ -55,7 +57,7 @@ export const THEMES: Record<string, Theme> = {
     skyTop: 0x2a1030, skyHorizon: 0xff8a3c, fog: 0xb4532c,
     floor: 0x7a2f4a, wall: 0xc4472c, lip: 0xffb347, deep: 0x40183a, foam: 0xffe6b8,
     sun: 0xffb070, sunPower: 1.5, ambientSky: 0xff9a6a, ambientWater: 0xff5a2a, ambientPower: 1.4,
-    glow: 0.6, glowColor: 0xff7a1a, sunDir: [0.1, 0.25, -0.96], sunDisc: 0.7, clouds: 4, cloudColor: 0x4a2030, backdrop: 'lava',
+    glow: 0.6, glowColor: 0xff7a1a, sunDir: [0.1, 0.25, -0.96], sunDisc: 0.7, clouds: 4, cloudColor: 0x4a2030, artTint: 0xffc9a8, backdrop: 'lava',
   },
 };
 /** Levels made in the editor, or anything unknown, get the cove look. */

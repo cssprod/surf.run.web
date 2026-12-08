@@ -22,8 +22,11 @@ recorded web runs exactly.
 - Biome rules are items too: gust, berg, bolt, vent, and moving hazards
   ice / jetski / surfer whose angle comes from `itemTheta(item, tick)`.
 - `sim/src/replay.ts` input recording; always `quantize()` before `step()`.
-- `web/src/view/` the 3D view (render only, pooled models, all art built in
-  code, no asset files). `index.ts` View class; `profile.ts` maps the sim's
+- `web/src/view/` the 3D view (render only, pooled models). Art is the owner's
+  painted sheets cut into `web/public/art/*.webp` (objects, board deck, Sunset
+  Cove horizon; `sprites.ts` loads them, `props.ts` maps item ids to them:
+  coral = buoy, kelp = crate, jetski = shark fin) plus code-built models for
+  everything the sheets do not cover. `index.ts` View class; `profile.ts` maps the sim's
   wall angle onto the open-channel cross-section (arc length kept, so hit
   widths are true) and is the only place positions are computed; `water.ts`
   shader; `sky.ts` + `backdrop-*.ts` horizon per biome; `themes.ts` colours
