@@ -22,18 +22,20 @@ export interface Theme {
   backdrop: 'cove' | 'reef' | 'night' | 'storm' | 'arctic' | 'lava';
 }
 
+// Sunset Cove's colours are measured from the owner's background plate; its sun
+// and clouds are painted on the horizon plate, so the code-built ones are off.
 const COVE: Theme = {
-  skyTop: 0x1f8ef0, skyHorizon: 0xaee6ff, fog: 0x5fd4ec,
-  floor: 0x14b6d6, wall: 0x1fd0be, lip: 0x8ff2e0, deep: 0x0a86c4, foam: 0xffffff,
+  skyTop: 0x359cfa, skyHorizon: 0xdfecfe, fog: 0xa1d0f3,
+  floor: 0x25b0cb, wall: 0x1fb4cc, lip: 0x5fe0e0, deep: 0x1c8fb8, foam: 0xffffff,
   sun: 0xfff3c4, sunPower: 2.1, ambientSky: 0xcfeaff, ambientWater: 0x2ec4c0, ambientPower: 1.5,
-  glow: 0, glowColor: 0x000000, sunDir: [-0.24, 0.37, -0.9], sunDisc: 1, clouds: 5, cloudColor: 0xffffff, backdrop: 'cove',
+  glow: 0, glowColor: 0x000000, sunDir: [-0.24, 0.37, -0.9], sunDisc: 0, clouds: 0, cloudColor: 0xffffff, backdrop: 'cove',
 };
 
 export const THEMES: Record<string, Theme> = {
   'Sunset Cove': COVE,
   'Coral Shallows': {
     ...COVE, skyTop: 0x19a7e8, skyHorizon: 0xc9f6f0, fog: 0xc9f6f0,
-    floor: 0x19c9c4, wall: 0x2fdca6, lip: 0xb6f7d0, deep: 0x0f9fb4, sunDir: [0.3, 0.8, -0.5], backdrop: 'reef',
+    floor: 0x19c9c4, wall: 0x2fdca6, lip: 0xb6f7d0, deep: 0x0f9fb4, sunDir: [0.3, 0.8, -0.5], sunDisc: 1, clouds: 5, backdrop: 'reef',
   },
   'Bioluminescent Night': {
     skyTop: 0x060a2c, skyHorizon: 0x1b2f6e, fog: 0x101d4a,

@@ -1,0 +1,99 @@
+{
+ "note": "Cut from the owner art sheets. baseY = fraction of image height where the object's visual base / waterline sits (1.0 = bottom edge). horizonY = fraction of cove-horizon height at the sea horizon.",
+ "images": [
+  {
+   "file": "buoy.webp",
+   "width": 244,
+   "height": 512,
+   "baseY": 0.9863
+  },
+  {
+   "file": "crate.webp",
+   "width": 483,
+   "height": 512,
+   "baseY": 0.9844
+  },
+  {
+   "file": "rock.webp",
+   "width": 490,
+   "height": 512,
+   "baseY": 0.9844
+  },
+  {
+   "file": "fin.webp",
+   "width": 422,
+   "height": 512,
+   "baseY": 0.9844
+  },
+  {
+   "file": "coin.webp",
+   "width": 488,
+   "height": 512,
+   "baseY": 0.9824
+  },
+  {
+   "file": "gem.webp",
+   "width": 512,
+   "height": 473,
+   "baseY": 0.9831
+  },
+  {
+   "file": "magnet.webp",
+   "width": 491,
+   "height": 512,
+   "baseY": 0.9844
+  },
+  {
+   "file": "rocket.webp",
+   "width": 454,
+   "height": 512,
+   "baseY": 0.9844
+  },
+  {
+   "file": "board.webp",
+   "width": 231,
+   "height": 768,
+   "baseY": 0.9909
+  },
+  {
+   "file": "surfer-front.webp",
+   "width": 258,
+   "height": 768
+  },
+  {
+   "file": "surfer-side.webp",
+   "width": 195,
+   "height": 768
+  },
+  {
+   "file": "surfer-back.webp",
+   "width": 251,
+   "height": 768
+  },
+  {
+   "file": "shorts.webp",
+   "width": 256,
+   "height": 256,
+   "tile": true
+  },
+  {
+   "file": "cove-horizon.webp",
+   "width": 1536,
+   "height": 967,
+   "horizonY": 0.9648,
+   "colors": {
+    "skyTop": "#359cfa",
+    "skyMid": "#70c0fc",
+    "skyHorizon": "#dfecfe",
+    "seaHorizon": "#a1d0f3"
+   }
+  }
+ ],
+ "water": {
+  "channelMid": "#25b0cb",
+  "channelHighlight": "#5fd4e6",
+  "channelTrough": "#2199bc",
+  "waveFace": "#169dc4",
+  "waveCrest": "#25cdce"
+ }
+}

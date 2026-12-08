@@ -92,12 +92,12 @@ export function coveIsland(): THREE.Object3D {
 }
 
 // The painted horizon from the owner's background plate: sky, sun, clouds and
-// the lighthouse island (web/public/art/cove-horizon.webp, 1116 x PLATE_H px,
+// the lighthouse island (web/public/art/cove-horizon.webp, PLATE_W x PLATE_H px,
 // its sea horizon PLATE_HORIZON of the way down). Stood 300 m off with the
 // horizon row at y = 0; its edges fade into the sky dome and the sea.
-const PLATE_W = 1116;
-const PLATE_H = 716;
-const PLATE_HORIZON = 0.965;
+const PLATE_W = 1536;
+const PLATE_H = 967;
+const PLATE_HORIZON = 0.9648;
 const WIDTH_M = 330;
 
 export function coveBackdrop(): THREE.Object3D {
