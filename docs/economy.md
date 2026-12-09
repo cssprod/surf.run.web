@@ -185,7 +185,7 @@ Regular player: 12 minutes on a day played, 8 runs, 5.5 days in 7.
   after the first run, 3 on day one, 5 on day two, 8 on day four, 12 in week
   two, 16 in week three, 20 in week five, 25 in week eight, 30 in week eleven.
 - Trick unlocks (`sim/data/tricks.json`, passed to the sim as `trickLevel`):
-  Spin and Rail Grab 1, Tail Grab 2, Backflip 3, Stalefish 5, Indy 8, Method
+  Spin and Rail Grab 1, Tail Grab 2, Backflip and Front Flip 3, Stalefish 5, Indy 8, Method
   12, Rocket Air 16, Superhero 20. The player equips one grab in the Trick
   Book (`save.grab`, default the best unlocked). The backflip is the one trick
   that can be landed badly; its unlock card says so and shows how.
@@ -271,7 +271,7 @@ the same pool and the same builder as Endless. Lava Tubes chunks can appear
 only from the fourth biome section on (about 11 km in), for every player
 alike, so a player who has only surfed Sunset Cove does not meet vents in the
 first minutes. The `STOCK` loadout: Longboard, no upgrades, no revive, and a
-fixed trick set (Spin, Rail Grab, Tail Grab, Backflip). The Daily card shows
+fixed trick set (Spin, Rail Grab, Tail Grab, Backflip, Front Flip). The Daily card shows
 that kit with the button picture for each trick, because a new player has not
 unlocked the backflip yet. Unlimited tries, best distance counts. Medals:
 bronze 2,500 m (about 1 minute), silver 6,000 m (about 2 minutes, just past
@@ -435,7 +435,7 @@ interface Save {
   legacy?: { best: Record<string, { score: number; dist: number }> };
   settings: { music: number; sfx: number; haptics: boolean; shake: boolean; flashes: boolean; reduceMotion: boolean;
     control: 'touch' | 'tilt'; touchAnalog: boolean; sens: number; tiltRange: number; tiltDead: number; tiltInvert: boolean;
-    crouchToggle: boolean; holdAssist: boolean; buttons: 'both' | 'left' | 'right'; buttonSize: number;
+    holdAssist: boolean; buttons: 'left' | 'right'; buttonSize: number;
     quality: 'auto' | 'high' | 'medium' | 'low'; fps: boolean;
     online: 'off' | 'on'; tester: string; unlockAll: boolean };
 }

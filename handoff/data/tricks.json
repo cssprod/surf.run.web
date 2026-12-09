@@ -10,6 +10,11 @@
     "score": 300,
     "level": 3
   },
+  "front": {
+    "name": "Front Flip",
+    "score": 300,
+    "level": 3
+  },
   "grabs": [
     {
       "name": "Rail Grab",

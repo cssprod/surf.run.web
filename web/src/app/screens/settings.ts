@@ -1,6 +1,6 @@
 // Settings: steering (Touch / Tilt, asking for motion permission from the tap
-// that picks Tilt), tilt calibrate and sensitivity, touch sensitivity, crouch
-// hold or toggle, button side, music and sound volume, vibration (only where
+// that picks Tilt), tilt calibrate and sensitivity, touch sensitivity, the
+// side of the control cluster (power pad and GRAB), music and sound volume, vibration (only where
 // the device has it), graphics quality, reduce motion, flashes; export of the
 // beta log. Every change is written to the save at once.
 import type { Settings } from '@meta/index';
@@ -54,8 +54,8 @@ register<{ back?: string }>('settings', {
           ${tilt ? `${slider('s-tilt', 'Tilt sensitivity', TILT_UI.min, TILT_UI.max, 0.01, tiltSens(s))}
             <div class="row">${btn('calibrate', 'Calibrate tilt', { cls: 'sm', icon: 'tilt' })}</div>` : ''}
           ${slider('s-sens', 'Touch sensitivity', 0.5, 2, 0.05, s.sens)}
-          <label class="stat">Crouch ${seg('crouch', [['hold', 'Hold'], ['toggle', 'Toggle']], s.crouchToggle ? 'toggle' : 'hold')}</label>
-          <label class="stat">Buttons ${seg('buttons', [['left', 'Left'], ['both', 'Both'], ['right', 'Right']], s.buttons)}</label>
+          <label class="stat">Controls side ${seg('buttons', [['left', 'Left'], ['right', 'Right']], s.buttons)}</label>
+          <p class="small">The power pad and GRAB sit on this side; the other thumb steers.</p>
           <h3 class="out">Sound</h3>
           ${slider('s-music', 'Music', 0, 1, 0.05, s.music)}
           ${slider('s-sfx', 'Sound effects', 0, 1, 0.05, s.sfx)}
@@ -78,7 +78,6 @@ register<{ back?: string }>('settings', {
           app.router.refresh();
         },
         calibrate: () => { app.controls.calibrate(); app.notice('Tilt calibrated: this is straight ahead'); },
-        crouch: (v) => { set({ crouchToggle: v === 'toggle' }); app.router.refresh(); },
         buttons: (v) => { set({ buttons: v as Settings['buttons'] }); app.router.refresh(); },
         quality: (v) => { set({ quality: v as Settings['quality'] }); app.router.refresh(); },
         beta: () => download(`surfrun-beta-${Date.now()}.json`, exportEvents(app.store.save.settings.tester || app.store.save.profile.name)),

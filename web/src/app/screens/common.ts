@@ -22,12 +22,28 @@ export function themeVars(levelName: string): string {
   return `--sky:${css(th.skyTop)};--sky2:${css(th.skyHorizon)};--water:${css(th.floor)};--water2:${css(th.wall)}`;
 }
 
-/** The control names of the device in use, for the pause reminder and the trick book. */
-export function controlNames(d: Device): { steer: string; jump: string; crouch: string; pause: string; flick: string } {
-  if (d === 'keys') return { steer: 'A / D or arrows', jump: 'Space, W or Up', crouch: 'S, Down or Shift', pause: 'Esc or P', flick: '' };
-  if (d === 'pad') return { steer: 'Stick or d-pad', jump: 'A', crouch: 'B', pause: 'Start', flick: '' };
-  if (d === 'tilt') return { steer: 'Tilt the phone', jump: 'Tap the right half', crouch: 'Hold the left half', pause: 'Pause button', flick: '' };
-  return { steer: 'Hold left or right', jump: 'JUMP button', crouch: 'CROUCH button (hold)', pause: 'Pause button', flick: 'Or flick up to jump, down to crouch' };
+export interface ControlNames {
+  steer: string; jump: string; crouch: string; pause: string;
+  /** in the air */
+  spin: string; front: string; back: string; grab: string;
+}
+
+/** The control names of the device in use, for the pause reminder, the tips and the trick book. */
+export function controlNames(d: Device): ControlNames {
+  if (d === 'keys') {
+    return { steer: 'A / D or arrows', jump: 'Space, W or Up', crouch: 'S, Down or Shift (hold to charge)', pause: 'Esc or P',
+      spin: 'Q / E (hold)', front: 'W or Up', back: 'S or Down', grab: 'F' };
+  }
+  if (d === 'pad') {
+    return { steer: 'Stick or d-pad', jump: 'A', crouch: 'B or LT (hold to charge)', pause: 'Start',
+      spin: 'LB / RB (hold)', front: 'Stick up', back: 'Stick down', grab: 'X or RT' };
+  }
+  if (d === 'tilt') {
+    return { steer: 'Tilt the phone', jump: 'Swipe up on the power pad', crouch: 'Hold the power pad', pause: 'Pause button',
+      spin: 'Draw a circle on the screen', front: 'Push a finger up and hold', back: 'Push a finger down and hold', grab: 'GRAB button' };
+  }
+  return { steer: 'Hold left or right', jump: 'Swipe up on the power pad', crouch: 'Hold the power pad (charges)', pause: 'Pause button',
+    spin: 'Draw a circle with your steering thumb', front: 'Push it up and hold', back: 'Push it down and hold', grab: 'GRAB button or a second finger' };
 }
 
 export const fmt = (n: number): string => Math.floor(n).toLocaleString('en-US');

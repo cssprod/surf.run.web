@@ -17,9 +17,9 @@ function trickHow(name: string): string {
   const n = controlNames(deviceNow());
   const t = allTricks().find((x) => x.name === name);
   if (!t) return '';
-  if (t.kind === 'spin') return `In the air, hold ${n.jump}`;
-  if (t.kind === 'flip') return `In the air, ${n.jump} + ${n.crouch}. Land it!`;
-  return `In the air, hold ${n.crouch} (equip it in the Trick Book)`;
+  if (t.kind === 'spin') return `In the air: ${n.spin}`;
+  if (t.kind === 'flip') return `In the air: ${name === 'Front Flip' ? n.front : n.back}. Land it!`;
+  return `In the air: ${n.grab} (equip it in the Trick Book)`;
 }
 
 register('results', {

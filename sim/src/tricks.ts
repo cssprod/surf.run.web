@@ -66,7 +66,8 @@ export function latePerfect(st: SimState, pressed: boolean, t: Tuning): void {
   }
 }
 
-const flipUsable = (t: Tuning): boolean => TRICKS.flip.level <= t.trickLevel;
+/** Flip direction `f` (1 backflip, -1 front flip) is unlocked. */
+const flipUsable = (f: number, t: Tuning): boolean => (f > 0 ? TRICKS.flip : TRICKS.front).level <= t.trickLevel;
 const spinUsable = (t: Tuning): boolean => TRICKS.spin.level <= t.trickLevel;
 /** The equipped grab (1-based `grabIndex`) if it is unlocked, else undefined. */
 function grabOf(t: Tuning): { name: string; mult: number } | undefined {
@@ -88,25 +89,31 @@ export function offUpright(d: number): number {
   return Math.min(r, 360 - r);
 }
 
-/** One air tick of tricks (sim-spec 9.1), after the vertical step. */
-export function airTricks(st: SimState, J: boolean, C: boolean, steer: number, t: Tuning): void {
+/**
+ * One air tick of tricks (sim-spec 9.1), after the vertical step. `S` is the
+ * spin command (-1, 0, 1), `F` the flip command (1 backflip, -1 front flip),
+ * `G` the grab.
+ */
+export function airTricks(st: SimState, S: number, F: number, G: boolean, t: Tuning): void {
   const dt = 1 / t.tickHz;
+  const sd = S > 0 ? 1 : S < 0 ? -1 : 0;
+  const fd = F > 0 ? 1 : F < 0 ? -1 : 0;
   if (st.launch === 'hop') {
-    if (J) st.spin += st.spinDir * t.spinRateDeg * dt;
+    if (sd !== 0) st.spin += sd * t.spinRateDeg * dt;
     return;
   }
   let spinning = false;
   let flipping = false;
-  if (J && C && flipUsable(t)) {
-    st.flip += t.flipRateDeg * dt;
+  if (fd !== 0 && flipUsable(fd, t)) {
+    st.flip += fd * t.flipRateDeg * dt;
     flipping = true;
-  } else if (J && spinUsable(t)) {
+  } else if (sd !== 0 && spinUsable(t)) {
     let m = Math.abs(st.spin);
     const whole = 360 * Math.floor(m / 360);
     let go = true;
     if (m === whole) {
-      // at rest on a whole turn: choose the direction at 0, then the guard
-      if (m === 0) st.spinDir = steer < 0 ? -1 : steer > 0 ? 1 : st.spinDir;
+      // at rest on a whole turn: the direction is chosen at 0, then the guard
+      if (m === 0) st.spinDir = sd;
       const tol = t.landToleranceDeg;
       const need = (360 - tol) / t.spinRateDeg;
       go = st.h + st.vh * need - 0.5 * t.gravity * need * need >= 0;
@@ -117,9 +124,8 @@ export function airTricks(st: SimState, J: boolean, C: boolean, steer: number, t
       st.spin = st.spinDir * m;
       spinning = true;
     }
-  } else if (C && grabOf(t)) {
-    st.grabTicks += 1;
   }
+  if (G && grabOf(t)) st.grabTicks += 1;
   const sq = Math.max(t.squareRateDeg, t.spinRateDeg) * dt;
   if (!spinning) st.spin = squareUp(st.spin, sq);
   if (!flipping) st.flip = squareUp(st.flip, sq);
@@ -127,7 +133,7 @@ export function airTricks(st: SimState, J: boolean, C: boolean, steer: number, t
 
 /**
  * Landing of sim-spec 9.1 (h <= 0). Scores the trick. Returns true for an
- * unfinished backflip: the caller applies the soft hit (8.2) afterwards, so
+ * unfinished flip: the caller applies the soft hit (8.2) afterwards, so
  * a foam wipeout ends the tick with the air state already cleared.
  */
 export function land(st: SimState, W: number, t: Tuning): boolean {
@@ -148,14 +154,15 @@ export function land(st: SimState, W: number, t: Tuning): boolean {
     } else {
       const turns = Math.floor((Math.abs(st.spin) + tol) / 360);
       const flips = Math.floor(Math.abs(st.flip) / 360 + 0.5);
+      const fl = st.flip < 0 ? TRICKS.front : TRICKS.flip;
       const grab = grabOf(t);
       const grabbed = grab !== undefined && st.grabTicks >= t.grabMinTicks;
-      let pts = turns * TRICKS.spin.score + flips * TRICKS.flip.score +
+      let pts = turns * TRICKS.spin.score + flips * fl.score +
         (grabbed ? st.grabTicks * dt * t.grabScorePerSec * grab.mult : 0);
       const parts: string[] = [];
-      if (turns > 0) parts.push(`${turns * 360} Spin`);
-      if (flips === 1) parts.push(TRICKS.flip.name);
-      else if (flips > 1) parts.push(`${flips}x ${TRICKS.flip.name}`);
+      if (turns > 0) parts.push(`${st.spin < 0 ? 'Frontside' : 'Backside'} ${turns * 360}`);
+      if (flips === 1) parts.push(fl.name);
+      else if (flips > 1) parts.push(`${flips}x ${fl.name}`);
       if (grabbed) parts.push(grab.name);
       let label = parts.join(' + ');
       if (pts > 0) {

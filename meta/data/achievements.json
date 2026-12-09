@@ -19,7 +19,7 @@
     { "id": "medals", "name": "Medal Shelf", "desc": "Gold medals", "value": "goldMedals", "tiers": [1, 10, 40] },
     { "id": "lips", "name": "Both Sides", "desc": "Runs with a launch off both lips", "value": "bothLipsRuns", "tiers": [1, 20, 100] },
     { "id": "spin720", "name": "Spin Doctor", "desc": "720s landed", "value": "spins720", "tiers": [1, 10, 50] },
-    { "id": "flips", "name": "Flip Out", "desc": "Backflips landed", "value": "flips", "tiers": [5, 50, 250] },
+    { "id": "flips", "name": "Flip Out", "desc": "Flips landed (front or back)", "value": "flips", "tiers": [5, 50, 250] },
     { "id": "hitless", "name": "Flawless", "desc": "A level without a hit: 1 level, all 6, all 6 with three stars", "value": "hitlessScore", "tiers": [1, 6, 7] }
   ]
 }

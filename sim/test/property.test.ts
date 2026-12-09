@@ -53,7 +53,7 @@ const courses: Course[] = [
 const COUNTERS = ['nAirs', 'nTricks', 'nSpins', 'n720', 'nFlips', 'nGrabs', 'bestTrick', 'nLoops', 'bestTubeLoops', 'nTubes',
   'nPerfect', 'nNear', 'nSmash', 'nDodge', 'nDuck', 'nStumble', 'nShield', 'nRamp', 'nLipL', 'nLipR', 'airTicks', 'wallTicks',
   'topSpeed', 'revives', 'coins', 'gems', 'tick', 'bestCombo', 'nextItem', 'seg', 'speedLevel'] as const;
-const TIMERS = ['foilT', 'magnetT', 'nitroT', 'invulnT', 'foamT', 'duckT', 'duckCd', 'comboT', 'jumpBuf'] as const;
+const TIMERS = ['foilT', 'magnetT', 'nitroT', 'invulnT', 'foamT', 'duckT', 'duckCd', 'comboT', 'jumpBuf', 'charge'] as const;
 const ALL_EV = Object.values(EV).reduce((m, b) => m | b, 0);
 
 function tuningFor(i: number, r: () => number, c: Course): Tuning {
@@ -72,11 +72,14 @@ function tuningFor(i: number, r: () => number, c: Course): Tuning {
 /** Random held inputs: each lasts 1 to 30 ticks. */
 function inputs(r: () => number): () => Input {
   let left = 0;
-  let cur: Input = { steer: 0, jump: false, crouch: false, revive: false };
+  let cur: Input = { steer: 0, jump: false, crouch: false, revive: false, spin: 0, flip: 0, grab: false };
   return () => {
     if (left <= 0) {
       left = 1 + Math.floor(r() * 30);
-      cur = { steer: (r() * 2.4 - 1.2), jump: r() < 0.35, crouch: r() < 0.25, revive: r() < 0.5 };
+      cur = {
+        steer: (r() * 2.4 - 1.2), jump: r() < 0.35, crouch: r() < 0.25, revive: r() < 0.5,
+        spin: r() < 0.3 ? (r() < 0.5 ? -1 : 1) : 0, flip: r() < 0.15 ? (r() < 0.5 ? -1 : 1) : 0, grab: r() < 0.25,
+      };
     }
     left -= 1;
     return cur;

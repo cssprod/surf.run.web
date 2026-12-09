@@ -479,7 +479,7 @@ describe('6.9 items and "a wipe ends the tick"', () => {
   });
   it('a foam wipe at landing ends the tick before the advance', () => {
     const c = one([{ t: 'ramp', s: 30, x: 0 }]);
-    const r = play(c, (s) => ({ jump: s.mode === 'air', crouch: s.mode === 'air' }), T, { from: { ...createState(c), foamT: 50 } });
+    const r = play(c, (s) => ({ flip: s.mode === 'air' ? 1 : 0 }), T, { from: { ...createState(c), foamT: 50 } });
     expect([r.end.mode, r.end.cause]).toEqual(['wiped', 'foam']);
     const prev = r.states[r.states.length - 2]!;
     expect(r.end.s).toBe(prev.s);
@@ -752,12 +752,13 @@ describe('8 hits, foam, revive', () => {
 describe('9.1 air tricks', () => {
   const ramp = (t: Tuning = T): Course => one([{ t: 'ramp', s: 30, x: 0 }, { t: 'ramp', s: 80, x: 0 }], {}, t);
   const firstLand = (r: Run): SimState => r.states.find((s) => (s.ev & EV.LAND) !== 0)!;
-  it('JUMP held through a whole perfect ramp air = one clean 360, no stumble (the spin guard)', () => {
+  const landed = { until: (s: SimState) => (s.ev & EV.LAND) !== 0 };
+  it('spin held through a whole perfect ramp air = one clean 360, no stumble (the spin guard)', () => {
     const c = ramp();
-    const r = play(c, (s) => ({ jump: 105 - s.s < 6 || s.mode === 'air' }), T, { until: (s) => (s.ev & EV.LAND) !== 0 });
+    const r = play(c, (s) => ({ jump: 105 - s.s < 6, spin: s.mode === 'air' ? -1 : 0 }), T, landed);
     const l = r.end;
     expect(l.ev & EV.STUMBLE).toBe(0);
-    expect(l.lastLabel).toBe('Clean 360 Spin');
+    expect(l.lastLabel).toBe('Clean Frontside 360');
     expect(l.lastTrick).toBe((TRICKS.spin.score + T.cleanBonus) * comboMult(1, T));
     expect(l.points).toBe(T.perfectBonus + l.lastTrick);
     // the guard: never a second turn started, the board holds 360 once done
@@ -768,8 +769,8 @@ describe('9.1 air tricks', () => {
   it('the guard admits a second turn only if it fits: high pop board lands a 720 from a perfect vent', () => {
     const tb = applyLoadout(T, BOARDS.find((b) => b.id === 'trickster')!, {}, 99, 1);
     const c = one([{ t: 'vent', s: 30, x: 0 }], {}, tb);
-    const r = play(c, (s) => ({ jump: 105 - s.s < 6 || s.mode === 'air' }), tb, { until: (s) => (s.ev & EV.LAND) !== 0 });
-    expect(r.end.lastLabel).toBe('Clean 720 Spin');
+    const r = play(c, (s) => ({ jump: 105 - s.s < 6, spin: s.mode === 'air' ? 1 : 0 }), tb, landed);
+    expect(r.end.lastLabel).toBe('Clean Backside 720');
     expect(r.end.n720).toBe(1);
     expect(r.end.ev & EV.STUMBLE).toBe(0);
   });
@@ -779,57 +780,64 @@ describe('9.1 air tricks', () => {
       let held = true;
       const r = play(c, (s) => {
         if (s.mode === 'air' && Math.abs(s.spin) >= deg) held = false;
-        return { jump: s.mode === 'air' && held && s.tick > 0 };
-      }, T, { until: (s) => (s.ev & EV.LAND) !== 0 });
+        return { spin: s.mode === 'air' && held && s.tick > 0 ? 1 : 0 };
+      }, T, landed);
       return r.end;
     };
     const lo = release(100);
     expect([lo.lastTrick, lo.ev & EV.STUMBLE, lo.nSpins]).toEqual([0, 0, 0]);
     const hi = release(200);
-    expect(hi.lastLabel).toBe('Clean 360 Spin');
+    expect(hi.lastLabel).toBe('Clean Backside 360');
     expect(hi.ev & EV.STUMBLE).toBe(0);
   });
-  it('the spin direction follows the steer at the first spinning tick', () => {
+  it('the spin direction is the sign of the spin command at the first spinning tick, and stays for the air', () => {
     const c = ramp();
-    const r = play(c, (s) => ({ jump: s.mode === 'air' && s.tick > 0, steer: s.mode === 'air' ? -1 : 0 }), T, { until: (s) => s.mode === 'air' && s.spin !== 0 });
+    const r = play(c, (s) => ({ spin: s.mode === 'air' ? (s.spin === 0 ? -1 : 1) : 0, steer: 1 }), T, { until: (s) => s.mode === 'air' && Math.abs(s.spin) > 30 });
     expect(r.end.spin).toBeLessThan(0);
     expect(r.end.spinDir).toBe(-1);
   });
-  it('backflip (JUMP + CROUCH): finished scores, unfinished = soft hit; locked below its level', () => {
+  it('backflip (flip 1) and front flip (flip -1): finished scores, unfinished = soft hit; locked below their level', () => {
     const c = ramp();
-    let n0 = -1;
-    const fin = play(c, (s, n) => {
-      if (s.mode === 'air' && n0 < 0) n0 = n;
-      const on = n0 >= 0 && n < n0 + 43;
-      return { jump: on, crouch: on };
-    }, T, { until: (s) => (s.ev & EV.LAND) !== 0 });
-    expect(fin.end.lastLabel).toBe('Clean Backflip');
-    expect(fin.end.nFlips).toBe(1);
-    const unf = play(c, (s) => ({ jump: s.mode === 'air', crouch: s.mode === 'air' }), T, { until: (s) => (s.ev & EV.LAND) !== 0 });
-    expect(unf.end.ev & EV.STUMBLE).toBeTruthy();
-    expect([unf.end.lastTrick, unf.end.lastLabel, unf.end.nStumble]).toEqual([0, '', 1]);
+    for (const [f, name] of [[1, 'Backflip'], [-1, 'Front Flip']] as const) {
+      let n0 = -1;
+      const fin = play(c, (s, n) => {
+        if (s.mode === 'air' && n0 < 0) n0 = n;
+        return { flip: n0 >= 0 && n < n0 + 43 ? f : 0 };
+      }, T, landed);
+      expect(fin.end.lastLabel).toBe(`Clean ${name}`);
+      expect(fin.end.nFlips).toBe(1);
+      expect(Math.sign(firstLand(fin).flip) || Math.sign(fin.states[fin.states.length - 2]!.flip)).toBe(f);
+      const unf = play(c, (s) => ({ flip: s.mode === 'air' ? f : 0 }), T, landed);
+      expect(unf.end.ev & EV.STUMBLE).toBeTruthy();
+      expect([unf.end.lastTrick, unf.end.lastLabel, unf.end.nStumble]).toEqual([0, '', 1]);
+    }
     const t2: Tuning = { ...T, trickLevel: 2 };
-    const lk = play(ramp(t2), (s) => ({ jump: s.mode === 'air', crouch: s.mode === 'air' }), t2, { until: (s) => (s.ev & EV.LAND) !== 0 });
+    const lk = play(ramp(t2), (s) => ({ flip: s.mode === 'air' ? 1 : 0, spin: s.mode === 'air' ? 1 : 0 }), t2, landed);
     expect(lk.end.nFlips).toBe(0);
-    expect(lk.end.lastLabel).toBe('Clean 360 Spin');
+    expect(lk.end.lastLabel).toBe('Clean Backside 360');
   });
-  it('grab: CROUCH held grabTicks >= grabMinTicks scores per second times the grab mult; label', () => {
+  it('grab: held grabTicks >= grabMinTicks scores per second times the grab mult; label; it adds to a spin', () => {
     const t: Tuning = { ...T, grabIndex: 2 };
     const c = ramp(t);
     let n0 = -1;
     const r = play(c, (s, n) => {
       if (s.mode === 'air' && n0 < 0) n0 = n;
-      return { crouch: n0 >= 0 && n < n0 + 20 };
-    }, t, { until: (s) => (s.ev & EV.LAND) !== 0 });
+      return { grab: n0 >= 0 && n < n0 + 20 };
+    }, t, landed);
     expect(r.end.lastLabel).toBe('Clean Tail Grab');
     expect(r.end.lastTrick).toBeCloseTo((20 * dt * T.grabScorePerSec * 1.3 + T.cleanBonus) * comboMult(1, T), 9);
     expect(r.end.nGrabs).toBe(1);
-    const short = play(c, (s, n) => ({ crouch: s.mode === 'air' && n < 0 }), t, { until: (s) => (s.ev & EV.LAND) !== 0 });
+    const short = play(c, (s, n) => ({ grab: s.mode === 'air' && n < 0 }), t, landed);
     expect(short.end.lastTrick).toBe(0);
+    // crouch in the air is not a grab any more
+    const cr = play(c, (s) => ({ crouch: s.mode === 'air' }), t, landed);
+    expect(cr.end.nGrabs).toBe(0);
+    const both = play(c, (s) => ({ grab: s.mode === 'air', spin: s.mode === 'air' ? -1 : 0 }), t, landed);
+    expect(both.end.lastLabel).toMatch(/^(Clean )?Frontside 360 \+ Tail Grab$/);
   });
   it('the same label twice is stale (x staleMul) and the combo grows', () => {
     const c = ramp();
-    const r = play(c, (s) => ({ jump: s.mode === 'air' && s.tick > 0 && s.tick - s.launchTick > 8 }), T, { until: (s) => s.nTricks === 2 && (s.ev & EV.LAND) !== 0 });
+    const r = play(c, (s) => ({ spin: s.mode === 'air' && s.tick > 0 && s.tick - s.launchTick > 8 ? 1 : 0 }), T, { until: (s) => s.nTricks === 2 && (s.ev & EV.LAND) !== 0 });
     const lands = r.states.filter((s) => (s.ev & EV.LAND) !== 0);
     expect(lands[0]!.lastTrick).toBe(300);
     expect(lands[1]!.lastTrick).toBe(300 * T.staleMul * comboMult(2, T));
@@ -837,15 +845,63 @@ describe('9.1 air tricks', () => {
   });
   it('a hop spin is for show: no score, no combo, spin reset at landing', () => {
     const c = one([]);
-    const r = play(c, () => ({ jump: true }), T, { until: (s) => (s.ev & EV.LAND) !== 0 });
+    const r = play(c, (s) => ({ jump: true, spin: s.mode === 'air' ? 1 : 0 }), T, landed);
     expect(r.states.some((s) => s.spin !== 0)).toBe(true);
     expect([r.end.points, r.end.combo, r.end.spin, r.end.nTricks]).toEqual([0, 0, 0, 0]);
   });
   it('landing clamps x inside lipLandMargin', () => {
     const c = one([]);
-    const r = play(c, () => ({ steer: 1 }), T, { until: (s) => (s.ev & EV.LAND) !== 0 });
+    const r = play(c, () => ({ steer: 1 }), T, landed);
     expect(r.end.x).toBe(W - T.lipLandMargin);
     expect(firstLand(r).launch).toBe('');
+  });
+});
+
+describe('6.2 / 6.6 the charged jump', () => {
+  const hopVy = (r: Run): number => r.states.find((s) => (s.ev & EV.LAUNCH) !== 0)!.launchVy;
+  it('charge counts crouch ticks riding, capped at chargeTicksFull', () => {
+    const c = one([]);
+    const r = play(c, (_s, n) => ({ crouch: n < 100 }), T, { max: 103 });
+    expect(r.states[10]!.charge).toBe(10);
+    expect(r.states[60]!.charge).toBe(T.chargeTicksFull);
+    expect(r.states[101]!.charge).toBe(T.chargeTicksFull); // the release tick keeps it
+    expect(r.states[102]!.charge).toBe(0); // one tick later it is gone
+  });
+  it('release and jump on the same tick: vy grows linearly with the charge up to chargeJumpMul', () => {
+    const c = one([]);
+    const hop = (hold: number): Run => play(c, (_s, n) => ({ crouch: n < hold, jump: n === hold }), T, { until: (s) => (s.ev & EV.LAND) !== 0 });
+    expect(hopVy(hop(0))).toBe(T.jumpVy);
+    expect(hopVy(hop(24))).toBeCloseTo(T.jumpVy * (1 + (T.chargeJumpMul - 1) * 0.5), 12);
+    const full = hop(90);
+    expect(hopVy(full)).toBeCloseTo(T.jumpVy * T.chargeJumpMul, 12);
+    const apex = Math.max(...full.states.map((s) => s.h));
+    expect(apex).toBeGreaterThan(Math.max(...hop(0).states.map((s) => s.h)) + 0.3);
+    // a full charge clears a surfer (2.0) but never a buoy (coralHeight 2.4) on a pop 1.0 board
+    expect(apex).toBeGreaterThan(T.surferHeight);
+    expect(apex).toBeLessThan(T.coralHeight);
+    expect(apex).toBeLessThan(T.sharkTop);
+  });
+  it('lifting without a jump stands up: no hop, the charge is dropped', () => {
+    const c = one([]);
+    const r = play(c, (_s, n) => ({ crouch: n < 50 }), T, { max: 80 });
+    expect(r.states.every((s) => s.mode === 'ride')).toBe(true);
+    const late = play(c, (_s, n) => ({ crouch: n < 50, jump: n === 52 }), T, { until: (s) => (s.ev & EV.LAND) !== 0 });
+    expect(hopVy(late)).toBe(T.jumpVy); // a press after the release tick is a plain hop
+  });
+  it('a jump pressed while crouched hops with the charge on the release tick (the keyboard order)', () => {
+    const c = one([]);
+    const r = play(c, (_s, n) => ({ crouch: n < 60, jump: n >= 55 }), T, { until: (s) => (s.ev & EV.LAND) !== 0 });
+    expect(hopVy(r)).toBeCloseTo(T.jumpVy * T.chargeJumpMul, 12);
+  });
+  it('a fully charged hop over a buoy still hits it, whatever the timing', () => {
+    const c = one([{ t: 'coral', s: 80, x: 0 }]);
+    const ci = idxOf(c, 'coral');
+    let best = 0;
+    for (let lead = 4; lead < 30; lead++) {
+      const r = play(c, (s, n) => ({ crouch: n < 60 && ahead(c, s, ci) >= lead, jump: n >= 60 || ahead(c, s, ci) < lead }), T, { until: (s) => s.s > 400 });
+      best = Math.max(best, r.end.mode === 'wiped' ? 0 : 1);
+    }
+    expect(best).toBe(0);
   });
 });
 
@@ -1015,11 +1071,16 @@ describe('15 replays', () => {
   ]);
   const script: Script = (s, n) => ({
     steer: s.inTube ? 1 : n % 97 < 20 ? 0.37 : n % 97 < 40 ? -0.6 : 0,
-    jump: s.mode === 'air' || n % 150 === 3,
-    crouch: n % 211 > 200,
+    jump: n % 150 === 3,
+    crouch: n % 211 > 200 || n % 150 < 3,
+    spin: s.mode === 'air' ? (n % 400 < 200 ? 1 : -1) : 0,
+    flip: s.mode === 'air' && n % 700 > 650 ? -1 : 0,
+    grab: n % 50 < 20,
   });
   it('quantize: steps of 0.05, -0 is 0, clamped', () => {
-    expect(quantize({ steer: 0.374, jump: true, crouch: false, revive: false })).toEqual({ steer: 0.35, jump: true, crouch: false, revive: false });
+    expect(quantize({ steer: 0.374, jump: true, crouch: false, revive: false, spin: -0.3, flip: 7, grab: true }))
+      .toEqual({ steer: 0.35, jump: true, crouch: false, revive: false, spin: -1, flip: 1, grab: true });
+    expect(quantize({ ...NO_INPUT, spin: NaN }).spin).toBe(0);
     expect(Object.is(quantize({ ...NO_INPUT, steer: -0.01 }).steer, 0)).toBe(true);
     expect(quantize({ ...NO_INPUT, steer: -7 }).steer).toBe(-1);
     expect(quantize({ ...NO_INPUT, steer: 0.025 }).steer).toBe(0.05);
@@ -1039,7 +1100,7 @@ describe('15 replays', () => {
     }
     for (let n = 0; n < 10; n++) rec.push(NO_INPUT); // pushes after the end are dropped
     const rp = JSON.parse(JSON.stringify(rec.finish(c, T, st, 'level'))) as ReturnType<Recorder['finish']>;
-    expect(rp.version).toBe(3);
+    expect(rp.version).toBe(4);
     expect(rp.course.hash).toBe(c.hash);
     expect(rp.frames.reduce((n, f) => n + f[2], 0)).toBe(rp.expect.ticks);
     const end = runReplay(rp, c);

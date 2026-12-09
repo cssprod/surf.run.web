@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNING as T } from '@sim/types';
 import { holdSteer, lateralStep, loopX, halfWidth } from '@sim/lateral';
-import { CrouchLatch, HoldAssist } from '../src/input/assist';
-import { fakePad, inRange, kdown, kup, pdown, pup, rig } from './input-env';
+import { HoldAssist } from '../src/input/assist';
+import { fakePad, inRange, kdown, kup, pdown, pmove, pup, rig } from './input-env';
 import type { Rig } from './input-env';
 import { readPads, newPadState } from '../src/input/gamepad';
 
@@ -172,33 +172,96 @@ describe('Controls: hold-line assist (keyboard)', () => {
   });
 });
 
-describe('crouch hold and toggle', () => {
-  it('CrouchLatch: hold by default; toggle flips on each press, clears on wipe', () => {
-    const l = new CrouchLatch();
-    expect(l.update(true, false, 'ride')).toBe(true);
-    expect(l.update(false, false, 'ride')).toBe(false);
-    expect(l.update(true, true, 'ride')).toBe(true);
-    expect(l.update(false, true, 'ride')).toBe(true);
-    expect(l.update(false, true, 'air')).toBe(true);
-    expect(l.update(true, true, 'ride')).toBe(false);
-    expect(l.update(false, true, 'ride')).toBe(false);
-    expect(l.update(true, true, 'ride')).toBe(true);
-    expect(l.update(true, true, 'wiped')).toBe(false);
-    expect(l.update(false, true, 'ride')).toBe(false);
-  });
-  it('Controls: crouch toggle from the button and the key', () => {
+describe('hold crouch to charge, jump releases it (keys and pad)', () => {
+  it('keyboard: S held = crouch; Space while S is held lets crouch go until S is released', () => {
     const r = rig();
     kdown(r.win, 'KeyS');
     expect(r.tick().crouch).toBe(true);
+    kdown(r.win, 'Space');
+    let i = r.tick();
+    expect([i.crouch, i.jump]).toEqual([false, true]);
+    kup(r.win, 'Space');
+    i = r.tick();
+    expect(i.crouch).toBe(false); // still cut: S has not been released
     kup(r.win, 'KeyS');
-    expect(r.tick().crouch).toBe(false);
-    r.c.setOptions({ crouchToggle: true });
-    kdown(r.win, 'ShiftLeft'); r.tick(); kup(r.win, 'ShiftLeft');
-    for (let i = 0; i < 5; i++) expect(r.tick().crouch).toBe(true);
-    r.cl.dispatchEvent(Object.assign(new Event('pointerdown', { cancelable: true }), { pointerId: 5, pointerType: 'touch', button: 0 }));
-    expect(r.tick().crouch).toBe(false);
-    pup(r.win, 5);
-    expect(r.tick().crouch).toBe(false);
+    r.tick();
+    kdown(r.win, 'KeyS');
+    expect(r.tick().crouch).toBe(true);
+  });
+  it('keyboard: a Space tap shorter than a frame still jumps, once', () => {
+    const r = rig();
+    r.tick();
+    kdown(r.win, 'Space');
+    kup(r.win, 'Space');
+    expect(r.tick().jump).toBe(true);
+    expect(r.tick().jump).toBe(false);
+  });
+  it('gamepad: B held, then A: crouch let go on the press', () => {
+    const r = rig();
+    const pad = fakePad();
+    r.win.pads = [pad];
+    pad.buttons[1]!.pressed = true;
+    expect(r.tick().crouch).toBe(true);
+    pad.buttons[0]!.pressed = true;
+    const i = r.tick();
+    expect([i.crouch, i.jump]).toEqual([false, true]);
+  });
+});
+
+describe('air tricks from keys and pad', () => {
+  it('Q / E spin only in the air; W / S flip only when pressed in the air; F grabs in the air', () => {
+    const r = rig();
+    r.c.setRider('ride', 0, 0);
+    kdown(r.win, 'KeyQ');
+    expect(r.tick().spin).toBe(0);
+    r.c.setRider('air', 0, 0);
+    r.c.setAir('ramp', 0, 0);
+    expect(r.tick().spin).toBe(1);
+    kdown(r.win, 'KeyE');
+    expect(r.tick().spin).toBe(-1); // newest wins
+    kup(r.win, 'KeyE'); kup(r.win, 'KeyQ');
+    expect(r.tick().spin).toBe(0);
+    kdown(r.win, 'KeyF');
+    expect(r.tick().grab).toBe(true);
+    kup(r.win, 'KeyF');
+    // S held from the ground into the air: no flip; pressed in the air: backflip
+    r.c.setRider('ride', 0, 0);
+    kdown(r.win, 'KeyS'); r.tick();
+    r.c.setRider('air', 0, 0);
+    expect(r.tick().flip).toBe(0);
+    kup(r.win, 'KeyS'); r.tick();
+    kdown(r.win, 'KeyS');
+    expect(r.tick().flip).toBe(1);
+    kup(r.win, 'KeyS');
+    expect(r.tick().flip).toBe(0);
+    kdown(r.win, 'ArrowUp');
+    expect(r.tick().flip).toBe(-1);
+    r.c.setRider('ride', 0, 0);
+    expect(r.tick().flip).toBe(0);
+  });
+  it('gamepad: LB / RB spin, stick up / down flip when pushed in the air, X and RT grab', () => {
+    const r = rig();
+    const pad = fakePad();
+    r.win.pads = [pad];
+    r.c.setRider('air', 0, 0);
+    r.c.setAir('lip', 0, 0);
+    pad.buttons[4]!.pressed = true;
+    expect(r.tick().spin).toBe(1);
+    pad.buttons[4]!.pressed = false;
+    pad.buttons[5]!.pressed = true;
+    expect(r.tick().spin).toBe(-1);
+    pad.buttons[5]!.pressed = false;
+    pad.axes[1] = -0.9;
+    expect(r.tick().flip).toBe(-1);
+    pad.axes[1] = 0.9;
+    expect(r.tick().flip).toBe(1);
+    pad.axes[1] = 0;
+    pad.buttons[2]!.pressed = true;
+    expect(r.tick().grab).toBe(true);
+    pad.buttons[2]!.pressed = false;
+    pad.buttons[7]!.value = 0.9;
+    const i = r.tick();
+    expect([i.grab, i.crouch]).toEqual([true, false]);
   });
 });
 
@@ -209,6 +272,7 @@ describe('every source yields {steer, jump, crouch} in range', () => {
       ['ArrowLeft', { steer: -1 }], ['KeyA', { steer: -1 }], ['ArrowRight', { steer: 1 }], ['KeyD', { steer: 1 }],
       ['Space', { jump: true }], ['KeyW', { jump: true }], ['ArrowUp', { jump: true }],
       ['KeyS', { crouch: true }], ['ArrowDown', { crouch: true }], ['ShiftLeft', { crouch: true }], ['ShiftRight', { crouch: true }],
+      ['KeyQ', {}], ['KeyE', {}], ['KeyF', {}], // air keys do nothing on the water
     ];
     for (const [code, want] of cases) {
       r.c.setRider('ride', 0, 0);
@@ -229,9 +293,9 @@ describe('every source yields {steer, jump, crouch} in range', () => {
     kup(r.win, 'KeyD');
     expect(r.tick().steer).toBe(-1);
     kup(r.win, 'KeyA');
-    kdown(r.win, 'Space'); kdown(r.win, 'KeyS');
+    kdown(r.win, 'KeyS'); kdown(r.win, 'Space');
     const i = r.tick();
-    expect(i.jump && i.crouch).toBe(true);
+    expect(i.jump && !i.crouch).toBe(true);
     for (const c of ['Escape', 'KeyP', 'KeyR', 'Enter']) kdown(r.win, c);
     expect(acts).toEqual(['pause', 'pause', 'retry', 'confirm']);
     expect(r.tick().revive).toBe(false);
@@ -255,9 +319,9 @@ describe('every source yields {steer, jump, crouch} in range', () => {
     pad.buttons[1]!.pressed = true;
     expect(r.tick().crouch).toBe(true);
     pad.buttons[1]!.pressed = false;
-    pad.buttons[7]!.value = 0.8;
+    pad.buttons[6]!.value = 0.8;
     expect(r.tick().crouch).toBe(true);
-    pad.buttons[7]!.value = 0;
+    pad.buttons[6]!.value = 0;
     pad.buttons[14]!.pressed = true;
     expect(r.tick().steer).toBe(-1);
     pad.buttons[14]!.pressed = false;
@@ -279,7 +343,7 @@ describe('every source yields {steer, jump, crouch} in range', () => {
     r.win.pads = [pad];
     let seed = 12345;
     const rnd = (): number => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
-    const codes = ['KeyA', 'KeyD', 'Space', 'KeyS', 'ArrowLeft', 'ArrowRight'];
+    const codes = ['KeyA', 'KeyD', 'Space', 'KeyS', 'ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE', 'KeyF', 'KeyW'];
     for (let n = 0; n < 2000; n++) {
       const u = rnd();
       if (u < 0.1) kdown(r.win, codes[Math.floor(rnd() * codes.length)]!);
@@ -287,7 +351,10 @@ describe('every source yields {steer, jump, crouch} in range', () => {
       else if (u < 0.3) pdown(r.area, Math.floor(rnd() * 3), rnd() * 500 - 50);
       else if (u < 0.4) pup(r.win, Math.floor(rnd() * 3));
       else if (u < 0.5) pad.axes[0] = rnd() * 2.4 - 1.2;
+      else if (u < 0.6) pad.axes[1] = rnd() * 2.4 - 1.2;
+      else if (u < 0.7) pmove(r.win, Math.floor(rnd() * 3), rnd() * 500 - 50, rnd() * 800);
       r.c.setRider(rnd() < 0.8 ? 'ride' : 'air', rnd() * 34 - 17, rnd() < 0.2 ? 1 : rnd() < 0.5 ? rnd() : 0);
+      r.c.setAir(rnd() < 0.5 ? 'ramp' : 'hop', rnd() * 720 - 360, rnd() * 720 - 360);
       expect(inRange(r.tick())).toBe(true);
     }
   });

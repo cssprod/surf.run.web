@@ -45,7 +45,7 @@ describe('golden replays', () => {
   for (const f of names) {
     it(f, () => {
       const r = JSON.parse(read(path.join(dir, f))) as Replay;
-      expect(r.version).toBe(3);
+      expect(r.version).toBe(4);
       const course = courseOfReplay(r);
       expect(course.hash, 'course hash: the level data differ').toBe(r.course.hash);
       const marks = new Map((r.checkpoints ?? []).map((c) => [c.tick, c]));

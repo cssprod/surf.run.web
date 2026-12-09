@@ -40,7 +40,8 @@ export const orient = (w: EventTarget, beta: number | null, gamma: number | null
 
 export interface Rig {
   c: Controls; win: FakeWin; area: FakeEl; clock: { t: number };
-  jl: FakeEl; jr: FakeEl; cl: FakeEl; cr: FakeEl;
+  /** the power pad and the grab button */
+  pad: FakeEl; grab: FakeEl;
   /** advance the clock by ms and sample once */
   tick(ms?: number): ReturnType<Controls['sample']>;
 }
@@ -52,15 +53,16 @@ export function rig(): Rig {
   const c = new Controls(env);
   const area = new FakeEl(0, 400);
   c.attach(area as never);
-  const jl = new FakeEl(), jr = new FakeEl(), cl = new FakeEl(), cr = new FakeEl();
-  c.bindButtons({ jump: [jl, jr], crouch: [cl, cr] });
+  const pad = new FakeEl(), grab = new FakeEl();
+  c.bindButtons({ pad: [pad], grab: [grab] });
   return {
-    c, win, area, clock, jl, jr, cl, cr,
+    c, win, area, clock, pad, grab,
     tick(ms = 1000 / 60) { clock.t += ms; return c.sample(); },
   };
 }
 
-export function inRange(i: { steer: number; jump: boolean; crouch: boolean; revive: boolean }): boolean {
+export function inRange(i: { steer: number; jump: boolean; crouch: boolean; revive: boolean; spin: number; flip: number; grab: boolean }): boolean {
   return Number.isFinite(i.steer) && i.steer >= -1 && i.steer <= 1 &&
-    typeof i.jump === 'boolean' && typeof i.crouch === 'boolean' && typeof i.revive === 'boolean';
+    typeof i.jump === 'boolean' && typeof i.crouch === 'boolean' && typeof i.revive === 'boolean' &&
+    (i.spin === -1 || i.spin === 0 || i.spin === 1) && (i.flip === -1 || i.flip === 0 || i.flip === 1) && typeof i.grab === 'boolean';
 }

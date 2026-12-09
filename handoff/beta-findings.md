@@ -23,7 +23,8 @@ in the web repo) before the package is marked FROZEN.
 | Speed rises with distance only, never with score | One fair pace per spot of a level, the same for every board |
 | Tubes need a full loop where the old level had a close-out (some biomes) | A clear question told 3 s ahead; tubes are clear water so the loop is fair |
 | Crouch is a hold with a timed duck | A crouch left on all run used to make sharks and jellyfish harmless |
-| The spin has a guard: holding JUMP to landing never stumbles | Over-held JUMP was the most likely beginner wipeout |
+| The spin has a guard: holding the spin to landing never stumbles | Over-held spins were the most likely beginner wipeout |
+| One control cluster (power pad + GRAB) on one side; hold to crouch and charge, swipe up to jump; spins drawn as circles, flips as a held push (input v4: `spin`, `flip`, `grab`, jump charge) | Owner's first phone play-test: buttons on both sides felt wrong; asked for a power bar and drawn tricks |
 | Wall rows, sharks that leap up the walls, bots that must fail on any fixed line | A high line on a wall must not be a free pass |
 | Par from bot runs in `levels/par.json` | No hand-set scores; re-run after any level or tuning change |
 

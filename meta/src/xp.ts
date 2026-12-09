@@ -32,6 +32,7 @@ export function allTricks(): TrickInfo[] {
   const list: TrickInfo[] = [
     { name: TRICKS.spin.name, level: TRICKS.spin.level, kind: 'spin' },
     { name: TRICKS.flip.name, level: TRICKS.flip.level, kind: 'flip' },
+    { name: TRICKS.front.name, level: TRICKS.front.level, kind: 'flip' },
     ...TRICKS.grabs.map((g, i): TrickInfo => ({ name: g.name, level: g.level, kind: 'grab', grab: i + 1 })),
   ];
   return list.sort((a, b) => a.level - b.level);

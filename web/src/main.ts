@@ -105,7 +105,7 @@ app.applySettings = (): void => {
   setHaptics(s.haptics);
   app.controls.setOptions({
     steering: s.control, analogTouch: s.touchAnalog, sensitivity: s.sens, holdAssist: s.holdAssist,
-    tiltSensitivity: tiltSens(s), tiltDeadDeg: s.tiltDead, invertTilt: s.tiltInvert, crouchToggle: s.crouchToggle,
+    tiltSensitivity: tiltSens(s), tiltDeadDeg: s.tiltDead, invertTilt: s.tiltInvert,
   });
   app.scene.setQuality(s.quality);
   hud.setPadSide(s.buttons);
@@ -115,9 +115,9 @@ app.applySettings = (): void => {
 
 // --- controls ----------------------------------------------------------------------
 app.controls.attach(game);
-app.controls.bindButtons({ jump: hud.jumpEls, crouch: hud.crouchEls });
-app.controls.onButton = (action, down) => {
-  hud.press(action, down);
+app.controls.bindButtons({ pad: [hud.padEl], grab: [hud.grabEl] });
+app.controls.onButton = (_action, down) => {
+  // pressed looks come from controls.state in hud.update; here sound unlock and a tap (also on the pad's swipe)
   if (down) { app.audio.unlock(); vibrate('tap'); }
 };
 app.controls.onAction = (a) => {

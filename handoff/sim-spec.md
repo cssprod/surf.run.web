@@ -17,14 +17,14 @@ brackets after a key is its starting value.
 
 What the player is told, in full:
 1. Steer left and right anywhere: the floor and both waves.
-2. JUMP hops low things. Ramps and lips throw you into the air: hold JUMP up there to spin. A spin is always safe.
-3. CROUCH carves hard, and for a moment it ducks you under anything that flies. You cannot hop while you crouch.
+2. Hold the POWER pad to crouch: it carves hard, ducks you for a moment under anything that flies, and charges your jump. Swipe up to jump: the longer you crouched, the higher. Lift without swiping and you just stand up.
+3. Ramps and lips throw you into the air: draw a circle with your steering thumb to spin (one circle 360, two 720; the way you draw it is the way you turn). A spin is always safe. Hold GRAB to grab.
 4. Hit something hard and you wipe out, unless you carry a shield. Trip on something soft and the foam is on your tail; trip again and it gets you.
 5. In a tube, go all the way round before the exit. The water inside is clear.
 
-Told later, in the Trick Book, when the backflip unlocks at level 3: "JUMP and
-CROUCH together is a backflip. It is the one trick you must finish before you
-land."
+Told later, in the Trick Book, when the flips unlock at level 3: "In the air,
+push your steering thumb up and hold for a front flip, down for a backflip.
+Flips are the one trick you must finish before you land."
 
 ## 1. Ground rules
 - The simulation is a pure function: `step(state, input, tuning, course)`
@@ -51,20 +51,25 @@ land."
 
 ## 2. Input (one per tick)
 ```ts
-interface Input { steer: number; jump: boolean; crouch: boolean; revive: boolean }
-const NO_INPUT: Input = { steer: 0, jump: false, crouch: false, revive: false };
+interface Input { steer: number; jump: boolean; crouch: boolean; revive: boolean; spin: number; flip: number; grab: boolean }
+const NO_INPUT: Input = { steer: 0, jump: false, crouch: false, revive: false, spin: 0, flip: 0, grab: false };
 ```
 | Field | Values | Meaning |
 | --- | --- | --- |
 | `steer` | -1 to 1 in steps of 0.05, + is right | Sideways steering, on the water and (weaker) in the air |
-| `jump` | held flag | The sim detects the press. Riding and standing: hop, or a perfect launch. In the air: hold to spin |
-| `crouch` | held flag | Riding: hard carve while held, a duck for `duckTime` after the press, and no hop. In the air: hold to grab. With `jump` in the air: backflip |
+| `jump` | held flag | The sim detects the press. Riding and standing: hop (charged by the crouch just released, 6.2 and 6.6), or a perfect launch. In the air: only the late perfect (6.6) |
+| `crouch` | held flag | Riding: hard carve while held, a duck for `duckTime` after the press, the jump charge, and no hop. In the air: nothing |
 | `revive` | flag | Acts only on a wiped state (section 8.3). The game sets it for one tick after the player has paid |
+| `spin` | -1, 0, 1 | In the air: spin while not 0 (section 9.1). -1 turns clockwise seen from above (label `Frontside`), 1 counter-clockwise (`Backside`) |
+| `flip` | -1, 0, 1 | In a big air: flip while not 0. 1 backflip, -1 front flip (section 9.1) |
+| `grab` | held flag | In a big air: hold the equipped grab (section 9.1) |
 
 `quantize(i)`: `steer = round(clamp(steer, -1, 1) * 20) / 20` (and -0 becomes
-0); the flags are kept. Every touch, tilt, keyboard, toggle or assist detail
-lives in the input layer of the web build and reaches the sim only as these
-four values.
+0); `spin` and `flip` become their sign (-1, 0 or 1; NaN is 0); the flags are
+kept. Every touch, gesture, tilt, keyboard or assist detail lives in the input
+layer of the web build and reaches the sim only as these seven values (the
+web build turns finger circles into `spin`, a held push into `flip`, and
+releases `crouch` on the tick it sends a jump).
 
 ## 3. Coordinates and the channel
 
@@ -231,6 +236,7 @@ interface SimState {
   s: number; v: number; x: number; vx: number; h: number; vh: number;
   seg: number; nextItem: number; speedLevel: number;
   crouch: boolean; duckT: number; duckCd: number; jumpHeld: boolean; jumpBuf: number;
+  charge: number;                // ticks crouch has been held riding, at most chargeTicksFull
   launch: Launch; launchTick: number; launchVy: number; perfect: boolean;
   spin: number; flip: number; spinDir: number; grabTicks: number;
   points: number; coins: number; gems: number; gemMask: number;
@@ -301,6 +307,16 @@ timed move: it lasts `duckTime` from the press and needs a release of
 `duckRearm` before the next. Holding crouch for a whole run, or landing with
 it held, ducks nothing. A launch sets `duckT = 0`.
 
+The jump charge (after the duck lines, before `crouch = input.crouch`):
+```
+if input.crouch and mode == 'ride':          charge = min(chargeTicksFull, charge + 1)    // 48
+else if input.crouch or not prev.crouch:     charge = 0
+```
+So the charge counts the ticks crouch is held while riding and survives
+exactly one tick after the release (the release tick), so that a jump on
+that tick (6.6) uses it. Standing up without a jump drops it; a press one
+tick later is a plain hop.
+
 ### 6.3 Forward speed
 ```
 steps  = floor(s / speedStepDist)                         // speedStepDist 400
@@ -370,10 +386,14 @@ perfectBonus * comboMult(combo)` (50), refresh the combo timer, `nPerfect += 1`,
 
 ### 6.6 Vertical
 Riding (and still riding after 6.5): if `jumpBuf > 0` and not `inTube` and not
-`crouch`: `jumpBuf = 0`, `launch('hop', jumpVy)` (11). No hops inside a tube
+`crouch`: `jumpBuf = 0`,
+`vy = jumpVy * (1 + (chargeJumpMul - 1) * charge / chargeTicksFull)` (11, 1.1, 48),
+`charge = 0`, `launch('hop', vy)`. No hops inside a tube
 and none while crouching (the buffer keeps running, so standing up within
 0.2 s still hops; a ramp or lip reached while crouched with the buffer set is
-still a perfect launch).
+still a perfect launch). A jump pressed while crouched therefore hops on the
+release tick with the full charge it has counted. The charge only changes
+the hop: lip, ramp and vent launches (and a hop turned into one) ignore it.
 
 In the air (including the tick of a launch):
 1. Late perfect: if `pressed` and `launch` is `lip`, `ramp` or `vent` and not
@@ -385,7 +405,11 @@ In the air (including the tick of a launch):
 4. If `h <= 0`: land (section 9.1). A bad landing with the foam already
    chasing wipes the rider out, and the tick ends there.
 
-Air times at the starting values: hop 0.73 s (apex 1.925 m on the 60 Hz rule); lip 0.87 s; ramp
+Air times at the starting values: hop 0.73 s (apex 1.925 m on the 60 Hz rule);
+fully charged hop (vy 12.1) 0.8 s, apex 2.34 m: over a surfer (2.0) with good
+timing, never over a buoy (2.4) or out of a leaping shark's band (2.6) on a
+`pop` 1.0 board (the Fish, Gun and Trickster raise every hop with `pop`; the
+Trickster's plain hop already peaks at 2.79 m); lip 0.87 s; ramp
 1.0 s (3.75 m); vent 1.13 s; perfect ramp 1.2 s (5.4 m); perfect vent 1.36 s.
 A late perfect adds the same speed a little later, so slightly less height.
 
@@ -548,7 +572,7 @@ else: mode = 'wiped'; cause = 'closeout'; set WIPE
 not a pass). The rocket does, because it opens the tube (6.10), on the water
 or in the air. A shield absorbs it.
 
-### 8.2 Soft hit (crate, jellyfish, an unfinished backflip) and the foam
+### 8.2 Soft hit (crate, jellyfish, an unfinished flip) and the foam
 ```
 if immune: nothing
 else if foamT > 0: hard hit with cause 'foam'
@@ -579,51 +603,56 @@ replays exactly. Paying for it is the game's business, never the sim's.
 `grabIndex` (1) is the 1-based grab the player has equipped.
 `tol = landToleranceDeg` (45, already multiplied by the board's `land`).
 
-Each air tick, with `J = input.jump`, `C = input.crouch`. The spin also needs
-`spin.level <= trickLevel`. A locked move falls through to the next branch:
-`J` and `C` with the backflip locked is a spin; `C` with the equipped grab
-locked does nothing.
-- `launch == 'hop'`: if `J`: `spin += spinDir * spinRateDeg * dt` (500). Nothing else.
+Each air tick, with `S = input.spin`, `F = input.flip`, `G = input.grab`
+(after `quantize`, each -1, 0 or 1 / a flag). The spin needs
+`spin.level <= trickLevel`, the backflip (`F = 1`) `flip.level`, the front
+flip (`F = -1`) `front.level`. A locked flip falls through to the spin
+branch; a locked grab does nothing.
+- `launch == 'hop'`: if `S != 0`: `spin += S * spinRateDeg * dt` (500). Nothing else.
 - big air (`lip`, `ramp`, `vent`):
-  - `J` and `C` and the flip is usable: `flip += flipRateDeg * dt` (500).
-  - else `J`: **the spin, with its guard.** Let `m = |spin|`,
-    `whole = 360 * floor(m / 360)`.
+  - `F != 0` and that flip is usable: `flip += F * flipRateDeg * dt` (500).
+    `flip > 0` is a backflip, `flip < 0` a front flip.
+  - else `S != 0` and the spin is usable: **the spin, with its guard.** Let
+    `m = |spin|`, `whole = 360 * floor(m / 360)`.
     - If `m == whole` (at rest on a whole turn, which includes 0): if
       `m == 0` (at the first spinning tick, and again whenever a released spin
-      has unwound to 0) set
-      `spinDir = steer < 0 ? -1 : steer > 0 ? 1 : spinDir`; then
+      has unwound to 0) set `spinDir = S`; then
       `need = (360 - tol) / spinRateDeg` and the next turn **starts only if it
       fits**: `h + vh * need - 0.5 * gravity * need * need >= 0`. If it does
       not fit, the spin stays where it is.
     - If a turn is under way or has just been allowed:
       `m += spinRateDeg * dt`; if `m >= whole + 360` then `m = whole + 360`
       exactly (the turn is done; the next tick asks the guard again).
-      `spin = spinDir * m`.
-  - else `C` and the equipped grab is usable: `grabTicks += 1`.
+      `spin = spinDir * m`. (A command of the other sign during the air keeps
+      turning the way the spin began.)
+  - then, independently: `G` and the equipped grab is usable: `grabTicks += 1`
+    (a grab can be held through a spin or a flip).
   - an axis that is not being rotated this tick squares up: it moves toward
     `360 * round(angle / 360)` by at most `squareRateDeg * dt` (500, never
     less than `spinRateDeg`) and stops exactly on it. Less than half a turn
     unwinds, more completes.
 
-So holding JUMP from launch to landing is safe: the board does as many whole
+So holding the spin command from launch to landing is safe: the board does as many whole
 turns as fit and then holds the pose. Letting go of a spin is safe too: a turn
 that was allowed to start can always be finished or unwound in the air that
-is left, to within `tol`. Only the backflip has no guard.
+is left, to within `tol`. Only the flips have no guard.
 
 Landing (`h <= 0`): `h = 0`, `vh = 0`, `mode = 'ride'`,
 `x = clamp(x, -(W - lipLandMargin), W - lipLandMargin)` (1.5), set `LAND`.
 - Hop: no score, no combo, never a stumble; `lastTrick` and `lastLabel` keep
   their values. A hop spin is for show.
 - Big air, with `offUpright(d) = min(|d| % 360, 360 - |d| % 360)`:
-  - `offUpright(flip) > tol`: an unfinished backflip: `lastTrick = 0`,
+  - `offUpright(flip) > tol`: an unfinished flip (either way): `lastTrick = 0`,
     `lastLabel = ''`, then the air state is cleared (last bullet) and only
     then the soft hit (8.2) is applied, so a foam wipe ends the tick with the
     air state already cleared. **A spin never causes a stumble.**
   - else `turns = floor((|spin| + tol) / 360)`, `flips = round(|flip| / 360)`,
+    `fl = flip < 0 ? front : flip` (the trick of `tricks.json`),
     `grabbed = grabTicks >= grabMinTicks` (10);
-    `pts = turns * spin.score + flips * flip.score + (grabbed ? grabTicks * dt * grabScorePerSec * grab.mult : 0)` (200, 300, 300 per second).
-    Label parts joined with `" + "`: `"<turns*360> Spin"`, `"Backflip"` or
-    `"<n>x Backflip"`, the grab name. If `pts > 0`: when
+    `pts = turns * spin.score + flips * fl.score + (grabbed ? grabTicks * dt * grabScorePerSec * grab.mult : 0)` (200, 300, 300 per second).
+    Label parts joined with `" + "`: `"Frontside <turns*360>"` when `spin < 0`
+    or `"Backside <turns*360>"`, `fl.name` (`"Backflip"`, `"Front Flip"`) or
+    `"<n>x <fl.name>"`, the grab name. If `pts > 0`: when
     `max(offUpright(spin), offUpright(flip)) <= cleanLandDeg` (12) add
     `cleanBonus` (100) and prefix `"Clean "`;
     when the label equals `prevLabel` multiply by `staleMul` (0.5);
@@ -633,15 +662,16 @@ Landing (`h <= 0`): `h = 0`, `vh = 0`, `mode = 'ride'`,
     `prevLabel = label`. In both cases (also when `pts` is 0)
     `lastTrick = pts`, `lastLabel = label`.
 - Every landing, hops included: `spin = flip = 0`, `grabTicks = 0`, `launch = ''`.
+  `nFlips` counts flips of both directions.
 
 What fits at the starting values (a turn takes 44 ticks, 0.733 s; a second
 turn needs another `(360 - tol) / 500` s to start):
 - Longboard and any board with `pop` 1.0: every big air fits one clean 360
   (lip 0.87 s, ramp 1.0 s, perfect ramp 1.2 s), with the rest of the air for
-  a grab. A backflip (0.72 s) fits every big air.
+  a grab. A flip (0.72 s) fits every big air.
 - A second turn is admitted only when the guard sees it fits, so the result
   depends on the board's `pop` and `land` and on how the air began. Measured
-  on the built sim with JUMP held from the launch (a plain air starts the spin
+  on the built sim with the spin command held from the launch (a plain air starts the spin
   after the late-perfect window, a perfect air from the launch tick; "hop onto
   it" is the forced perfect of a hop that reaches the launcher, which starts
   the air higher):
@@ -1029,13 +1059,14 @@ game shell decides what to pass. For the Head Start it passes
 levels, in the Daily Challenge and when the switch is off. The replay stores
 the complete tuning, so board, upgrades and level never need to be known to
 replay a run. `STOCK` is the Daily Challenge loadout: the first board, no
-upgrades, `trickLevel` 3 (Spin, Rail Grab, Tail Grab, Backflip), `grabIndex`
+upgrades, `trickLevel` 3 (Spin, Rail Grab, Tail Grab, Backflip, Front Flip), `grabIndex`
 1, `reviveMax` 0.
 
 Player level from lifetime `xp`: `playerLevel(xp) = 1 + floor(sqrt(max(0, xp) / xpPerLevel))`
 (`xpPerLevel` 4000 in `tricks.json`); `xpForLevel(n) = xpPerLevel * (n - 1)^2`.
 (`sqrt` here is outside `step`.) Unlock levels in `tricks.json`: Spin 1 (200
-points), Rail Grab 1 (x1), Tail Grab 2 (x1.3), Backflip 3 (300), Stalefish 5
+points), Rail Grab 1 (x1), Tail Grab 2 (x1.3), Backflip 3 (300, key `flip`), Front
+Flip 3 (300, key `front`), Stalefish 5
 (x1.6), Indy 8 (x1.9), Method 12 (x2.2), Rocket Air 16 (x2.5), Superhero 20
 (x3.0). One grab is equipped at a time, so the controls never grow.
 
@@ -1074,8 +1105,9 @@ segAt(s: number, c: Course): number                                   // segment
 // hash.ts: fnv1a32, rng, hex8(n) (8 lowercase hex digits)
 // replay.ts
 quantize(i: Input): Input
-type Frame = [steer20: number, flags: number, count: number]         // flags: bit0 jump, bit1 crouch, bit2 revive
-interface Replay { version: 3; level: string; mode: RunMode; seed?: number; tuning: Tuning;
+type Frame = [steer20: number, flags: number, count: number]
+// flags: bit0 jump, bit1 crouch, bit2 revive, bit3 grab, bit4 spin +1, bit5 spin -1, bit6 flip +1, bit7 flip -1
+interface Replay { version: 4; level: string; mode: RunMode; seed?: number; tuning: Tuning;
   course: { hash: string; total?: number };                           // checked before the run starts
   frames: Frame[]; name?: string; about?: string;
   checkpoints?: { tick: number; s: number; v: number; x: number; vx: number; h: number; points: number; coins: number; mode: Mode }[];
@@ -1085,7 +1117,7 @@ class Recorder { frames: Frame[]; push(i: Input): void; finish(c: Course, t: Tun
 // wait on a wiped or finished state), writes a checkpoint after every 300th tick, and sets course.total = course.length
 // for Endless (buildEndless with that total rebuilds the same course)
 decodeFrames(frames: Frame[]): Input[]
-runReplay(r: Replay, c: Course): SimState        // throws if r.course.hash != c.hash, before the first step
+runReplay(r: Replay, c: Course): SimState        // throws if r.version != 4 or r.course.hash != c.hash, before the first step
 replayMatches(r: Replay, end: SimState): boolean // exact: ticks, s (===), score, coins, gems, mode, cause
 ```
 Names other packages rely on and that must not be renamed without changing
@@ -1100,7 +1132,7 @@ channel, (s) seconds; speeds m/s; plain numbers are factors or counts.
 - World: `tickHz 60, refRadius 4, floorHalf 5.5 (r), wallRadius 6.6 (r), lipAngleDeg 100, lengthScale 3.5, speedScale 3.5, waveSpeed 12, tubeLead 80 (w), tubeWarn 3 (s), tubeLaunchMaxK 0.5, tubeSlideMul 0.5, tubeExitGrace 1.2 (s), viewScaleBlend 40 (w, view only)`.
 - Speed: `speedRelax 1.2, speedStepDist 400 (w), levelSpeedStep 1.5, speedCap 70, endlessWaveSpeed 10, endlessSpeedStep 2.5, overdriveStep 1, overdriveDist 1000 (w), speedMax 80, nitroMul 1.5, stumbleSpeedMul 0.75, reviveSpeedMul 0.8`.
 - Steering: `steerSpeed 15, steerRate 9, crouchSpeedMul 1.75, crouchRateMul 2, duckTime 0.8 (s), duckRearm 0.3 (s), wallSlide 7, airSteerSpeed 10, airSteerRate 5, lipMinSpeed 4, lipKick 5, lipLandMargin 1.5 (r)`.
-- Air: `jumpVy 11, gravity 30, jumpBufferTicks 12, lipVy 13, rampVy 15, ventVy 17, perfectMul 1.2, perfectEarlyTicks 12, perfectLateTicks 6, perfectBonus 50`.
+- Air: `jumpVy 11, gravity 30, jumpBufferTicks 12, chargeTicksFull 48, chargeJumpMul 1.1, lipVy 13, rampVy 15, ventVy 17, perfectMul 1.2, perfectEarlyTicks 12, perfectLateTicks 6, perfectBonus 50`.
 - Tricks and combo: `spinRateDeg 500, flipRateDeg 500, squareRateDeg 500, landToleranceDeg 45, cleanLandDeg 12, cleanBonus 100, staleMul 0.5, grabScorePerSec 300, grabMinTicks 10, grabIndex 1, trickLevel 99, comboTime 5 (s), comboStep 0.5, comboMax 5`.
 - Score: `coinScore 10, gemScore 100, tubeLoopScore 500, nearMissScore 25, smashScore 50, sharkDodgeScore 100, boltScore 100, waxFullScore 100, finishBonus 500`.
 - Sizes (r for widths, metres for heights): `pickHalfWidth 1.4, pickMaxH 1.6, airPickHalfWidth 1.8, airPickMinH 0.8, magnetRadius 8, hitHalfWidth 1, nearMissWidth 2, rampHalfWidth 1.8, ventHalfWidth 1.8, sharkHalfWidth 1.3, standHeight 1.8, crouchHeight 1, rockHeight 1.2, kelpHeight 1.2, finHeight 1.4, iceHeight 1.6, surferHeight 2, coralHeight 2.4, jellyLow 1.2, jellyHigh 3.2, sharkBelly 1.4, sharkTop 2.6`.
@@ -1113,7 +1145,10 @@ channel, (s) seconds; speeds m/s; plain numbers are factors or counts.
 - Removed with the old rules: `barrelRadius, startLead, startGap, maxGap, turnRateDeg, turnSpeedFalloff, wavePushDeg, climbCost, dropGain, cruiseOffset, highLineBonus, min/maxSpeedOffset, flatBonus, stallRate, stallFloorOffset, launchMinOffset, launchVy, launchVyPerSpeed, airGravity, landThetaDeg, landBoost, perfectLandDeg, landBonus, comboTimeMax, waxTime, barrelBonus*, every *Deg hit width, kelpSlow, stunTime, nitroBoost, closeOutSpeedMul, pearlValue, jetski*, surferAmpDeg, iceDriftDeg, gustPushDeg, bergPushDeg, boltMinThetaDeg, ventVy (re-valued), endlessSpeedRamp`.
 
 ## 15. Replays and the parity tests
-A replay file (`replays/*.json`) is the `Replay` of section 13, version 3.
+A replay file (`replays/*.json`) is the `Replay` of section 13, version 4.
+Version 4 (this revision) added `spin`, `flip` and `grab` to the input
+(flag bits 3 to 7) and moved the air tricks off `jump` and `crouch`; a
+version 3 file means other rules and is refused.
 - `tuning` is the complete tuning the run used. Load it from the replay.
 - `course.hash` must equal the `hash` of the course the port has built
   **before** the run starts: from `levels/<level>.json`, from
@@ -1122,7 +1157,7 @@ A replay file (`replays/*.json`) is the `Replay` of section 13, version 3.
   endlessCampaign, total: course.total })` (both lists in
   `levels/campaign.json`). Daily and weekly runs are Endless courses too. A mismatch means the level data differ (for
   example a re-converted level) and is reported as such, not as a rule bug.
-- `frames` is run-length encoded input `[steer * 20, flags, count]`; apply the
+- `frames` is run-length encoded input `[steer * 20, flags, count]` (flags as in section 13); apply the
   same input for `count` ticks. The counts add up to `expect.ticks`.
 - `checkpoints` are taken after every 300th tick to find where a port first
   diverges. Whole-number floats appear as JSON integers.
@@ -1154,7 +1189,7 @@ state), generated by `tools/handoff-gen.ts` with the bots of `tools/bots.ts`:
   air inside a tube opening it (`probe-rocket-air`); a shield hit
   (`probe-shield-hit`); a stumble then the foam (`probe-foam`, a crate then a
   jellyfish); a revive (`probe-revive`); a perfect ramp
-  (`probe-perfect-ramp`); JUMP held through ramp airs, a clean 360 each, no
+  (`probe-perfect-ramp`); the spin command held through ramp airs, a clean 360 each, no
   stumble (`probe-spin-held`); a shark ducked (`probe-shark-duck`); a shark
   not aimed, rider high on the wall, nothing happens
   (`probe-shark-unaimed`); a rocket smashing a rock, a buoy, a crate and an

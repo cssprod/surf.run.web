@@ -47,8 +47,8 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
 
 /* --- HUD (ART_DIRECTION "HUD"): score top left, coins and pause top right, as in
    the reference; progress across the top; toasts and warning chips in the upper
-   middle; the tutorial plate in the lower middle; JUMP and CROUCH in both bottom
-   corners (mid-height at the edges in landscape). The middle stays empty. ----- */
+   middle; the tutorial plate in the lower middle; the power pad and GRAB in one
+   bottom corner (Settings: left or right). The middle stays empty. ----- */
 #hud { position: fixed; inset: 0; pointer-events: none; transition: opacity 240ms ease-in-out;
   --top: max(14px, env(safe-area-inset-top)); --left: max(14px, env(safe-area-inset-left));
   --right: max(14px, env(safe-area-inset-right)); --bottom: max(14px, env(safe-area-inset-bottom)); --pad: 78px; }
@@ -106,31 +106,57 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
   font: 900 15px/1 var(--display); -webkit-text-stroke: 3.5px var(--outline); paint-order: stroke fill; }
 #foam .meter { width: 120px; } #foam .meter > i { width: 100%; transform-origin: 0 50%; }
 @keyframes froth { to { transform: translateY(-8%) scale(1.06); } }
-/* JUMP over CROUCH in each bottom corner; labels change in the air */
-.pad { position: absolute; bottom: var(--bottom); display: flex; flex-direction: column; align-items: center; gap: 12px; pointer-events: auto; touch-action: none; }
-.pad.left { left: var(--left); } .pad.right { right: var(--right); }
-.pad .roundbtn { width: var(--pad); height: var(--pad); margin: 0 0 6px; font-size: 13px; --stroke: 3.5px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.pad .roundbtn .ic { width: 32px; height: 32px; }
-.pad .a, #hud.air .pad .g { display: none; }
-#hud.air .pad .a { display: inline; }
-#hud.pulse .btn-crouch { animation: pulse 260ms ease-in-out infinite alternate; }
-@keyframes pulse { to { transform: scale(1.14); filter: brightness(1.25); } }
-#hud.nopads .pad { display: none; }
+/* the control cluster, one side only (Settings): the POWER pad (hold = crouch and
+   charge, swipe up = jump; the bar shows the sim's charge) and GRAB beside it */
+.ctl { position: absolute; bottom: var(--bottom); display: flex; align-items: flex-end; gap: 14px; pointer-events: auto; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ctl.left { left: var(--left); } .ctl.right { right: var(--right); flex-direction: row-reverse; }
+.powerpad { position: relative; width: 86px; height: 184px; border-radius: 43px; touch-action: none; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 14px; gap: 4px;
+  background: linear-gradient(180deg, rgb(255 255 255 / .34), rgb(36 157 242 / .5) 60%, rgb(22 119 216 / .62));
+  box-shadow: inset 0 0 0 2.5px var(--blue-rim), 0 0 0 3px var(--outline), 0 6px 0 0 var(--blue-edge), 0 6px 0 3px var(--outline),
+    0 12px 18px rgb(6 24 70 / .3);
+  transition: transform 80ms ease-out, filter 120ms; }
+.powerpad .bar { position: absolute; left: 9px; right: 9px; top: 9px; bottom: 9px; border-radius: 34px; overflow: hidden; pointer-events: none;
+  background: rgb(13 24 54 / .25); }
+#powerfill { position: absolute; inset: 0; transform-origin: 50% 100%; transform: scaleY(0);
+  background: linear-gradient(0deg, var(--sun-lo), var(--sun) 60%, var(--sun-hi)); }
+.powerpad > .ic, .powerpad > .lbl { position: relative; pointer-events: none; }
+.powerpad .chev { width: 34px; height: 54px; stroke: var(--white); stroke-width: 3.6; filter: drop-shadow(0 2px 0 var(--outline)); margin-bottom: auto; margin-top: 18px; }
+.powerpad .duck { width: 30px; height: 30px; stroke: var(--white); stroke-width: 3.4; filter: drop-shadow(0 2px 0 var(--outline)); }
+.powerpad .lbl { font: 900 14px/1.05 var(--display); letter-spacing: .03em; text-align: center; color: var(--white);
+  -webkit-text-stroke: 3.5px var(--outline); paint-order: stroke fill; }
+.powerpad .a, #hud.air .powerpad .g { display: none; }
+#hud.air .powerpad .a { display: block; }
+#hud.air .powerpad { filter: saturate(.6) brightness(.9); }
+.powerpad.down { transform: translateY(4px) scale(.98); }
+.powerpad.full { box-shadow: inset 0 0 0 2.5px var(--sun-hi), 0 0 0 3px var(--outline), 0 6px 0 0 var(--sun-edge), 0 6px 0 3px var(--outline),
+    0 0 22px 6px rgb(255 212 38 / .55); }
+.powerpad.jump { transform: translateY(-6px); }
+.ctl .btn-grab { width: 70px; height: 70px; margin: 0 0 58px; font-size: 13px; --stroke: 3.5px; touch-action: none; }
+.ctl .btn-grab .ic { width: 30px; height: 30px; }
+#hud:not(.air) .btn-grab { filter: saturate(.35) brightness(.92); }
+#hud.air .btn-grab { animation: pop-in 160ms ease-out; }
+#hud.pulse .powerpad { animation: pulse 260ms ease-in-out infinite alternate; }
+@keyframes pulse { to { transform: scale(1.08); filter: brightness(1.25); } }
+#hud.nopads .ctl { display: none; }
 @media (max-width: 520px) {
   #stats { font-size: 38px; -webkit-text-stroke-width: 6px; }
   .coins b { font-size: 26px; } .coin { width: 34px; height: 34px; }
   #top { gap: 10px; } #prog { width: 30vw; }
   .chip.big { font-size: 18px; height: 40px; }
 }
-/* landscape: the button pairs move to mid-height at the two edges */
+/* landscape: the cluster sits lower-middle at its edge, a shorter pad */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
-  .pad { bottom: auto; top: 50%; transform: translateY(-38%); }
-  #prompt { bottom: var(--bottom); max-width: calc(100vw - 2 * var(--pad) - 80px); }
+  .powerpad { height: 150px; width: 80px; }
+  .powerpad .chev { margin-top: 10px; height: 44px; }
+  .ctl .btn-grab { margin-bottom: 40px; }
+  #prompt { bottom: var(--bottom); max-width: calc(100vw - 2 * 180px - 40px); }
   #foam .foambar { bottom: calc(var(--bottom) + 56px); }
   #warn { top: calc(var(--top) + 64px); } #trick { top: 36%; } #tubering { top: calc(var(--top) + 18px); left: auto; right: 34%; }
   #stats { font-size: 36px; }
 }
-@media (prefers-reduced-motion: reduce) { .chip.danger, #hud.pulse .btn-crouch, #foam .froth { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .chip.danger, #hud.pulse .powerpad, #foam .froth, #hud.air .btn-grab { animation: none !important; } }
 
 /* --- screens over the live scene -------------------------------------------- */
 #screen { position: fixed; inset: 0; display: flex; overflow-y: auto; touch-action: pan-y;

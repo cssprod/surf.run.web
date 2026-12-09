@@ -29,7 +29,8 @@ const num = (x: unknown, d = 0): number => (typeof x === 'number' && Number.isFi
 /** Allowed values of string settings; anything else falls back to the default. */
 const ENUMS: Record<string, readonly string[]> = {
   control: ['touch', 'tilt'],
-  buttons: ['both', 'left', 'right'],
+  // 'both' (the old default, before the one-sided power pad) falls back to the default, 'left'
+  buttons: ['left', 'right'],
   quality: ['auto', 'high', 'medium', 'low'],
   online: ['off', 'on'],
 };
@@ -77,6 +78,10 @@ function normalize(s: Save): Save {
   s.achievements = numRecord(s.achievements);
   s.stats = numRecord(s.stats);
   s.seen = strings(s.seen);
+  // the full-steer tilt angle the controls accept (8 to 24 degrees); older saves stored 25
+  if (!(s.settings.tiltRange >= 8 && s.settings.tiltRange <= 24)) s.settings.tiltRange = 16;
+  // removed with the power pad (crouch is the pad's hold); unknown keys are otherwise kept
+  delete (s.settings as unknown as Record<string, unknown>).crouchToggle;
   const best: Record<string, LevelBest> = {};
   for (const [id, b] of Object.entries(isObj(s.best) ? s.best : {})) best[id] = merge(defaultBest(), b) as LevelBest;
   s.best = best;

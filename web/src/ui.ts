@@ -112,7 +112,7 @@ export const ITEM_ICON: Record<string, IconName> = {
   magnet: 'magnet', nitro: 'nitro',
 };
 export const TRICK_ICON: Record<string, IconName> = {
-  Spin: 'spin', Backflip: 'flip', 'Rail Grab': 'railgrab', 'Tail Grab': 'tailgrab', Stalefish: 'stalefish',
+  Spin: 'spin', Backflip: 'flip', 'Front Flip': 'flip', 'Rail Grab': 'railgrab', 'Tail Grab': 'tailgrab', Stalefish: 'stalefish',
 };
 
 /** Segmented control: one button per option, the chosen one pressed. Clicks are routed by `data-act` = `${act}:${value}`. */

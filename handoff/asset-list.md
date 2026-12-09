@@ -34,7 +34,7 @@ so a model must not look wider or narrower than its rule.
 ## Characters and boards
 | Asset | Notes | Final asset / owner |
 | --- | --- | --- |
-| Surfer | poses: ride, carve lean, crouch carve, duck, hop, air, spin, backflip, grab, stumble, wipeout, blink (invulnerable) |  |
+| Surfer | poses: ride, carve lean, crouch carve, duck, hop, air, spin (both ways), backflip, front flip, grab, stumble, wipeout, blink (invulnerable) |  |
 | Longboard | Forgiving. Wide landing tolerance, slower to carve. (turn 0.9, land 1.3, pop 1) |  |
 | Shortboard | Carves fast. Landings must be straighter. (turn 1.2, land 0.85, pop 1) |  |
 | Fish | More air: the first board to land a clean 720. (turn 1, land 1, pop 1.1) |  |
@@ -50,6 +50,7 @@ Shop cosmetics (board designs, wake colours, shorts) are listed in
 | --- | --- | --- |
 | Spin | level 1 |  |
 | Backflip | level 3 |  |
+| Front Flip | level 3 |  |
 | Rail Grab | level 1 |  |
 | Tail Grab | level 2 |  |
 | Stalefish | level 5 |  |

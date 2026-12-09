@@ -87,7 +87,7 @@ describe('Daily Challenge', () => {
     const k = dailyKit();
     expect(k.board.id).toBe('longboard');
     expect(k.upgrades).toEqual({});
-    expect(k.tricks).toEqual(['Spin', 'Rail Grab', 'Tail Grab', 'Backflip']);
+    expect(k.tricks).toEqual(['Spin', 'Rail Grab', 'Tail Grab', 'Backflip', 'Front Flip']);
     expect(k.revive).toBe(false);
     expect(k.tuning).toBe(STOCK);
     expect(k.tuning.reviveMax).toBe(0);

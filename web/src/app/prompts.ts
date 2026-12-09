@@ -26,20 +26,22 @@ interface PromptDef { icon: IconName; text: Texts }
  */
 export const PROMPTS: Record<string, PromptDef> = {
   carve: { icon: 'touch', text: { touch: 'Hold left or right to steer', keys: 'A / D or arrows to steer', pad: 'Stick or d-pad to steer', tilt: 'Tilt the phone to steer' } },
-  pump: { icon: 'jump', text: { touch: 'Steer with one thumb. JUMP with the other. Or flick up!', keys: 'Space or W to jump', pad: 'A to jump', tilt: 'Tap the right half to jump' } },
+  pump: { icon: 'jump', text: { touch: 'Hold the POWER pad, swipe up to jump. Hold longer, jump higher!', keys: 'Hold S to charge, Space to jump', pad: 'Hold B to charge, A to jump', tilt: 'Hold the POWER pad, swipe up to jump' } },
   rock: { icon: 'rock', text: { touch: 'Rocks! Jump them or steer round' } },
   launch: { icon: 'up', text: { touch: 'Ride up a wall to the crest to launch' } },
-  trick: { icon: 'spin', text: { touch: 'In the air: hold JUMP to spin, CROUCH to grab', keys: 'In the air: hold Space to spin, S to grab', pad: 'In the air: hold A to spin, B to grab' } },
-  stall: { icon: 'crouch', text: { touch: 'Hold CROUCH to carve hard', keys: 'Hold S to carve hard', pad: 'Hold B to carve hard', tilt: 'Hold the left half to crouch' } },
+  trick: { icon: 'spin', text: { touch: 'In the air: draw a circle to spin, hold GRAB to grab', keys: 'In the air: Q / E to spin, F to grab', pad: 'In the air: LB / RB to spin, X to grab', tilt: 'In the air: draw a circle on the screen to spin, hold GRAB' } },
+  stall: { icon: 'crouch', text: { touch: 'Hold the POWER pad to carve hard', keys: 'Hold S to carve hard', pad: 'Hold B to carve hard' } },
   kelp: { icon: 'kelp', text: { touch: 'Crates trip you. Steer around!' } },
   power: { icon: 'magnet', text: { touch: 'Grab the magnet!' } },
-  shark: { icon: 'crouch', text: { touch: 'Shark! Tap CROUCH to duck', keys: 'Shark! Press S to duck', pad: 'Shark! Press B to duck', tilt: 'Shark! Tap the left half to duck' } },
+  shark: { icon: 'crouch', text: { touch: 'Shark! Press the POWER pad to duck, then just let go', keys: 'Shark! Press S to duck', pad: 'Shark! Press B to duck' } },
   tube: { icon: 'loop', text: { touch: 'Tube! Ride round the walls' } },
   finish: { icon: 'flag', text: { touch: 'Almost there!' } },
   // one-time hints
-  'hint.ramp': { icon: 'jump', text: { touch: 'Ramp! Tap JUMP at the top', keys: 'Ramp! Space at the top', pad: 'Ramp! A at the top', tilt: 'Ramp! Tap right at the top' } },
+  'hint.ramp': { icon: 'jump', text: { touch: 'Ramp! Swipe up at the top', keys: 'Ramp! Space at the top', pad: 'Ramp! A at the top' } },
   'hint.loop': { icon: 'loop', text: { touch: 'Steer up the wall and keep going round: LOOP IT!' } },
-  'hint.shark': { icon: 'crouch', text: { touch: 'Shark leaping! CROUCH to duck', keys: 'Shark leaping! S to duck', pad: 'Shark leaping! B to duck', tilt: 'Shark leaping! Tap left to duck' } },
+  'hint.shark': { icon: 'crouch', text: { touch: 'Shark leaping! Press the POWER pad to duck', keys: 'Shark leaping! S to duck', pad: 'Shark leaping! B to duck' } },
+  'hint.spin': { icon: 'spin', text: { touch: 'In the air: draw a circle with your steering thumb to spin!', keys: 'In the air: hold Q or E to spin', pad: 'In the air: hold LB or RB to spin', tilt: 'In the air: draw a circle on the screen to spin' } },
+  'hint.flip': { icon: 'flip', text: { touch: 'Flips! In the air push your thumb up (front) or down (back); let go before you land', keys: 'Flips! In the air hold W (front) or S (back); let go before you land', pad: 'Flips! In the air push the stick up (front) or down (back); let go before you land', tilt: 'Flips! In the air push a finger up (front) or down (back); let go before you land' } },
 };
 
 export const promptText = (id: string, d: Device): string => {
@@ -62,6 +64,11 @@ export class Prompts {
     this.hintUntil = 0;
     this.seen.clear();
     this.set('', 'touch');
+  }
+
+  /** The hint was shown, this run or before. */
+  known(id: string): boolean {
+    return this.seen.has(id) || this.isSeen(id);
   }
 
   /** Called by fx when an event may deserve a first-time hint. */

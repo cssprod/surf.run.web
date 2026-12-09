@@ -22,7 +22,8 @@ import { rng } from '../sim/src/hash';
 export type Bot = (st: SimState) => Input;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
-const inp = (steer: number, jump = false, crouch = false): Input => ({ steer, jump, crouch, revive: false });
+const inp = (steer: number, jump = false, crouch = false, spin = 0, flip = 0, grab = false): Input =>
+  ({ steer, jump, crouch, revive: false, spin, flip, grab });
 
 /** The steer that moves the rider toward `xT` (reference metres) on the water or in the air. */
 export function steerTo(st: SimState, xT: number, crouch: boolean, t: Tuning, gain = 4): number {
@@ -70,7 +71,7 @@ export function yoyoBot(): Bot {
 // ---------------------------------------------------------------- the planner
 
 /** What the rider does in a big air (lip, ramp, vent). */
-export type AirMode = 'none' | 'perfect' | 'spin' | 'grab' | 'spingrab' | 'flip';
+export type AirMode = 'none' | 'perfect' | 'spin' | 'grab' | 'spingrab' | 'flip' | 'front';
 
 /** One short program the planner can play forward: a feedback controller, so replaying it from the same state gives the same run. */
 interface Prog {
@@ -81,6 +82,8 @@ interface Prog {
   crouch: boolean;
   /** press JUMP now (a hop) */
   hop: boolean;
+  /** crouch for chargeTicksFull ticks, then release and jump on the same tick (a fully charged hop) */
+  charge?: boolean;
   /** press CROUCH now and duck for duckTime */
   duck: boolean;
   /** crouch held and JUMP tapped every other tick: the next ramp, vent or lip is a perfect launch */
@@ -95,6 +98,10 @@ function progInput(p: Prog, st: SimState, i: number, t: Tuning): Input {
   if (p.kind === 'loop') return inp(p.x, false, p.crouch);
   if (p.then && i >= p.then.after) return inp(steerTo(st, p.then.x, p.crouch, t), p.arm && i % 2 === 0, p.crouch);
   if (p.arm) return inp(steerTo(st, p.x, true, t), i % 2 === 0, true);
+  if (p.charge) {
+    const n = t.chargeTicksFull;
+    return inp(steerTo(st, p.x, i < n, t), i === n || i === n + 1, i < n);
+  }
   const duckTicks = Math.round(t.duckTime * t.tickHz);
   const crouch = p.crouch || (p.duck && i < duckTicks);
   return inp(steerTo(st, p.x, crouch, t), p.hop && i < 2, crouch);
@@ -108,19 +115,22 @@ function airInput(p: Prog, st: SimState, t: Tuning): Input {
   const dt = st.tick - st.launchTick;
   // a press 1 tick after the launch tick is the late perfect (sim-spec 6.6); it needs JUMP up on the launch tick
   const press = dt === 1 && !st.perfect;
+  // the spin turns the way the rider is steering (as a player draws the circle), clockwise when straight
+  const dir = st.spinDir !== 0 && st.spin !== 0 ? st.spinDir : steer > 0 ? 1 : -1;
   switch (p.air) {
     case 'none': return inp(steer);
     case 'perfect': return inp(steer, press);
-    case 'spin': return inp(steer, dt >= 1);
-    case 'grab': return inp(steer, press, dt >= 2);
+    case 'spin': return inp(steer, press, false, dt >= 1 ? dir : 0);
+    case 'grab': return inp(steer, press, false, 0, 0, dt >= 2);
     case 'spingrab': {
+      // one turn, then the grab (the grab may be held through the spin, but a player draws first)
       const turning = Math.abs(st.spin) % 360 !== 0 || st.spin === 0;
-      if (dt >= 1 && turning && st.grabTicks === 0) return inp(steer, true);
-      return inp(steer, false, dt >= 2);
+      if (dt >= 1 && turning && st.grabTicks === 0) return inp(steer, press, false, dir);
+      return inp(steer, press, false, 0, 0, dt >= 2);
     }
-    case 'flip': {
+    case 'flip': case 'front': {
       if (dt < 1) return inp(steer);
-      return Math.abs(st.flip) < 360 ? inp(steer, true, true) : inp(steer);
+      return Math.abs(st.flip) < 360 ? inp(steer, press, false, 0, p.air === 'flip' ? 1 : -1) : inp(steer);
     }
   }
 }
@@ -288,6 +298,7 @@ export function planBot(c: Course, t: Tuning, o: PlanOpts = {}): Bot {
       for (const x of pearlLanes(st)) if (!top.includes(x)) top.push(x);
       for (const x of top) {
         consider({ ...base(x), hop: true }, 0);
+        consider({ ...base(x), charge: true }, 0);
         consider({ ...base(x), duck: true }, 0);
         consider({ ...base(x), crouch: true }, 0);
         if (o.arm) consider({ ...base(x), arm: true, crouch: true }, 0);
@@ -301,7 +312,7 @@ export function planBot(c: Course, t: Tuning, o: PlanOpts = {}): Bot {
       }
       if (bestV < -1e8) {
         // everything wipes: try every move on every lane
-        for (const x of lanesNear(st)) for (const m of ['hop', 'duck', 'crouch'] as const) consider({ ...base(x), [m]: true }, 0);
+        for (const x of lanesNear(st)) for (const m of ['hop', 'charge', 'duck', 'crouch'] as const) consider({ ...base(x), [m]: true }, 0);
       }
     }
     if (best !== cur || bestOff === 0) curStart = st.tick - bestOff;
@@ -376,16 +387,16 @@ export function gemBot(c: Course, t: Tuning, target?: number): Bot {
 /**
  * Rides like the clean bot (coins and pearls) and tricks in every big air the
  * level offers: armed (perfect) launches, and a seeded choice per air of spin,
- * spin + grab, grab or backflip. It does not hunt points: with `points` it
+ * spin + grab, grab, backflip or front flip. It does not hunt points: with `points` it
  * finds the lip-to-lip trick chain (see `scoreBot`), which is not what par
  * should ask of a player.
  */
 export const trickBot = (c: Course, t: Tuning, seed: number): Bot =>
-  planBot(c, t, { arm: true, air: ['spin', 'spingrab', 'grab', 'flip', 'spin'], seed });
+  planBot(c, t, { arm: true, air: ['spin', 'spingrab', 'grab', 'flip', 'front', 'spin'], seed });
 
 /** The trick bot that also values points: the score ceiling a planner finds (lip-to-lip trick chains). Not used for par. */
 export const scoreBot = (c: Course, t: Tuning, seed: number): Bot =>
-  planBot(c, t, { points: 1, arm: true, air: ['spin', 'spingrab', 'grab', 'flip', 'spin'], seed });
+  planBot(c, t, { points: 1, arm: true, air: ['spin', 'spingrab', 'grab', 'flip', 'front', 'spin'], seed });
 
 /**
  * Follows the loop: outside tubes the clean planner; from `tubeLead` before a

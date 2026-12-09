@@ -28,7 +28,7 @@ export function createState(c: Course, t: Tuning = DEFAULT_TUNING): SimState {
     tick: 0, mode: 'ride', cause: '', ev: 0, hits: EMPTY,
     s, v, x: 0, vx: 0, h: 0, vh: 0,
     seg, nextItem, speedLevel: Math.floor(s / t.speedStepDist),
-    crouch: false, duckT: 0, duckCd: 0, jumpHeld: false, jumpBuf: 0,
+    crouch: false, duckT: 0, duckCd: 0, jumpHeld: false, jumpBuf: 0, charge: 0,
     launch: '', launchTick: 0, launchVy: 0, perfect: false,
     spin: 0, flip: 0, spinDir: 1, grabTicks: 0,
     points: 0, coins: 0, gems: 0, gemMask: 0,
@@ -98,6 +98,9 @@ export function step(prev: SimState, input: Input, t: Tuning, c: Course): SimSta
     st.duckT = 0;
     st.duckCd = t.duckRearm;
   }
+  // charge: counts while crouch is held riding; kept on the release tick only (a jump on that tick uses it)
+  if (input.crouch && st.mode === 'ride') st.charge = Math.min(t.chargeTicksFull, st.charge + 1);
+  else if (input.crouch || !prev.crouch) st.charge = 0;
   st.crouch = input.crouch;
 
   // 6.3 Forward speed
@@ -162,13 +165,15 @@ export function step(prev: SimState, input: Input, t: Tuning, c: Course): SimSta
   // 6.6 Vertical
   if (st.mode === 'ride' && st.jumpBuf > 0 && !inTube && !st.crouch) {
     st.jumpBuf = 0;
-    launch(st, 'hop', t.jumpVy, t);
+    const vy = t.jumpVy * (1 + (t.chargeJumpMul - 1) * st.charge / t.chargeTicksFull);
+    st.charge = 0;
+    launch(st, 'hop', vy, t);
   }
   if (st.mode === 'air') {
     latePerfect(st, pressed, t);
     verticalStep(st, t);
     st.airTicks += 1;
-    airTricks(st, input.jump, input.crouch, steer, t);
+    airTricks(st, input.spin, input.flip, input.grab, t);
     if (st.h <= 0) {
       const unfinished = land(st, W, t);
       if (unfinished && softHit(st, t)) return st;

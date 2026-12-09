@@ -132,4 +132,14 @@ describe('migrate', () => {
     expect(s.cosmetics.deck).toBe('deck.palm'); // rainbow is not owned
     expect(s.best['sunset-cove']).toEqual({ score: 10, dist: 0, done: false, stars: 0, gemMask: 0 });
   });
+  it('controls of the power pad: buttons both -> left (the default), an explicit right is kept; tiltRange inside 8..24; crouchToggle dropped', () => {
+    const old = (settings: Record<string, unknown>) => migrate(JSON.stringify({ v: 2, settings })).save.settings;
+    const a = old({ buttons: 'both', tiltRange: 25, crouchToggle: true });
+    expect(a.buttons).toBe('left');
+    expect(a.tiltRange).toBe(16);
+    expect('crouchToggle' in a).toBe(false);
+    expect(old({ buttons: 'right', tiltRange: 20 })).toMatchObject({ buttons: 'right', tiltRange: 20 });
+    expect(old({}).buttons).toBe('left');
+    expect(defaultSave().settings.tiltRange).toBe(16);
+  });
 });

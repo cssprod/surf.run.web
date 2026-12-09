@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { touchSteer, smoothSteer } from '../src/input/touch';
-import { Flick } from '../src/input/flick';
 import { INPUT_DEFAULTS as D } from '../src/input/defaults';
 import { ev, inRange, kdown, pdown, pmove, pup, rig } from './input-env';
 
 /** A pointerdown that starts on a button and bubbles to the play area, as in the DOM. */
-function downOnButton(btn: EventTarget, area: EventTarget, id: number, x: number): void {
-  const e = ev('pointerdown', { pointerId: id, clientX: x, clientY: 560, pointerType: 'touch', button: 0 });
+export function downOnButton(btn: EventTarget, area: EventTarget, id: number, x: number, y = 560): void {
+  const e = ev('pointerdown', { pointerId: id, clientX: x, clientY: y, pointerType: 'touch', button: 0 });
   btn.dispatchEvent(e);
   area.dispatchEvent(e);
 }
@@ -65,32 +64,6 @@ describe('smoothSteer', () => {
   });
 });
 
-describe('Flick thresholds', () => {
-  it('up and down past flickPx within flickMs', () => {
-    const f = new Flick();
-    f.reset(0, 100, 300);
-    expect(f.move(50, 100, 300 - D.flickPx / 2)).toBe(null);
-    expect(f.move(100, 102, 300 - D.flickPx - 1)).toBe('up');
-    f.reset(0, 100, 300);
-    expect(f.move(80, 100, 300 + D.flickPx)).toBe('down');
-  });
-  it('too slow is not a flick', () => {
-    const f = new Flick();
-    f.reset(0, 100, 300);
-    for (let t = 20; t <= 600; t += 20) expect(f.move(t, 100, 300 - t * 0.1)).toBe(null); // 0.1 px/ms
-  });
-  it('mostly sideways is not a flick', () => {
-    const f = new Flick();
-    f.reset(0, 100, 300);
-    expect(f.move(60, 100 + 80, 300 - D.flickPx - 5)).toBe(null);
-  });
-  it('just under the distance is not a flick', () => {
-    const f = new Flick();
-    f.reset(0, 100, 300);
-    expect(f.move(50, 100, 300 - (D.flickPx - 1))).toBe(null);
-  });
-});
-
 describe('Controls: touch', () => {
   it('holding the right side steers right, left side left; lifting stops', () => {
     const r = rig();
@@ -102,41 +75,41 @@ describe('Controls: touch', () => {
     expect(r.tick().steer).toBe(0);
   });
 
-  it('a touch that begins on a button never steers', () => {
+  it('a touch that begins on the pad or GRAB never steers', () => {
     const r = rig();
-    for (const [btn, act] of [[r.jl, 'jump'], [r.jr, 'jump'], [r.cl, 'crouch'], [r.cr, 'crouch']] as const) {
-      downOnButton(btn, r.area, 7, btn === r.jl || btn === r.cl ? 5 : 395);
+    for (const [btn, act] of [[r.pad, 'crouch'], [r.grab, 'grab']] as const) {
+      r.c.setRider(act === 'grab' ? 'air' : 'ride', 0, 0);
+      downOnButton(btn, r.area, 7, 395);
       let i = r.tick();
       expect(i.steer).toBe(0);
       expect(i[act]).toBe(true);
-      pmove(r.win, 7, 395); // dragging off the button still does not steer
-      pmove(r.win, 7, 5, 100); // nor flick
+      pmove(r.win, 7, 395, 560); // dragging off the button sideways still does not steer
       i = r.tick();
       expect(i.steer).toBe(0);
-      expect(r.c.state[act === 'jump' ? 'jumpButton' : 'crouchButton']).toBe(true);
+      expect(r.c.state[act === 'grab' ? 'grabButton' : 'padHeld']).toBe(true);
       pup(r.win, 7);
       i = r.tick();
-      expect(i.jump || i.crouch).toBe(false);
+      expect(i.jump || i.crouch || i.grab).toBe(false);
     }
   });
 
-  it('two fingers: one steers while the other holds JUMP, then CROUCH', () => {
+  it('two fingers: one steers while the other holds the pad, then swipes up', () => {
     const r = rig();
     pdown(r.area, 1, 380);
-    downOnButton(r.jl, r.area, 2, 10);
+    downOnButton(r.pad, r.area, 2, 10, 600);
     let i = r.tick();
     expect(i.steer).toBe(1);
-    expect(i.jump).toBe(true);
-    pup(r.win, 2);
-    downOnButton(r.cl, r.area, 3, 10);
+    expect([i.crouch, i.jump]).toEqual([true, false]);
+    pmove(r.win, 2, 10, 600 - D.padSwipePx);
     i = r.tick();
     expect(i.steer).toBe(1);
-    expect(i.jump).toBe(false);
-    expect(i.crouch).toBe(true);
+    expect([i.crouch, i.jump]).toEqual([false, true]);
     pup(r.win, 1);
     i = r.tick();
     expect(i.steer).toBe(0);
-    expect(i.crouch).toBe(true);
+    expect(i.jump).toBe(true); // held until the finger lifts
+    pup(r.win, 2);
+    expect(r.tick().jump).toBe(false);
   });
 
   it('newest steering finger wins', () => {
@@ -148,48 +121,52 @@ describe('Controls: touch', () => {
     expect(r.tick().steer).toBe(1);
   });
 
-  it('onButton reports the element pressed and released', () => {
+  it('onButton reports the element pressed, the swipe, and the release', () => {
     const r = rig();
     const seen: string[] = [];
-    r.c.onButton = (a, down, el) => seen.push(`${a}:${down}:${el === (r.jr as never)}`);
-    downOnButton(r.jr, r.area, 4, 390);
+    r.c.onButton = (a, down, el) => seen.push(`${a}:${down}:${el === (r.pad as never)}`);
+    downOnButton(r.pad, r.area, 4, 390, 600);
+    pmove(r.win, 4, 390, 560);
     pup(r.win, 4);
-    expect(seen).toEqual(['jump:true:true', 'jump:false:true']);
+    expect(seen).toEqual(['pad:true:true', 'pad:true:false', 'pad:false:true']);
   });
 
-  it('flick up on the steering touch jumps (held until lift), flick down crouches', () => {
+  it('the pad: hold = crouch; the swipe counts from the lowest point; lifting without it stands up', () => {
+    const r = rig();
+    downOnButton(r.pad, r.area, 1, 20, 600);
+    expect(r.tick().crouch).toBe(true);
+    pmove(r.win, 1, 20, 640); // slides down first
+    pmove(r.win, 1, 20, 640 - D.padSwipePx + 2); // up, but not far enough from the lowest point
+    let i = r.tick();
+    expect([i.crouch, i.jump]).toEqual([true, false]);
+    pup(r.win, 1);
+    i = r.tick();
+    expect([i.crouch, i.jump]).toEqual([false, false]);
+    // a quick flick: down and up within one tick is crouch released and jump on the same tick
+    downOnButton(r.pad, r.area, 2, 20, 600);
+    pmove(r.win, 2, 20, 560);
+    i = r.tick();
+    expect([i.crouch, i.jump]).toEqual([false, true]);
+    pup(r.win, 2);
+    expect(r.tick().jump).toBe(false);
+    // a whole flick between two samples (a slow frame) still jumps, once
+    downOnButton(r.pad, r.area, 3, 20, 600);
+    pmove(r.win, 3, 20, 560);
+    pup(r.win, 3);
+    i = r.tick();
+    expect([i.crouch, i.jump]).toEqual([false, true]);
+    expect(r.tick().jump).toBe(false);
+  });
+
+  it('steering flicks are gone: a vertical flick on the steering finger neither jumps nor crouches', () => {
     const r = rig();
     pdown(r.area, 1, 380, 400);
     r.tick();
     r.clock.t += 30;
-    pmove(r.win, 1, 380, 400 - D.flickPx - 4);
-    let i = r.tick();
-    expect(i.jump).toBe(true);
-    expect(i.steer).toBe(1); // still steering
-    r.clock.t += 300;
-    i = r.tick();
-    expect(i.jump).toBe(true); // keep the thumb up to spin
-    pup(r.win, 1);
-    expect(r.tick().jump).toBe(false);
-
-    pdown(r.area, 2, 20, 300);
-    r.clock.t += 40;
-    pmove(r.win, 2, 20, 300 + D.flickPx + 4);
-    i = r.tick();
-    expect(i.crouch).toBe(true);
-    expect(i.jump).toBe(false);
-    expect(i.steer).toBe(-1);
-  });
-
-  it('a slow vertical drag is not a flick', () => {
-    const r = rig();
-    pdown(r.area, 1, 380, 400);
-    for (let k = 1; k <= 30; k++) {
-      r.clock.t += 20;
-      pmove(r.win, 1, 380, 400 - k * 2);
-      const i = r.c.sample();
-      expect(i.jump || i.crouch).toBe(false);
-    }
+    pmove(r.win, 1, 380, 340);
+    const i = r.tick();
+    expect([i.jump, i.crouch]).toEqual([false, false]);
+    expect(i.steer).toBe(1);
   });
 
   it('analog touch eases small moves, analog off gives full steer', () => {

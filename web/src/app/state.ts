@@ -95,6 +95,8 @@ export function exposeDebug(): void {
       },
       get scene() { return app.scene?.stats; },
       get controls() { return app.controls?.state; },
+      /** the mixer's state: music scene, sequencer, ambience targets */
+      get audio() { return app.audio?.debugState(); },
       get plan() { return app.run?.plan; },
       /** fire a screen button by its data-act (tests) */
       act: (a: string): void => app.router.fire(a),

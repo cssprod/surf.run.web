@@ -11,7 +11,10 @@ register('pause', {
   render() {
     const n = controlNames(deviceNow());
     const tilt = app.controls.state.steering === 'tilt';
-    const rows: [string, string][] = [['Steer', n.steer], ['Jump (hold in the air: spin)', n.jump], ['Crouch (in the air: grab)', n.crouch]];
+    const rows: [string, string][] = [
+      ['Steer', n.steer], ['Crouch', n.crouch], ['Jump', n.jump],
+      ['Spin (in the air)', n.spin], ['Front flip', n.front], ['Backflip', n.back], ['Grab', n.grab],
+    ];
     return {
       frame: 'boxed',
       html: `<h2 class="ribbon">Paused</h2>
@@ -19,7 +22,7 @@ register('pause', {
           ${tilt ? btn('calibrate', 'Calibrate tilt', { icon: 'tilt' }) : ''}
           ${btn('settings', 'Settings', { icon: 'settings' })}${btn('quit', 'Quit', { icon: 'home', cls: 'quiet' })}</div>
         <div class="reminder">${rows.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}
-          ${n.flick ? `<div class="small">${esc(n.flick)}</div>` : ''}<div class="small">Jump + crouch in the air: backflip. Land it!</div></div>`,
+          <div class="small">The longer you crouch, the higher you jump. Spins always land; finish a flip before you land!</div></div>`,
       acts: {
         resume: () => app.run.resume(),
         back: () => app.run.resume(),

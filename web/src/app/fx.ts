@@ -2,7 +2,7 @@
 // hit items of each tick to sound (audio.ts), vibration (haptics.ts), toasts,
 // the lightning flash, one-time hints and the set of collected items the
 // scene hides. Vibration is an extra: every event also has a picture and a sound.
-import { EV, type Course, type SimState, type Tuning } from '@sim';
+import { EV, TRICKS, type Course, type SimState, type Tuning } from '@sim';
 import type { GameAudio, MusicScene } from '../audio';
 import { vibrate } from '../haptics';
 import type { Prompts } from './prompts';
@@ -83,7 +83,12 @@ export class Fx {
 
     if (ev & EV.LAUNCH) {
       a.play(st.launch === 'hop' ? 'jump' : st.launch === 'ramp' ? 'ramp' : 'launch');
-      if (st.launch !== 'hop') vibrate('tap');
+      if (st.launch !== 'hop') {
+        vibrate('tap');
+        // the first big airs: how to spin, then (once unlocked) how to flip
+        if (!this.prompts.known('hint.spin')) this.prompts.maybeHint('hint.spin', now);
+        else if (TRICKS.flip.level <= t.trickLevel) this.prompts.maybeHint('hint.flip', now);
+      }
     }
     if (ev & EV.PERFECT) {
       a.play('perfect');

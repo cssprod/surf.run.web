@@ -211,15 +211,14 @@ like the round orange pause button. Icons never rely on colour alone.
 | Top left | SCORE `#stats`; under it the combo pill and timer bar `#combo`; in Endless the distance `#dist` and speed pips `#speed` |
 | Top right | coins `#coinval`, round orange pause `#pause`; under them this run's gems `#gemval`, shield pip `#shield`, power-up chips with timers `#powers` |
 | Top centre | level progress `#prog` with tube and finish marks; in a tube the loop ring `#tubering` (fills as you go round; orange until the tube is open, then green with a tick) |
-| Upper middle | toasts `#trick` ("Clean 360 Spin +400", "PERFECT!", "SPEED UP!", "LOOP! +500", "CLOSE!"); warning chips `#warn`, at most two, **each one says what to do**: "DUCK!" with the crouch icon and a side arrow (leaping shark), "LOOP IT!" with a ring icon (tube ahead that needs a loop), "TUBE!" (optional tube), "HOLD ON" with an arrow (gust), "RIDE HIGH" (bolt) |
+| Upper middle | toasts `#trick` ("Clean Frontside 360 +400", "PERFECT!", "SPEED UP!", "LOOP! +500", "CLOSE!"); warning chips `#warn`, at most two, **each one says what to do**: "DUCK!" with the crouch icon and a side arrow (leaping shark), "LOOP IT!" with a ring icon (tube ahead that needs a loop), "TUBE!" (optional tube), "HOLD ON" with an arrow (gust), "RIDE HIGH" (bolt) |
 | Lower middle | tutorial plate `#prompt`: an icon and at most five words |
-| Bottom left and bottom right | a pair of round buttons in **each** corner: JUMP `.btn-jump` (orange, on top; SPIN in the air) and CROUCH `.btn-crouch` (blue, below; GRAB in the air), 76 px |
+| Bottom left (default) or bottom right (Settings: Controls side) | the control cluster `#ctl`: the POWER pad `#powerpad` (86 x 184 px pill, chevrons up, "HOLD / SWIPE UP"; its bar `#powerfill` is the sim's jump charge, gold, glowing when full) and the round GRAB button `#grabbtn` (70 px, beside it toward the middle, bright only in the air) |
 | Bottom corners, behind the buttons | foam froth `#foam` and a draining bar while the foam chases after a stumble |
 | Full screen | `#flash` (lightning, only if Flashes is on), `#fps` |
 The middle of the screen stays empty. The old lead meter is gone. During the
-second before a leaping shark arrives the CROUCH buttons pulse. In landscape
-the same elements keep their corners; the button pairs move to mid-height at
-the two edges. Everything respects the safe-area insets.
+second before a leaping shark arrives the power pad pulses. In landscape
+the same elements keep their corners; the pad is shorter (150 px). Everything respects the safe-area insets.
 
 ### Screens
 - **Levels:** six biome cards in their theme colours with lock or three stars
@@ -268,21 +267,26 @@ the two edges. Everything respects the safe-area insets.
   the newest finger wins. With "Analog touch" on (default) the steer grows
   with distance from the middle: nothing within 4% of the width, 0.4 just
   outside it, full at 30% of the width; inside a tube any hold is a full
-  hold. **JUMP and CROUCH are in both bottom corners**, so whichever thumb is
-  not steering always has both under it: carving right with the right thumb,
-  the left thumb jumps. A touch that starts on a button never steers. The
-  tutorial teaches exactly this pairing ("Steer with one thumb. Jump with the
-  other."). A setting puts the buttons on one side only (Both / Left /
-  Right); button size 64 / 76 / 92 px.
-- **The flick is taught, not hidden.** A flick up with the steering thumb
-  jumps (keep the thumb up to spin); a flick down crouches. The third
-  tutorial plate shows it ("Or flick up to jump"), and the pause screen's
-  controls reminder lists it.
-- **CROUCH is a hold.** Press to duck (0.8 s) and keep holding to carve hard;
-  let go to stand up. You cannot hop while crouching, and a crouch held all
-  the time ducks nothing (sim-spec 6.2), so standing and crouching are a real
-  choice. An accessibility setting turns it into a tap-on, tap-off toggle
-  (off by default); the duck then happens at the tap that turns it on.
+  hold. **One control cluster, on one side** (Settings: Controls side, Left
+  by default, since most players steer with the right thumb): the POWER pad
+  and GRAB. A touch that starts on them never steers.
+- **The POWER pad** (owner's play-test, first phone build). Hold it: crouch
+  (duck for 0.8 s, then carve hard) and the bar fills (0.8 s to full, the
+  sim's `charge`). Swipe up on it (26 px from the lowest point of the press):
+  jump, crouch let go on the same tick, so the hop takes the charge (up to
+  x1.1 take-off speed, apex 1.93 m to 2.34 m). A quick flick up with no hold
+  is a plain hop. Lifting without the swipe just stands up, so ducking a
+  shark never forces a jump. There is no crouch toggle any more (a toggle
+  cannot charge); old saves drop the setting.
+- **Air tricks with the steering thumb** (big airs only). Draw a circle:
+  spin, clockwise = Frontside, counter-clockwise = Backside; three quarters
+  of a circle counts as one, two circles ask for a 720 (the sim's guard
+  still refuses a turn that will not fit). Push up and hold: front flip;
+  push down and hold: backflip (110 ms hold, mostly vertical, and only while
+  the path has not curved, so a circle never flips). Until a trick is
+  recognised the thumb keeps steering; while one is commanded the steer is
+  held where it was when the air began. A second finger on the play area in
+  the air grabs, as does GRAB.
 - **Hold-line assist for on/off steering** (keyboard, d-pad, touch with analog
   off; default on). On/off steering cannot hold a high line by itself: full
   steer climbs and launches, none slides down. With the assist, letting go of
@@ -295,19 +299,23 @@ the two edges. Everything respects the safe-area insets.
   full steer at 16 (setting 8 to 24), 45 ms smoothing, invert option. The
   neutral angle is taken at the start of each run and by "Calibrate" in
   Settings and Pause. In Tilt the whole left half of the screen is CROUCH and
-  the whole right half is JUMP. iOS asks permission from the tap that selects
+  the whole right half is JUMP (the power pad works too, and in the air a
+  finger on the screen draws tricks). iOS asks permission from the tap that selects
   Tilt. If permission is refused, the API is missing, or no reading arrives
   within 1.5 s (as inside the Claude preview frame, where motion sensors are
   blocked), the game says once "Tilt isn't available here. Using touch." and
   runs Touch, keeping the preference; if readings stop mid-run it pauses and
   offers Touch. Nothing ever waits on a sensor.
-- **Keyboard.** A/D or arrows steer; Space, W or Up jump (hold in the air to
-  spin); S, Down or Shift crouch (hold; grab in the air; with jump, backflip);
-  Esc or P pause; R retry; Enter the primary button; backquote the tuning
-  panel. Gamepad: stick or d-pad, A jump, B crouch, Start pause.
+- **Keyboard.** A/D or arrows steer; S, Down or Shift crouch (hold to
+  charge); Space, W or Up jump (a jump while crouch is held lets crouch go
+  and takes the charge). In the air: Q / E spin (held), W or Up pressed in
+  the air front flip, S or Down pressed in the air backflip, F grab. Esc or
+  P pause; R retry; Enter the primary button; backquote the tuning panel.
+  Gamepad: stick or d-pad steer, B or LT crouch, A jump; in the air LB / RB
+  spin, stick (or d-pad) up / down flip, X or RT grab; Start pause.
 - **Settings.** Control (Touch / Tilt), analog touch, touch sensitivity,
-  hold-line assist, tilt sensitivity, dead zone, invert, calibrate, crouch
-  hold or toggle, button side, button size; music and effects volume;
+  hold-line assist, tilt sensitivity, dead zone, invert, calibrate, controls
+  side (Left / Right), button size; music and effects volume;
   vibration; screen shake; flashes (off by default); reduce motion (follows
   the system setting); graphics; show frame rate; surf name; under "Ask a
   grown-up" (parent gate): online ranks (off by default) and "Delete my
@@ -350,10 +358,10 @@ the API is missing.
 | `app/fx.ts` | maps `ev` bits and hits to audio, haptics, shake, view effects | |
 | `app/router.ts` | screens, delegated clicks, key shortcuts | |
 | `app/screens/*.ts` | one file per screen | |
-| `input/index.ts` | merges sources into `{steer, jump, crouch}`; `setRider(mode, x, tubeK)` each tick for the hold-line assist and the tube rule | |
-| `input/touch.ts`, `buttons.ts`, `flick.ts` | zones, analog curve, button pairs, flick | curve and flick detection pure, tested |
+| `input/index.ts` | merges sources into `{steer, jump, crouch, revive, spin, flip, grab}`; `setRider(mode, x, tubeK)` and `setAir(launch, spin, flip)` each tick | |
+| `input/touch.ts`, `buttons.ts`, `gesture.ts` | zones, analog curve, power pad and grab, air gestures | pure, tested |
 | `input/tilt.ts` | permission, calibrate, smoothing, fallback | angle-to-steer pure, tested on recorded angle sequences |
-| `input/keys.ts`, `gamepad.ts`, `assist.ts` | keyboard, gamepad, hold-line assist and crouch toggle | `assist.ts` pure, tested |
+| `input/keys.ts`, `gamepad.ts`, `assist.ts` | keyboard, gamepad, hold-line assist | `assist.ts` pure, tested |
 | `meta/src/*` | the whole meta-game (`docs/economy.md`) | all pure |
 | `scene/*` | render only, pooled, nothing allocated per frame (the old `view/` helpers it kept now live here too) | |
 

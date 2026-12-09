@@ -2,8 +2,8 @@
 // in Endless, the distance; coins, this run's gems, the shield pip, power-up
 // chips and the round orange pause top right; level progress with tube and
 // finish marks; the loop ring in a tube; warning chips; the foam chase after
-// a stumble; JUMP and CROUCH in both bottom corners. The markup is in
-// index.html. Text and classes change only when a value changes, bars move
+// a stumble; the control cluster (POWER pad with the sim's jump charge as
+// a bar, GRAB beside it) in one bottom corner. The markup is in index.html. Text and classes change only when a value changes, bars move
 // with precomputed transform strings: nothing is measured or allocated per frame.
 import { comboMult, halfWidth, score, type Course, type SimState, type Tuning } from '@sim';
 import { icon } from '../ui';
@@ -18,9 +18,11 @@ export const HUD_UI = {
 };
 
 const SCALE: string[] = [];
+const SCALEY: string[] = [];
 const DASH: string[] = [];
 for (let i = 0; i <= HUD_UI.steps; i++) {
   SCALE.push(`scaleX(${(i / HUD_UI.steps).toFixed(3)})`);
+  SCALEY.push(`scaleY(${(i / HUD_UI.steps).toFixed(3)})`);
   DASH.push((HUD_UI.ring * (1 - i / HUD_UI.steps)).toFixed(2));
 }
 const step = (v: number): number => Math.max(0, Math.min(HUD_UI.steps, Math.round(v * HUD_UI.steps)));
@@ -31,9 +33,10 @@ interface Power { el: HTMLElement; text: HTMLElement; shown: boolean; secs: numb
 
 export class Hud {
   readonly root = $('hud');
-  readonly pads = [$('padl'), $('padr')];
-  readonly jumpEls = [...document.querySelectorAll<HTMLElement>('#hud .btn-jump')];
-  readonly crouchEls = [...document.querySelectorAll<HTMLElement>('#hud .btn-crouch')];
+  readonly ctl = $('ctl');
+  readonly padEl = $('powerpad');
+  readonly grabEl = $('grabbtn');
+  private powerFill = $('powerfill');
   private el = {
     stats: $('stats'), dist: $('dist'), coins: $('coinval'), gems: $('gemval'), gemNum: $('gemval').querySelector('b')!,
     shield: $('shield'), combo: $('combo'), comboText: $('combotext'), comboFill: $('combofill'),
@@ -47,6 +50,7 @@ export class Hud {
   private last = {
     score: -1, coins: -1, gems: -1, dist: -2, combo: -1, comboStep: -1, prog: -1, shield: -1,
     ring: -1, ringOn: false, ringOpen: false, foam: -1, foamOn: false, air: false, pulse: false,
+    charge: -1, full: false, padDown: false, padJump: false, grabDown: false,
   };
 
   constructor() {
@@ -70,7 +74,7 @@ export class Hud {
       this.el.warn.appendChild(el);
       this.chipEls.push(el);
     }
-    for (const el of [...this.jumpEls, ...this.crouchEls]) el.addEventListener('contextmenu', (e) => e.preventDefault());
+    for (const el of [this.padEl, this.grabEl]) el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
   /** Once per run: progress marks for tubes and the finish, Endless distance on or off. */
@@ -89,6 +93,7 @@ export class Hud {
     const L = this.last;
     L.score = L.coins = L.gems = L.dist = L.combo = L.comboStep = L.prog = L.shield = L.ring = L.foam = -1;
     L.ringOn = L.foamOn = L.air = L.pulse = false;
+    L.charge = -1;
     this.el.ring.hidden = true;
     this.el.foam.hidden = true;
     this.root.classList.remove('air', 'pulse');
@@ -96,7 +101,11 @@ export class Hud {
     for (let i = 0; i < this.chipEls.length; i++) { this.chipEls[i]!.hidden = true; this.chipKeys[i] = ''; }
   }
 
-  update(st: SimState, c: Course, t: Tuning): void {
+  /**
+   * `ctl`: the controls' live state (pad held or swiped, grab held), for the
+   * pressed looks; the bar itself is the sim's charge.
+   */
+  update(st: SimState, c: Course, t: Tuning, ctl?: { padHeld: boolean; padJump: boolean; grabButton: boolean }): void {
     const L = this.last, E = this.el;
     const pts = score(st, t);
     if (pts !== L.score) E.stats.textContent = (L.score = pts).toLocaleString('en-US');
@@ -163,7 +172,20 @@ export class Hud {
       if (p !== L.foam) E.foamFill.style.transform = SCALE[L.foam = p]!;
     }
 
-    // buttons: SPIN / GRAB in the air; CROUCH pulses before a leaping shark
+    // the power bar: the charge the sim has counted (0 while not crouching)
+    const ch = step(st.mode === 'ride' ? st.charge / t.chargeTicksFull : 0);
+    if (ch !== L.charge) {
+      this.powerFill.style.transform = SCALEY[L.charge = ch]!;
+      const full = ch >= HUD_UI.steps;
+      if (full !== L.full) { L.full = full; this.padEl.classList.toggle('full', full); }
+    }
+    if (ctl) {
+      if (ctl.padHeld !== L.padDown) { L.padDown = ctl.padHeld; this.padEl.classList.toggle('down', ctl.padHeld); }
+      if (ctl.padJump !== L.padJump) { L.padJump = ctl.padJump; this.padEl.classList.toggle('jump', ctl.padJump); }
+      if (ctl.grabButton !== L.grabDown) { L.grabDown = ctl.grabButton; this.grabEl.classList.toggle('down', ctl.grabButton); }
+    }
+
+    // GRAB lights up in the air; the pad pulses before a leaping shark (duck)
     const air = st.mode === 'air';
     if (air !== L.air) { L.air = air; this.root.classList.toggle('air', air); }
     const pulse = st.leapItem >= 0 && st.leapAimed && st.mode === 'ride';
@@ -183,14 +205,17 @@ export class Hud {
     this.root.classList.toggle('nopads', !show);
   }
 
-  /** Which corners carry the buttons (Settings). */
-  setPadSide(side: 'both' | 'left' | 'right'): void {
-    this.pads[0]!.hidden = side === 'right';
-    this.pads[1]!.hidden = side === 'left';
+  /** Which bottom corner carries the cluster (Settings). */
+  setPadSide(side: 'left' | 'right'): void {
+    this.ctl.classList.toggle('left', side === 'left');
+    this.ctl.classList.toggle('right', side === 'right');
   }
 
-  /** A button press shows on every copy of it. */
-  press(action: 'jump' | 'crouch', down: boolean): void {
-    for (const el of action === 'jump' ? this.jumpEls : this.crouchEls) el.classList.toggle('down', down);
+  /** Let go of every pressed look (pause). */
+  release(): void {
+    const L = this.last;
+    L.padDown = L.padJump = L.grabDown = false;
+    this.padEl.classList.remove('down', 'jump');
+    this.grabEl.classList.remove('down');
   }
 }

@@ -15,7 +15,8 @@ export const DEFAULT_TUNING: Tuning = tuningJson;
 
 export interface Trick { name: string; score: number; level: number }
 export interface Grab { name: string; mult: number; level: number }
-export interface Tricks { xpPerLevel: number; spin: Trick; flip: Trick; grabs: Grab[] }
+/** `flip` is the backflip, `front` the front flip (sim-spec 9.1). */
+export interface Tricks { xpPerLevel: number; spin: Trick; flip: Trick; front: Trick; grabs: Grab[] }
 export const TRICKS: Tricks = tricksJson;
 
 /** sim-spec section 12; `turn` x steerSpeed, `land` x landToleranceDeg, `pop` x jumpVy, lipVy, rampVy, ventVy */
@@ -28,8 +29,15 @@ export const UPGRADES: Upgrade[] = upgradesJson as unknown as Upgrade[];
 
 // ---------------------------------------------------------------- input
 
-export interface Input { steer: number; jump: boolean; crouch: boolean; revive: boolean }
-export const NO_INPUT: Input = Object.freeze({ steer: 0, jump: false, crouch: false, revive: false });
+/**
+ * sim-spec section 2. `spin`: -1, 0 or 1, the spin command in a big air (-1 is
+ * clockwise seen from above, labelled Frontside); `flip`: -1 front flip, 1
+ * backflip, 0 none; `grab`: hold the equipped grab in the air.
+ */
+export interface Input {
+  steer: number; jump: boolean; crouch: boolean; revive: boolean; spin: number; flip: number; grab: boolean;
+}
+export const NO_INPUT: Input = Object.freeze({ steer: 0, jump: false, crouch: false, revive: false, spin: 0, flip: 0, grab: false });
 
 // ---------------------------------------------------------------- level files
 
@@ -153,6 +161,8 @@ export interface SimState {
   s: number; v: number; x: number; vx: number; h: number; vh: number;
   seg: number; nextItem: number; speedLevel: number;
   crouch: boolean; duckT: number; duckCd: number; jumpHeld: boolean; jumpBuf: number;
+  /** ticks crouch has been held riding, at most chargeTicksFull (kept on the release tick only) */
+  charge: number;
   launch: Launch; launchTick: number; launchVy: number; perfect: boolean;
   spin: number; flip: number; spinDir: number; grabTicks: number;
   points: number; coins: number; gems: number; gemMask: number;
@@ -199,13 +209,16 @@ export interface RunSummary {
 
 // ---------------------------------------------------------------- replays (sim-spec 13, 15)
 
-/** [steer * 20, flags (bit0 jump, bit1 crouch, bit2 revive), tick count] */
+/**
+ * [steer * 20, flags, tick count]. Flags: bit0 jump, bit1 crouch, bit2 revive,
+ * bit3 grab, bit4 spin +1, bit5 spin -1, bit6 flip +1, bit7 flip -1.
+ */
 export type Frame = [steer20: number, flags: number, count: number];
 export interface Checkpoint {
   tick: number; s: number; v: number; x: number; vx: number; h: number; points: number; coins: number; mode: Mode;
 }
 export interface Replay {
-  version: 3; level: string; mode: RunMode; seed?: number; tuning: Tuning;
+  version: 4; level: string; mode: RunMode; seed?: number; tuning: Tuning;
   /** checked before the run starts */
   course: { hash: string; total?: number };
   frames: Frame[]; name?: string; about?: string;

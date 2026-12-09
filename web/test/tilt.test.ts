@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TiltModel, screenRoll, tiltFullDeg, tiltSteer, wrapDeg } from '../src/input/tilt';
 import { INPUT_DEFAULTS as D } from '../src/input/defaults';
 import type { TiltStatus } from '../src/input/tilt';
-import { inRange, orient, pdown, pmove, rig } from './input-env';
+import { inRange, orient, pdown, pup, rig } from './input-env';
 
 describe('tilt maths (pure)', () => {
   it('dead zone and full-steer angle', () => {
@@ -225,7 +225,7 @@ describe('Controls: tilt', () => {
     expect(r.c.state.steering).toBe('touch');
   });
 
-  it('in tilt, buttons and flicks still work; the screen halves are CROUCH and JUMP and do not steer', async () => {
+  it('in tilt, the screen halves are CROUCH and JUMP and do not steer; with halves off a touch does nothing on the water', async () => {
     const r = tiltRig();
     r.c.setOptions({ steering: 'tilt' });
     orient(r.win, 0, 0);
@@ -237,20 +237,12 @@ describe('Controls: tilt', () => {
     i = r.tick();
     expect(i.jump).toBe(true);
     expect(i.steer).toBe(0);
-    // flick down on the right half crouches instead
-    r.clock.t += 20;
-    pmove(r.win, 2, 390, 300 + D.flickPx + 2);
-    i = r.tick();
-    expect(i.crouch).toBe(true);
     expect(inRange(i)).toBe(true);
-    // halves off: touches only flick, never steer in tilt
+    pup(r.win, 1); pup(r.win, 2);
     r.c.setOptions({ tiltHalves: false });
     pdown(r.area, 3, 395, 300);
-    r.clock.t += 20;
-    pmove(r.win, 3, 395, 300 - D.flickPx - 2);
     i = r.tick();
-    expect(i.jump).toBe(true);
-    expect(i.steer).toBe(0);
+    expect([i.jump, i.crouch, i.steer]).toEqual([false, false, 0]);
   });
 
   it('switching back to touch stops listening', async () => {

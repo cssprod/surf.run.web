@@ -40,6 +40,8 @@
   "jumpVy": 11,
   "gravity": 30,
   "jumpBufferTicks": 12,
+  "chargeTicksFull": 48,
+  "chargeJumpMul": 1.1,
   "lipVy": 13,
   "rampVy": 15,
   "ventVy": 17,

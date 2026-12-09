@@ -1,25 +1,42 @@
-// The control layer: merges touch, on-screen buttons, flicks, tilt, keyboard
-// and gamepad into the sim's input {steer, jump, crouch, revive} once per tick
-// (handoff/sim-spec.md section 2). The shell quantizes the result before
-// step(); nothing here reaches the sim any other way.
+// The control layer: merges touch, the on-screen power pad and grab button,
+// air gestures, tilt, keyboard and gamepad into the sim's input {steer, jump,
+// crouch, revive, spin, flip, grab} once per tick (handoff/sim-spec.md
+// section 2). The shell quantizes the result before step(); nothing here
+// reaches the sim any other way.
 //
 // Use:
 //   const controls = new Controls();
 //   controls.attach(playArea);                       // touch steering area
-//   controls.bindButtons({ jump: [jl, jr], crouch: [cl, cr] });
-//   each tick: controls.setRider(state.mode, state.x, tubeK); step(state, quantize(controls.sample()), ...)
+//   controls.bindButtons({ pad: [powerPad], grab: [grabButton] });
+//   each tick: controls.setRider(st.mode, st.x, st.tubeK); controls.setAir(st.launch, st.spin, st.flip);
+//              step(state, quantize(controls.sample()), ...)
 //
-// Listeners are thin: every rule is in the pure helpers (touch.ts, flick.ts,
-// buttons.ts, tilt.ts, keys.ts, gamepad.ts, assist.ts), each unit-tested.
+// How the fingers share the work (touch):
+// - the power pad: hold = crouch (the sim charges the jump), swipe up = jump
+//   (crouch is let go on the same tick, so the sim uses the charge), lift =
+//   stand up. The GRAB button: hold in the air.
+// - every other touch on the play area steers (newest finger wins). In a big
+//   air the steering finger also draws tricks (gesture.ts): circles spin, a
+//   held push up or down flips; it keeps steering until a trick is
+//   recognised, then the steer is held where it was when the air began until
+//   the trick is done. A second finger that lands on the play area during a
+//   big air grabs (and never steers or draws while it stays down).
+// - keys and pad: a jump press while crouch is held lets crouch go until it
+//   is released (hold crouch to charge, jump releases the charge). Flip keys
+//   and stick pushes count only when pressed in the air, so a crouch held
+//   into a launch never flips.
+//
+// Listeners are thin: every rule is in the pure helpers (touch.ts, buttons.ts,
+// gesture.ts, tilt.ts, keys.ts, gamepad.ts, assist.ts), each unit-tested.
 // The play area wants `touch-action: none` in CSS (the shell's job).
 import { DEFAULT_TUNING } from '@sim/types';
-import type { Input, Mode, Tuning } from '@sim/types';
-import { HoldAssist, CrouchLatch } from './assist';
+import type { Input, Launch, Mode, Tuning } from '@sim/types';
+import { HoldAssist } from './assist';
 import { ButtonState, listenButtons } from './buttons';
 import type { ButtonAction, ButtonEls, ButtonTarget } from './buttons';
 import { INPUT_DEFAULTS, clamp, defaultOptions } from './defaults';
 import type { InputOptions, Steering } from './defaults';
-import { Flick } from './flick';
+import { AirGesture } from './gesture';
 import { newPadState, readPads } from './gamepad';
 import type { GamepadLike } from './gamepad';
 import { GAME_KEYS, KeyState } from './keys';
@@ -57,12 +74,12 @@ export interface AreaTarget extends ButtonTarget {
 interface TouchRec {
   id: number;
   x: number;
+  y: number;
   role: 'steer' | 'half';
-  /** tilt halves: the action of the half the touch began on */
-  half: ButtonAction | null;
-  /** latched by a flick until the finger lifts */
-  flick: ButtonAction | null;
-  fl: Flick;
+  /** tilt halves: the half the touch began on */
+  half: 'jump' | 'crouch' | null;
+  /** went down in a big air while another finger was on the play area: grabs, never steers or draws */
+  grabber: boolean;
 }
 
 /** Read-only state for the HUD and tutorial (updated by sample()). */
@@ -70,9 +87,16 @@ export interface ControlsState {
   steer: number;
   jump: boolean;
   crouch: boolean;
-  /** buttons held on screen */
-  jumpButton: boolean;
-  crouchButton: boolean;
+  spin: number;
+  flip: number;
+  grab: boolean;
+  /** the power pad is held (crouching) / has been swiped (jump held) */
+  padHeld: boolean;
+  padJump: boolean;
+  /** the grab button is held */
+  grabButton: boolean;
+  /** an air trick drawn with the steering finger is being commanded */
+  gesture: boolean;
   /** steering in effect: 'tilt' only while tilt readings arrive */
   steering: Steering;
   tilt: TiltStatus;
@@ -92,7 +116,8 @@ export class Controls {
   readonly opts: InputOptions = defaultOptions();
   /** live view for the HUD; do not write */
   readonly state: ControlsState = {
-    steer: 0, jump: false, crouch: false, jumpButton: false, crouchButton: false,
+    steer: 0, jump: false, crouch: false, spin: 0, flip: 0, grab: false,
+    padHeld: false, padJump: false, grabButton: false, gesture: false,
     steering: 'touch', tilt: 'off', tiltReason: null, device: 'none', holding: false,
   };
 
@@ -105,7 +130,7 @@ export class Controls {
 
   private env: InputEnv;
   private tuning: Tuning = DEFAULT_TUNING;
-  private out: Input = { steer: 0, jump: false, crouch: false, revive: false };
+  private out: Input = { steer: 0, jump: false, crouch: false, revive: false, spin: 0, flip: 0, grab: false };
   private keys = new KeyState();
   private pad = newPadState();
   private padStart = false;
@@ -114,7 +139,18 @@ export class Controls {
   private spare: TouchRec[] = [];
   private tilt = new TiltModel();
   private assist = new HoldAssist();
-  private latch = new CrouchLatch();
+  private gesture = new AirGesture();
+  /** a jump press while crouch was held: crouch is let go until every crouch source is released */
+  private cut = false;
+  private prevJump = false;
+  /** the key / pad flip pressed in the air (sign), kept while held */
+  private keyFlip = 0;
+  private prevKeyFlip = 0;
+  private padFlip = 0;
+  private prevPadFlip = 0;
+  private launch: Launch = '';
+  private airSpin = 0;
+  private airFlip = 0;
   private mode: Mode = 'ride';
   private x = 0;
   private k = 0;
@@ -192,23 +228,21 @@ export class Controls {
     this.measure();
   }
 
-  /** The shell's JUMP and CROUCH elements (a pair in each bottom corner). Replaces any earlier set. */
-  bindButtons(els: ButtonEls | { jump: ButtonTarget[]; crouch: ButtonTarget[] }): void {
+  /** The shell's power pad and grab button (one cluster, on the side chosen in Settings). Replaces any earlier set. */
+  bindButtons(els: ButtonEls | { pad: ButtonTarget[]; grab: ButtonTarget[] }): void {
     this.offButtons?.();
     this.offButtons = listenButtons(els, (id, action, el, e) => {
       this.claimed.add(e);
       const pe = e as PointerEvent;
       this.state.device = pe.pointerType === 'mouse' ? 'mouse' : 'touch';
-      if (this.buttons.press(id, action, el)) this.onButton(action, true, el as HTMLElement);
+      if (this.buttons.press(id, action, el, pe.clientY ?? 0)) this.onButton(action, true, el as HTMLElement);
     });
   }
 
   setOptions(o: Partial<InputOptions>): void {
-    const was = this.opts.crouchToggle;
     Object.assign(this.opts, o);
     this.opts.sensitivity = clamp(this.opts.sensitivity, 0.25, 4);
     this.opts.tiltSensitivity = clamp(this.opts.tiltSensitivity, 0.25, 4);
-    if (was !== this.opts.crouchToggle) this.latch.reset();
     if (o.steering === 'touch') this.stopTilt();
     if (o.steering === 'tilt' && (this.tilt.status === 'off' || this.tilt.status === 'lost')) {
       // without a permission API (Android, desktop) listening can start at once;
@@ -229,6 +263,13 @@ export class Controls {
     this.mode = mode;
     this.x = x;
     this.k = tubeK;
+  }
+
+  /** Fed by the shell each tick before sample(): the air (launch kind, spin and flip angles in degrees). */
+  setAir(launch: Launch, spinDeg: number, flipDeg: number): void {
+    this.launch = launch;
+    this.airSpin = spinDeg;
+    this.airFlip = flipDeg;
   }
 
   /** The next sample() carries revive = true (for one tick), after the player has paid. */
@@ -287,16 +328,25 @@ export class Controls {
     const steering = this.effective();
     const inTube = this.k >= 1;
 
-    // touches: newest steering finger wins; flicks and tilt halves act
+    const air = this.mode === 'air';
+    const big = air && (this.launch === 'lip' || this.launch === 'ramp' || this.launch === 'vent');
+
+    // touches: newest steering finger wins; tilt halves act; in the air a second finger grabs
     let touchHeld = false;
     let touchTarget = 0;
-    let jump = this.buttons.jump > 0;
+    let newest: TouchRec | null = null;
+    let followed: TouchRec | null = null;
+    let grabbers = 0;
+    let jump = this.buttons.jump > 0 || this.buttons.swiped > 0;
+    this.buttons.swiped = 0;
     let crouch = this.buttons.crouch > 0;
     for (let i = 0; i < this.touches.length; i++) {
       const r = this.touches[i]!;
-      const act = r.flick ?? r.half;
-      if (act === 'jump') jump = true;
-      else if (act === 'crouch') crouch = true;
+      if (r.grabber) { grabbers++; continue; }
+      newest = r;
+      if (r.id === this.gesture.id) followed = r;
+      if (r.half === 'jump') jump = true;
+      else if (r.half === 'crouch') crouch = true;
       if (r.role === 'steer') {
         touchHeld = true;
         touchTarget = touchSteer(r.x, this.areaLeft, this.areaWidth, o.analogTouch, o.sensitivity, inTube, d);
@@ -306,6 +356,15 @@ export class Controls {
     this.touchSm = touchHeld ? smoothSteer(this.touchSm, touchTarget, dt, d.touchSmoothMs, d.touchSnap) : 0;
     if (!analogTouch) this.touchSm = touchTarget;
 
+    // the air gesture follows the newest finger on the play area through a big air
+    const g = this.gesture;
+    if (!big) {
+      if (g.id >= 0 || g.holding) g.reset();
+    } else if (newest && !followed) {
+      g.take(newest.id, newest.x, newest.y, touchHeld ? this.touchSm : 0);
+    } else if (!newest && g.id >= 0) g.drop();
+    g.update(t, big, this.airSpin, this.airFlip);
+
     // on/off sources (assisted): keys, d-pad, touch with analog off
     let dir = this.keys.steer();
     if (dir === 0) dir = pad.dpad;
@@ -313,7 +372,11 @@ export class Controls {
 
     let steer: number;
     let assisted = false;
-    if (dir !== 0) {
+    if (g.holding && dir === 0 && steering !== 'tilt') {
+      // a drawn trick is under way: the finger's steer from the start of the air is kept
+      this.assist.reset();
+      steer = g.steer;
+    } else if (dir !== 0) {
       steer = this.assist.update(dir, this.mode, this.x, this.k, this.tuning, o.holdAssist, d.holdBand, d.holdCoast);
     } else if (steering === 'tilt') {
       this.assist.reset();
@@ -329,22 +392,45 @@ export class Controls {
       assisted = steer !== 0;
     }
 
-    jump = jump || this.keys.jump() || pad.jump;
+    const keyJump = this.keys.jump(); // read every tick: it clears a tap
+    jump = jump || keyJump || pad.jump;
     const rawCrouch = crouch || this.keys.crouch() || pad.crouch;
+    // hold crouch to charge, a jump press lets it go (the sim hops on the release tick with the charge)
+    if (jump && !this.prevJump && rawCrouch) this.cut = true;
+    if (!rawCrouch) this.cut = false;
+    this.prevJump = jump;
+
+    // flips from keys and the stick count only when pressed in the air
+    const kf = this.keys.flip();
+    if (!air) this.keyFlip = 0;
+    else if (kf !== this.prevKeyFlip) this.keyFlip = kf;
+    this.prevKeyFlip = kf;
+    const pf = pad.flip;
+    if (!air) this.padFlip = 0;
+    else if (pf !== this.prevPadFlip) this.padFlip = pf;
+    this.prevPadFlip = pf;
 
     const out = this.out;
     out.steer = clamp(steer, -1, 1);
     out.jump = jump;
-    out.crouch = this.latch.update(rawCrouch, o.crouchToggle, this.mode);
+    out.crouch = rawCrouch && !this.cut;
     out.revive = this.revive;
     this.revive = false;
+    out.spin = air ? (g.spin || this.keys.spin() || pad.spin) : 0;
+    out.flip = air ? (this.keyFlip || this.padFlip || g.flip) : 0;
+    out.grab = air && (this.buttons.grab > 0 || this.keys.grab() || pad.grab || (big && grabbers > 0));
 
     const s = this.state;
     s.steer = out.steer;
     s.jump = out.jump;
     s.crouch = out.crouch;
-    s.jumpButton = this.buttons.jump > 0;
-    s.crouchButton = this.buttons.crouch > 0;
+    s.spin = out.spin;
+    s.flip = out.flip;
+    s.grab = out.grab;
+    s.padHeld = this.buttons.crouch > 0;
+    s.padJump = this.buttons.jump > 0;
+    s.grabButton = this.buttons.grab > 0;
+    s.gesture = g.holding;
     s.steering = steering;
     s.holding = assisted;
     return out;
@@ -356,7 +442,7 @@ export class Controls {
     const pads = nav?.getGamepads ? nav.getGamepads() : null;
     readPads(pads, this.pad);
     const p = this.pad;
-    if (p.connected && (p.stick !== 0 || p.dpad !== 0 || p.jump || p.crouch || p.start)) this.state.device = 'gamepad';
+    if (p.connected && (p.stick !== 0 || p.dpad !== 0 || p.jump || p.crouch || p.grab || p.spin !== 0 || p.flip !== 0 || p.start)) this.state.device = 'gamepad';
     if (p.start && !this.padStart) this.onAction('pause');
     this.padStart = p.start;
   }
@@ -368,10 +454,15 @@ export class Controls {
     this.touches.length = 0;
     this.buttons.clear();
     this.assist.reset();
-    this.latch.reset();
+    this.gesture.reset();
+    this.cut = false;
+    this.keyFlip = 0;
+    this.padFlip = 0;
     this.touchSm = 0;
-    this.state.jumpButton = false;
-    this.state.crouchButton = false;
+    this.state.padHeld = false;
+    this.state.padJump = false;
+    this.state.grabButton = false;
+    this.state.gesture = false;
   }
 
   dispose(): void {
@@ -403,11 +494,12 @@ export class Controls {
     if (this.buttons.has(id)) return;
     this.pointerUp(id);
     this.state.device = type === 'mouse' ? 'mouse' : 'touch';
-    const r = this.spare.pop() ?? { id, x, role: 'steer', half: null, flick: null, fl: new Flick() } as TouchRec;
+    const r = this.spare.pop() ?? { id, x, y, role: 'steer', half: null, grabber: false } as TouchRec;
     r.id = id;
     r.x = x;
-    r.flick = null;
-    r.fl.reset(this.env.now(), x, y);
+    r.y = y;
+    const big = this.mode === 'air' && (this.launch === 'lip' || this.launch === 'ramp' || this.launch === 'vent');
+    r.grabber = big && this.touches.length > 0;
     if (this.effective() === 'tilt' && this.opts.tiltHalves) {
       r.role = 'half';
       r.half = x < this.areaLeft + this.areaWidth / 2 ? 'crouch' : 'jump';
@@ -419,13 +511,21 @@ export class Controls {
   }
 
   private pointerMove(e: PointerEvent): void {
+    if (this.buttons.has(e.pointerId)) {
+      if (this.buttons.move(e.pointerId, e.clientY)) this.onButton('pad', true, null);
+      return;
+    }
     for (let i = 0; i < this.touches.length; i++) {
       const r = this.touches[i]!;
       if (r.id !== e.pointerId) continue;
       r.x = e.clientX;
-      const f = r.fl.move(this.env.now(), e.clientX, e.clientY);
-      if (f === 'up') r.flick = 'jump';
-      else if (f === 'down') r.flick = 'crouch';
+      r.y = e.clientY;
+      if (this.gesture.id === r.id) {
+        // browsers deliver one pointermove per frame; the drawn path needs every sample of it
+        const co = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : null;
+        if (co && co.length > 1) for (let k = 0; k < co.length; k++) this.gesture.move(co[k]!.clientX, co[k]!.clientY);
+        else this.gesture.move(e.clientX, e.clientY);
+      }
       return;
     }
   }

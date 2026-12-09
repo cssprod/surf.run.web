@@ -27,7 +27,9 @@ export interface DailyState {
 export interface Settings {
   music: number; sfx: number; haptics: boolean; shake: boolean; flashes: boolean; reduceMotion: boolean;
   control: 'touch' | 'tilt'; touchAnalog: boolean; sens: number; tiltRange: number; tiltDead: number; tiltInvert: boolean;
-  crouchToggle: boolean; holdAssist: boolean; buttons: 'both' | 'left' | 'right'; buttonSize: number;
+  holdAssist: boolean;
+  /** the side of the power pad and grab button (the other thumb steers) */
+  buttons: 'left' | 'right'; buttonSize: number;
   quality: 'auto' | 'high' | 'medium' | 'low'; fps: boolean;
   online: 'off' | 'on'; tester: string; unlockAll: boolean;
 }

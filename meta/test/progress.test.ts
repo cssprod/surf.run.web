@@ -19,7 +19,7 @@ describe('xp ladder', () => {
   });
 
   it('trick unlocks at 1, 2, 3, 5, 8, 12, 16, 20', () => {
-    expect(tricksUnlocked(1, 3)).toEqual(['Tail Grab', 'Backflip']);
+    expect(tricksUnlocked(1, 3)).toEqual(['Tail Grab', 'Backflip', 'Front Flip']);
     expect(tricksUnlocked(3, 20)).toEqual(['Stalefish', 'Indy', 'Method', 'Rocket Air', 'Superhero']);
     expect(nextTrick(20)).toBeNull();
     expect(nextTrick(8)).toMatchObject({ name: 'Method', level: 12 });

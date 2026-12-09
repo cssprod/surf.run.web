@@ -5,7 +5,9 @@
 //   setVolume(v) / setSfxVolume(v) / setMusicVolume(v)   0..1
 //   setMuted(b)
 //   suspend() / resume()          page hidden or game paused (unlock() will not undo suspend())
-//   update(playing, speed, carve, riding)   every frame: water rush, carve hiss, air wind
+//   update(playing, speed, carve, riding)   every frame of a run: water rush, carve hiss, air wind
+//   quiet()                       every frame without a run (menus, pause, results): the ambience fades out
+//   debugState()                  music scene, sequencer on, ambience targets (tests)
 //   play(name, { step?, gain? })  one-shot; unknown names are ignored. `step` climbs a
 //                                 pentatonic ladder (coin streaks, combos, stars, countdown)
 //   startMusic() / stopMusic() / setScene('menu' | 'run' | 'tube' | 'boost' | 'results')
@@ -192,6 +194,23 @@ export class GameAudio {
     this.ambTo(1, this.water.filter.frequency, 280 + 2600 * v * v + 500 * v, 0.25);
     this.ambTo(2, this.hiss.gain.gain, playing && riding ? c * (0.05 + 0.09 * v) : 0, 0.04);
     this.ambTo(3, this.wind.gain.gain, playing && !riding ? 0.05 + 0.1 * v : 0, 0.15);
+  }
+
+  /** No run on screen (menus, pause, sheets): water, hiss and wind fade to silence; the music plays on. */
+  quiet(): void {
+    if (!this.ctx) return;
+    this.ambTo(0, this.water.gain.gain, 0, 0.12);
+    this.ambTo(2, this.hiss.gain.gain, 0, 0.04);
+    this.ambTo(3, this.wind.gain.gain, 0, 0.08);
+  }
+
+  /** For tests and play-tests: what the mixer is asked to do (headless audio is inaudible). */
+  debugState(): { scene: MusicScene; music: boolean; water: number; hiss: number; wind: number; ctx: string } {
+    const a = this.ambTargets;
+    return {
+      scene: this.scene, music: this.seq !== null, water: Math.max(0, a[0] ?? 0), hiss: Math.max(0, a[2] ?? 0),
+      wind: Math.max(0, a[3] ?? 0), ctx: this.ctx?.state ?? 'none',
+    };
   }
 
   play(name: string, opts?: PlayOpts): void {

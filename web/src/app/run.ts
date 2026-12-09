@@ -110,6 +110,9 @@ export class Run {
     const phase = app.phase;
     const live = phase === 'run' || ((phase === 'wiped' || phase === 'over') && !app.router.isOpen);
     if (!live) {
+      // no run on screen: the surf ambience must not keep playing under the menu music
+      // (it was last set by the run's own frames, and nothing else updates it)
+      app.audio.quiet();
       // menus show the painted backdrop: the scene is drawn only to warm up
       if (this.warm >= RUN_UI.warmFrames) return false;
       this.warm++;
@@ -127,6 +130,7 @@ export class Run {
         this.acc -= dt;
         const st = this.state;
         c.setRider(st.mode, st.x, st.tubeK);
+        c.setAir(st.launch, st.spin, st.flip);
         const input = quantize(c.sample());
         this.recorder.push(input);
         const next = step(st, input, this.tuning, this.course);
@@ -147,7 +151,7 @@ export class Run {
     }
     const playing = app.phase === 'run';
     app.audio.update(playing, this.state.v, ex.carve, this.state.mode === 'ride');
-    this.hud.update(this.state, this.course, this.tuning);
+    this.hud.update(this.state, this.course, this.tuning, app.controls.state);
     this.toasts.update(now);
     this.prompts.update(this.state, this.course, this.device(), now, playing);
     app.scene.render(this.state, this.course, this.tuning, frameDt, ex);
@@ -167,8 +171,7 @@ export class Run {
     if (app.phase !== 'run') return;
     app.phase = 'pause';
     app.controls.releaseAll();
-    this.hud.press('jump', false);
-    this.hud.press('crouch', false);
+    this.hud.release();
     app.router.show('pause');
   }
 

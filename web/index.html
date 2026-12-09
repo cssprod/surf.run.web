@@ -35,13 +35,14 @@
       <div id="trick" class="toast" aria-live="polite"></div>
       <div id="prompt" class="plate" hidden></div>
       <div id="foam" hidden><i class="froth l"></i><i class="froth r"></i><span class="foambar"><small>FOAM</small><span class="meter thin stop"><i id="foamfill"></i></span></span></div>
-      <div id="padl" class="pad left">
-        <button class="roundbtn md act btn-jump" aria-label="Jump"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V8M6 13l6-6 6 6"/><path d="M5 4h14"/></svg><span class="g">JUMP</span><span class="a">SPIN</span></button>
-        <button class="roundbtn blue md act btn-crouch" aria-label="Crouch"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6 6-6M6 12l6 6 6-6"/></svg><span class="g">CROUCH</span><span class="a">GRAB</span></button>
-      </div>
-      <div id="padr" class="pad right">
-        <button class="roundbtn md act btn-jump" aria-label="Jump"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V8M6 13l6-6 6 6"/><path d="M5 4h14"/></svg><span class="g">JUMP</span><span class="a">SPIN</span></button>
-        <button class="roundbtn blue md act btn-crouch" aria-label="Crouch"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6 6-6M6 12l6 6 6-6"/></svg><span class="g">CROUCH</span><span class="a">GRAB</span></button>
+      <div id="ctl" class="ctl left">
+        <div id="powerpad" class="powerpad" role="button" aria-label="Power pad: hold to crouch and charge, swipe up to jump">
+          <span class="bar"><i id="powerfill"></i></span>
+          <svg class="ic chev" viewBox="0 0 24 40" aria-hidden="true"><path d="M5 14l7-7 7 7M5 24l7-7 7 7"/></svg>
+          <span class="lbl g">HOLD<br>SWIPE&nbsp;UP</span><span class="lbl a">GO!</span>
+          <svg class="ic duck" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6 6-6M6 12l6 6 6-6"/></svg>
+        </div>
+        <button id="grabbtn" class="roundbtn blue md act btn-grab" aria-label="Grab (in the air)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V6a2 2 0 0 1 4 0v5M11 10V4.5a2 2 0 0 1 4 0V10M15 10V6a2 2 0 0 1 4 0v7a7 7 0 0 1-7 7h-1a6 6 0 0 1-5.2-3L3.5 13a1.8 1.8 0 0 1 3-2L7 12"/></svg><span>GRAB</span></button>
       </div>
       <div id="flash"></div>
     </div>

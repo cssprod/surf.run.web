@@ -9,11 +9,11 @@ import { app, deviceNow } from '../state';
 import { controlNames } from './common';
 
 const CAUSES: Record<string, { title: string; icon: IconName; tip: (jump: string, crouch: string) => string }> = {
-  rock: { title: 'Hit a rock', icon: 'rock', tip: (j) => `Jump rocks with ${j}, or steer round them.` },
-  coral: { title: 'Hit a buoy', icon: 'coral', tip: () => 'Buoys are too tall to jump: steer round them.' },
-  ice: { title: 'Hit the ice', icon: 'ice', tip: (j) => `Ice drifts down the wall. Jump it with ${j}.` },
-  crash: { title: 'Crashed into a surfer', icon: 'surfer', tip: () => 'Surfers cross the wave: wait, then pass behind.' },
-  shark: { title: 'Shark!', icon: 'jetski', tip: (_j, c) => `When DUCK! shows, press ${c}, or move away.` },
+  rock: { title: 'Hit a rock', icon: 'rock', tip: (j) => `Jump rocks (${j.toLowerCase()}), or steer round them.` },
+  coral: { title: 'Hit a buoy', icon: 'coral', tip: () => 'Buoys are too tall to hop: steer round them, or clear them from a ramp.' },
+  ice: { title: 'Hit the ice', icon: 'ice', tip: (j) => `Ice drifts down the wall. Jump it (${j.toLowerCase()}).` },
+  crash: { title: 'Crashed into a surfer', icon: 'surfer', tip: () => 'Surfers cross the wave: pass behind, or charge a full jump over them.' },
+  shark: { title: 'Shark!', icon: 'jetski', tip: (_j, c) => `When DUCK! shows: ${c.replace(/ \(.*\)$/, '').toLowerCase()} to duck, or move away.` },
   closeout: { title: 'Closed out', icon: 'closeout', tip: () => 'LOOP IT! means ride all the way round before the exit.' },
   foam: { title: 'Caught by the foam', icon: 'foam', tip: () => 'After a stumble, stay clean until the foam bar runs out.' },
 };

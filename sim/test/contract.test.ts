@@ -21,7 +21,7 @@ describe('tuning.json', () => {
         want[k!] = Number(v);
       }
     }
-    expect(Object.keys(want).length).toBe(130);
+    expect(Object.keys(want).length).toBe(132);
     expect(T).toEqual(want);
     expect(Object.keys(T)).toEqual(Object.keys(want));
   });
@@ -55,6 +55,7 @@ describe('data files', () => {
   it('trick unlocks at 1, 2, 3, 5, 8, 12, 16, 20', () => {
     expect(TRICKS.xpPerLevel).toBe(4000);
     expect([TRICKS.spin.score, TRICKS.flip.score, TRICKS.flip.level]).toEqual([200, 300, 3]);
+    expect([TRICKS.front.name, TRICKS.front.score, TRICKS.front.level]).toEqual(['Front Flip', 300, 3]);
     expect(TRICKS.grabs.map((g) => g.level)).toEqual([1, 2, 5, 8, 12, 16, 20]);
     expect(TRICKS.grabs.map((g) => g.mult)).toEqual([1, 1.3, 1.6, 1.9, 2.2, 2.5, 3]);
   });

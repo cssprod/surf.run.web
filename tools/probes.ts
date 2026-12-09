@@ -115,14 +115,14 @@ export const PROBES: Probe[] = [
   },
   {
     name: 'probe-spin-held', level: 'probe-ramp', tuning: T,
-    about: 'JUMP pressed just before the first ramp (a forced perfect) and held from then on: each ramp air is one clean 360, no stumble (the spin guard).',
+    about: 'JUMP pressed just before the first ramp (a forced perfect) and the spin command (-1, clockwise) held in every air from then on: each ramp air is one clean Frontside 360, no stumble (the spin guard).',
     bot: (c) => {
       const r = c.items[first(c, 'ramp')]!.s;
-      return (st) => inp({ jump: r - st.s < 6 || st.mode === 'air' });
+      return (st) => inp({ jump: r - st.s < 6 && r - st.s > 0, spin: st.mode === 'air' && st.s > r - 6 ? -1 : 0 });
     },
     check: (ss) => {
       const l = ss.find((s) => has(s, EV.LAND));
-      return want(!!l && l.lastLabel === 'Clean 360 Spin' && !has(l, EV.STUMBLE) && end(ss).nStumble === 0, `first landing ${l?.lastLabel}`);
+      return want(!!l && l.lastLabel === 'Clean Frontside 360' && !has(l, EV.STUMBLE) && end(ss).nStumble === 0, `first landing ${l?.lastLabel}`);
     },
   },
   {

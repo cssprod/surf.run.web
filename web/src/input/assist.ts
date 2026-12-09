@@ -1,4 +1,4 @@
-// Hold-line assist and crouch toggle, pure (docs/ART_DIRECTION.md "Controls",
+// Hold-line assist, pure (docs/ART_DIRECTION.md "Controls",
 // handoff/sim-spec.md 6.4). On/off steering (keyboard, d-pad, touch with
 // analog off) cannot hold a high line: full steer climbs, none slides down.
 // With the assist, letting go of the steering while riding on a wall keeps the
@@ -61,35 +61,5 @@ export class HoldAssist {
     // holdSteer is rounded up (it creeps outward); above the line, ease one step
     if (Math.abs(x) > Math.abs(this.line) + band && Math.abs(s) >= 0.05) s -= (s < 0 ? -0.05 : 0.05);
     return Math.round(s * 20) / 20 || 0;
-  }
-}
-
-/**
- * Crouch as a hold (default) or, as an accessibility option, a tap-on tap-off
- * toggle: each press flips it. The toggle is cleared when the run ends or the
- * rider wipes out.
- */
-export class CrouchLatch {
-  on = false;
-  private prev = false;
-
-  reset(): void {
-    this.on = false;
-    this.prev = false;
-  }
-
-  update(raw: boolean, toggle: boolean, mode: Mode): boolean {
-    const pressed = raw && !this.prev;
-    this.prev = raw;
-    if (!toggle) {
-      this.on = false;
-      return raw;
-    }
-    if (mode === 'wiped' || mode === 'done') {
-      this.on = false;
-      return false;
-    }
-    if (pressed) this.on = !this.on;
-    return this.on;
   }
 }

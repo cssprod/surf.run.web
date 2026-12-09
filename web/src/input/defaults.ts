@@ -1,5 +1,5 @@
 // Input-feel numbers (not sim tuning: the sim only ever sees {steer, jump,
-// crouch, revive}, handoff/sim-spec.md section 2). Every number of the input
+// crouch, revive, spin, flip, grab}, handoff/sim-spec.md section 2). Every number of the input
 // layer lives here, in one object, so the settings screen and the tuning panel
 // can find them. Sources: docs/ART_DIRECTION.md "Controls".
 
@@ -16,13 +16,28 @@ export const INPUT_DEFAULTS = {
   /** a change of this much steer (or more) is taken at once: fast turns stay snappy */
   touchSnap: 0.5,
 
-  // ---- flick on the steering touch (CSS pixels, ms)
-  /** vertical travel that makes a flick */
-  flickPx: 36,
-  /** ... within this time */
-  flickMs: 160,
-  /** vertical travel must be at least this many times the horizontal travel */
-  flickRatio: 1.5,
+  // ---- the power pad (CSS pixels): hold = crouch and charge, swipe up = jump
+  /** upward travel from the lowest point of the press that makes the jump */
+  padSwipePx: 26,
+
+  // ---- air gestures on the steering finger (big airs only; CSS pixels, degrees, ms)
+  /** a sample is taken into the drawn path once the finger has moved this far from the last one */
+  gestureStepPx: 7,
+  /** turning of the drawn path that starts a spin ... */
+  spinStartDeg: 160,
+  /** ... with at least this much path drawn */
+  spinMinPx: 70,
+  /** turns wanted = floor((drawn degrees + spinSlackDeg) / 360), at least 1: 270 degrees counts as a circle */
+  spinSlackDeg: 90,
+  /** a direction change sharper than this between two samples is a zigzag (steering), not a curve */
+  spinMaxStepDeg: 120,
+  /** a push away from where the finger was when the air began, vertical ... */
+  flipPx: 44,
+  /** ... mostly vertical (|dy| >= flipRatio * |dx|) ... */
+  flipRatio: 1.4,
+  /** ... held this long, while the path has turned less than flipMaxTurnDeg, is a flip */
+  flipHoldMs: 110,
+  flipMaxTurnDeg: 100,
 
   // ---- tilt (degrees, ms)
   tiltDeadDeg: 2,
@@ -41,6 +56,8 @@ export const INPUT_DEFAULTS = {
   padDead: 0.15,
   /** analog trigger value that counts as pressed */
   padTrigger: 0.5,
+  /** left stick pushed up or down this far in the air is a flip */
+  padFlipAxis: 0.6,
 
   // ---- hold-line assist
   /** metres above the latched line before the assist eases one steer step (0.05) */
@@ -60,7 +77,6 @@ export const INPUT_DEFAULTS = {
   invertTilt: false,
   /** in Tilt, a touch on the left half is CROUCH and on the right half JUMP */
   tiltHalves: true,
-  crouchToggle: false,
 };
 
 export type Steering = 'touch' | 'tilt';
@@ -74,7 +90,6 @@ export interface InputOptions {
   tiltDeadDeg: number;
   invertTilt: boolean;
   tiltHalves: boolean;
-  crouchToggle: boolean;
 }
 
 export function defaultOptions(): InputOptions {
@@ -82,7 +97,7 @@ export function defaultOptions(): InputOptions {
   return {
     steering: d.steering, analogTouch: d.analogTouch, sensitivity: d.sensitivity, holdAssist: d.holdAssist,
     tiltSensitivity: d.tiltSensitivity, tiltDeadDeg: d.tiltDeadDeg, invertTilt: d.invertTilt,
-    tiltHalves: d.tiltHalves, crouchToggle: d.crouchToggle,
+    tiltHalves: d.tiltHalves,
   };
 }
 

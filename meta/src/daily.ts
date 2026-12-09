@@ -116,7 +116,7 @@ export function weeklySeed(isoWeek: string): number {
 
 export interface DailyKit { board: Board; upgrades: Record<string, number>; tricks: string[]; revive: false; tuning: Tuning }
 
-/** The fixed Daily kit shown on its card: Longboard, no upgrades, Spin, Rail Grab, Tail Grab, Backflip, no revive. */
+/** The fixed Daily kit shown on its card: Longboard, no upgrades, Spin, Rail Grab, Tail Grab, Backflip, Front Flip, no revive. */
 export function dailyKit(): DailyKit {
   return { board: BOARDS[0]!, upgrades: {}, tricks: [...economy.challenge.trickNames], revive: false, tuning: STOCK };
 }
