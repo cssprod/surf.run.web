@@ -7,36 +7,246 @@
 > is no longer the target.
 
 ## Current look
-- **Layout:** an open channel of turquoise water between two curling waves,
-  seen from behind and above the surfer, with a landmark on the horizon. The
-  sim is unchanged: its wall angle is unrolled onto this cross-section with
-  arc length kept, so hit widths on screen are the sim's. The right wave is
-  the rideable wall; its white crest is the launch lip. The left wave is
-  scenery.
-- **Style:** saturated colour blocks, rounded friendly shapes, light tops and
-  darker bases, white foam around anything in the water. Two to four colours
-  per object.
-- **Owner's art:** the objects sheet, character sheet and background plate
-  are the source of truth. Cut-outs live in `web/public/art/`: coin, gem,
-  magnet, rocket board, rock, buoy, crate and shark fin are drawn straight
-  from the sheet as upright cut-outs; the board deck is the sheet's board;
-  the Sunset Cove horizon is the plate's sky and lighthouse island. The
-  surfer is a 3D model coloured and dressed after the character sheet (it
-  has to pose and spin). Anything the sheets do not cover is built in code
-  in the same style.
-- **Readability:** coins are gold and round; hazards are bulky or spiky in
-  warm or dark colours and are never gold; power-ups keep one colour and one
-  shape each (foil blue, magnet pink-red, boost orange). Hazards are drawn at
-  their true hit width; the surfer and pickups are drawn larger than life.
+The game now plays in the Tube Rider way (rules: `handoff/sim-spec.md`;
+meta-game: `docs/economy.md`). This section is the target look and interface
+for that remodel. The owner's painted gameplay image is the reference for
+everything in a run.
+
+### The channel
+- **Layout:** one symmetric open channel of turquoise water seen from behind
+  and above the surfer: a flat floor 11 m wide and, on each side, a wave wall
+  that curves up past vertical to a white crest. **Both waves are rideable**
+  and both crests are launch lips; the strip is 34 m lip to lip. A landmark
+  stands on the horizon.
+- **No centre trough and no lane lines.** The floor is one even turquoise
+  with caustics and sparkle across its full width. The deep-middle darkening
+  and the two beaded foam lines of the old water shader are deleted. (The two
+  white lines in the reference are read as the wake, below.)
+- **One mapping.** `view/profile.ts` wraps the sim's `crossSection(x, scale,
+  k)` and is still the only place positions are computed, for the surfer,
+  items, camera and water alike. Arc length is kept, so hit widths on screen
+  are the sim's. `LEFT_SCALE`, `LEFT_GAP`, the scenery-only left wave, the
+  three roof meshes and the foam-ball mesh are gone.
+- **Meander (view only).** The channel winds gently:
+  `14 * sin(2 PI s / 900) + 5 * sin(2 PI s / 370 + 1.3)` metres of sideways
+  offset relative to the surfer, applied to water, items and horizon heading,
+  so the lighthouse swings as the channel turns. The sim's channel is straight.
+- **Open world.** Sight is 220 m (never under 1.6 s of travel, also in dark
+  biomes, where hazards get a rim glow). Hazards are drawn up to 1.5 times
+  larger beyond 60 m. A soft light shaft stands over gems and ramps so a
+  detour can be seen from 120 m, and an edge arrow points to a gem or ramp
+  that is off screen.
+
+### Wake, spray and water
+- **V wake.** Two foam arms and a churned white core run back from the tail of
+  the board, drawn in the water shader along the rider's last 0.8 s of path
+  (12 samples written in place into a uniform array), so the wake bends
+  through carves. It fades over about 18 m, widens on the outside of a turn,
+  stops in the air and returns with a splash ring on landing. Its colour is
+  the equipped wake cosmetic.
+- **Spray.** One pooled particle system (512 quads, one draw call, nothing
+  allocated per frame): a rooster tail that grows with speed; a rail fan when
+  carving hard or crouched; a slash burst when the steering flips at speed;
+  bursts on launch and landing; crate splinters; shark exit and entry
+  splashes; coin sparkles; drips and exit mist in tubes; a few droplets on the
+  lens after big splashes.
+- **Crests.** Foam, flecks and spindrift on both lips, the same on each side.
+- **Tube interior.** Where a level's close-out was, the two lips rise and curl
+  over during the last 80 m and join into a full tube of the same water
+  material, darker and greener, with moving light bands, a glowing ring of
+  daylight at the exit, coins spiralling round the wall and drips from the
+  roof. The camera rolls with the rider so "down" is always the water under
+  the board.
+- **Shadows.** A soft blob shadow under everything, shrinking with height; on
+  High one 1024 px soft shadow map for the surfer and near props.
+
+### Objects
+- **Owner's art, unchanged:** coin (`dollar`), blue gem (`pearl`), magnet,
+  rocket board (`nitro`), rock, buoy (`coral`), crate (`kelp`) and shark fin
+  (`jetski`) are the cut-outs from the owner's sheet in `web/public/art/`; the
+  board deck is the sheet's board; the Sunset Cove horizon is the plate's sky
+  and lighthouse island.
+- **Code-built in the same style** (saturated colour blocks, rounded shapes,
+  light tops and darker bases, a white foam ring at the waterline, two to four
+  colours each): the ramp (wooden planks on two barrels, one lane wide), the
+  shark's body for the leap (grey-blue, white belly, the fin art's
+  silhouette), the wax shield bubble, the tube, and the existing wax, jelly,
+  ice, rival surfer, gust, berg, bolt, vent and foil models.
+- **Readability:** coins are gold and round; gems blue; hazards bulky or spiky
+  in warm or dark colours and never gold; each power-up keeps one colour and
+  one shape. Hazards are drawn at their true hit width; the surfer and
+  pickups larger than life. A leaping shark shows a "!" over its fin and turns
+  toward the rider before it jumps.
 - **Biomes:** the same style in six palettes with their own horizon: sunny
   cove with a lighthouse island, reef atoll, moonlit glowing night, storm,
   arctic fjord, volcano.
-- **Interface:** white display type with a dark-blue outline, score top
-  left, coins and a round orange pause button top right, glossy orange and
-  blue buttons. Screens: menu, levels, settings (sound, touch), pause,
-  results.
-- **Limit:** the reference is a painted illustration; code-built models
-  match its style and composition with simpler shapes.
+
+### The surfer
+A boy of about twelve: messy dark brown hair, orange hibiscus board shorts,
+bead necklace, wrist bracelets, on a yellow board with a cream stripe and a
+green palm near the tail. A 3D model dressed after the character sheet.
+| Pose | When |
+| --- | --- |
+| Low surf stance, knees bent, arms out (the reference image) | default |
+| Deep tuck, inside hand trailing in the water | CROUCH |
+| Lean and counter-rotation, board banked | follows sideways speed |
+| Compressed, then extended | hop, launch |
+| Spin, backflip, the equipped grab | in the air |
+| Flail | stumble |
+| Tumble into white water | wipeout |
+| Shield bubble; hover strut; rocket flame; magnet ring; blinking | power-ups and safety time |
+Shorts, deck and wake colour are parameters taken from the save (view only).
+
+### Camera
+Behind and above: 6.5 m back (plus 0.035 m per m/s over 35) and 2.9 m up,
+rising to 3.6 m at top speed. It follows 80% of the rider's sideways position
+with a short lag and looks 14 m ahead. Field of view 64 degrees, +12 in
+portrait, widening with speed, +8 on the rocket. Roll is a quarter of the wall
+tilt in the open and the full tilt inside a tube (capped at 0.35 with Reduce
+motion). Shake on landings, hits and smashes.
+
+### Quality
+Pixel ratio up to 3. Graphics setting: Auto, High (3), Medium (2), Low (1.5).
+Auto starts at `min(devicePixelRatio, 3)`; if the 45-frame average exceeds
+19 ms for 2 s it drops the ratio in steps of 0.25 down to 1.25 and then a
+tier; it climbs back after 6 s under 12 ms; it never changes inside a tube.
+Budget: 120 draw calls, 250k triangles, nothing allocated per frame
+(`window.__view.stats`).
+
+### Loading screen and main menu (the owner's gameplay image)
+- **Loading:** the owner's gameplay picture exactly as supplied, full-bleed
+  (`art/loading.webp`, 1080 x 1935, `object-fit: cover`, focus on the surfer),
+  as a plain `<img>` with a preload link so it paints before any script. A
+  chunky progress bar (`#loadfill`) and one rotating tip (`#loadtip`) at the
+  bottom, then a "TAP TO START" button (`#loadgo`), which unlocks sound and,
+  if Tilt is chosen, asks for motion permission. Shown for at least 0.8 s.
+- **Main menu:** the same picture adjusted (`art/home.webp`): the score and
+  coin counter painted into its top are removed by laying the top 12% of the
+  clean plate of the same scene over it with a feathered seam through sky and
+  crest foam (`tools/make-hero.sh`, ImageMagick; it refuses to run unless the
+  two images are the same size and match below the seam). The loading screen
+  cross-fades into the menu on the same picture, with no cut; the 3D view is
+  not drawn behind the menu. Live elements sit where the painted ones were:
+  - top left `#m-player`: level badge with XP ring, title, surf name;
+  - top right: coins `#m-coins`, gems `#m-gems`, round orange `#m-settings`;
+  - the SURF RUN logo in the sky;
+  - one big orange `#m-play` pill over the coin line, above the boy's head,
+    naming the next unfinished level;
+  - round blue buttons on the two wave faces: left `#m-levels`, `#m-endless`,
+    `#m-today`; right `#m-shop`, `#m-ranks`, `#m-tricks`. A dot on Today means
+    something can be claimed, and nothing else ever shows a dot.
+  The boy, the buoy, the crate and the wake stay uncovered. Slow sparkle and
+  foam shimmer only. Sub-screens open over the blurred clean plate
+  (`art/menu-bg.webp`).
+- **Landscape:** the portrait picture is a centred stage at full height over a
+  blurred, darkened copy of itself; the buttons keep their places on the stage.
+
+### Interface style
+White, heavy, rounded display type (Lilita One, already loaded) with a thick
+dark navy outline and a soft drop shadow, on everything. Glossy rounded
+buttons with a lighter rim, orange for the main action and blue for the rest,
+like the round orange pause button. Icons never rely on colour alone.
+
+### HUD (portrait first)
+| Place | Element (id) |
+| --- | --- |
+| Top left | SCORE `#stats`; under it the combo pill and timer bar `#combo`; in Endless the distance `#dist` and speed pips `#speed` |
+| Top right | coins `#coinval`, round orange pause `#pause`; under them this run's gems `#gemval`, shield pip `#shield`, power-up chips with timers `#powers` |
+| Top centre | level progress `#prog` with tube and finish marks; in a tube the loop ring `#tubering` (fills as you go round; orange until the tube is open, then green with a tick) |
+| Upper middle | toasts `#trick` ("Clean 360 Spin +400", "PERFECT!", "SPEED UP!", "LOOP! +500", "CLOSE!"); warning chips `#warn` (TUBE AHEAD: LOOP IT, SHARK with a side arrow, GUST with an arrow, RIDE HIGH), at most two |
+| Lower middle | tutorial plate `#prompt`: an icon and at most five words |
+| Bottom left | CROUCH `#btn-crouch`, blue, 88 px (GRAB in the air) |
+| Bottom right | JUMP `#btn-jump`, orange, 88 px (SPIN in the air) |
+| Bottom corners, behind the buttons | foam froth `#foam` and a draining bar while the foam chases after a stumble |
+| Full screen | `#flash` (lightning, only if Flashes is on), `#fps` |
+The middle of the screen stays empty. The old lead meter is gone. In
+landscape the same elements keep their corners; the buttons move to mid-height
+at the two edges. Everything respects the safe-area insets.
+
+### Screens
+- **Levels:** six biome cards in their theme colours with lock or three stars
+  (Flag, Trophy, Gems), best score, the three criteria with live numbers and
+  six gem slots; the lock card says what opens it.
+- **Endless hub:** Endless (best, weekly rank, Head Start switch) and the
+  Daily Challenge (medal targets, today's best).
+- **Board Shop:** tabs Boards, Designs, Wake, Shorts, Upgrades; the 3D surfer
+  on a small wave as a live preview; three stat bars with arrows for boards;
+  try-on for cosmetics; upgrade rows with level pips, the next effect in plain
+  numbers ("Magnet 9 s to 10 s") and the price. No money anywhere.
+- **Today:** gift card, three missions, Daily Challenge, monthly track.
+- **Ranks:** board tabs, Rivals (tagged CPU) and, if switched on, Players;
+  watch a replay.
+- **Trick Book:** level, XP bar, every trick with how to do it on this device,
+  its unlock level, and the grab to equip.
+- **Profile:** achievements, gem collection, stats, surf name (re-roll).
+- **Pause:** Resume, Retry, Calibrate (Tilt), Settings, Quit, and a controls
+  reminder.
+- **Wipeout:** cause icon and one tip for that cause; Retry (primary); beside
+  it "Keep riding (Free)" or "(2 gems)" only when a revive is available; no
+  timer.
+- **Results:** stars popping in with their criteria, score count-up, new best
+  and rank ("#3, 310 behind Mako"), coins flying to the wallet, gems, XP bar
+  and any level-up card (new trick with its button picture), mission ticks,
+  one "next goal" line; Next level or Retry, Shop, Menu.
+- Developer tools stay unlinked: `editor.html` (lip-to-lip axis with seam and
+  lane guides, tube shading, ramp and leap tools, mirror), `lab.html`
+  (`?prop=ramp`, `?prop=sharkleap`, `?section=tube&k=0.5`), the tuning panel.
+
+### Controls
+- **Touch (default).** Hold the left or right side of the screen to steer;
+  the newest finger wins. With "Analog touch" on (default) the steer grows
+  with distance from the middle: nothing within 4% of the width, 0.4 just
+  outside it, full at 30% of the width, so a thumb resting at the edge is full
+  steer and a thumb nearer the middle holds a line on a wall. JUMP and CROUCH
+  are the two round buttons; a touch that starts on a button never steers. A
+  flick up with a steering thumb also jumps (keep it up to spin); a flick down
+  crouches. On touch CROUCH is a toggle on the water (lit button, tucked pose)
+  and a hold in the air; a setting makes it a hold everywhere. Left-handed
+  swaps the buttons; button size 76 / 88 / 104 px.
+- **Tilt.** Rotate the phone to steer (`deviceorientation`: gamma in portrait,
+  beta in landscape with the sign from the screen angle). Dead zone 2 degrees,
+  full steer at 16 (setting 8 to 24), 45 ms smoothing, invert option. The
+  neutral angle is taken at the start of each run and by "Calibrate" in
+  Settings and Pause. In Tilt the whole left half of the screen is CROUCH and
+  the whole right half is JUMP. iOS asks permission from the tap that selects
+  Tilt. If permission is refused, the API is missing, or no reading arrives
+  within 1.5 s (as inside the Claude preview frame, where motion sensors are
+  blocked), the game says once "Tilt isn't available here. Using touch." and
+  runs Touch, keeping the preference; if readings stop mid-run it pauses and
+  offers Touch. Nothing ever waits on a sensor.
+- **Keyboard.** A/D or arrows steer; Space, W or Up jump (hold in the air to
+  spin); S, Down or Shift crouch (hold; grab in the air; with jump, backflip);
+  Esc or P pause; R retry; Enter the primary button; backquote the tuning
+  panel. Gamepad: stick or d-pad, A jump, B crouch, Start pause.
+- **Settings.** Control (Touch / Tilt), analog touch, touch sensitivity, tilt
+  sensitivity, dead zone, invert, calibrate, crouch toggle or hold,
+  left-handed, button size; music and effects volume; vibration; screen
+  shake; flashes (off by default); reduce motion (follows the system
+  setting); graphics; show frame rate; surf name; online ranks; export and
+  import save; export beta data; reset progress; developer: tuning panel,
+  unlock all.
+
+### Feedback
+| Event | Picture | Sound (`audio.ts`) | Vibration (`haptics.ts`) |
+| --- | --- | --- | --- |
+| Coin | pop, sparkle, "+1", counter bump | `dollar`, pitch rising along a streak | `coin` |
+| Gem | burst of blue shards, slot fills | gem chime | `success` |
+| Launch / perfect | water burst; "PERFECT!" with a field-of-view kick | `launch`, `perfect` | `tap` / `land` |
+| Landing | splash ring, trick toast, shake by fall speed | `land`, `trick`, `combo` | `land` / `big` |
+| Stumble | flail, shake, froth in the corners, foam bar | hit sound, foam roar | `hit` |
+| Shield pop | bubble bursts, surfer blinks | `shieldbreak` | `hit` |
+| Shark | "!" over the fin, exit splash, shadow overhead; "DODGED +100" | `shark` | `tap` |
+| Tube | light dims, loop ring, exit glow; "LOOP! +500" | `tubein`, `loop`, the tube music scene, muffled mix | `success` per loop |
+| Speed up | chevrons and streaks, "SPEED UP!" | `speedup`, a music layer added | `tap` |
+| Rocket | flame, streaks, smashed hazards fly apart | `power`, the boost music scene | `big` on a smash |
+| Wipeout | tumble, white-water wash | `wipe` | `big` |
+A three-frame render hold on smashes and shield pops (the sim clock is
+untouched). Shake, flashes and vibration each have a setting; Reduce motion
+removes shake, lens droplets, the menu shimmer and most of the tube roll.
+
+### Limit
+The reference is a painted illustration; code-built models match its style
+and composition with simpler shapes.
 
 ---
 
