@@ -4,7 +4,13 @@
 import * as THREE from 'three';
 import { MAT_GLOW, foamRing, merge } from './build';
 
-const loader = new THREE.TextureLoader();
+const manager = new THREE.LoadingManager();
+let artLoaded = 0;
+let artTotal = 0;
+manager.onProgress = (_url, loaded, total) => { artLoaded = loaded; artTotal = total; };
+/** How much of the requested art has arrived, 0 to 1 (for the loading screen). A file that fails still counts, so loading cannot hang. */
+export const artProgress = (): number => (artTotal ? artLoaded / artTotal : 0);
+const loader = new THREE.TextureLoader(manager);
 const textures = new Map<string, THREE.Texture>();
 /** A picture from web/public/art, loaded once. */
 export function art(name: string): THREE.Texture {

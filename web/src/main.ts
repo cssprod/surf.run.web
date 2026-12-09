@@ -11,6 +11,7 @@ import { addSection, store } from './panel';
 import { track } from './track';
 import { bindSliders, btn, countUp, esc, icon, slider, type IconName } from './ui';
 import { DEFAULT_VIEW, View, type ViewTuning } from './view/index';
+import { artProgress } from './view/sprites';
 import { themeOf } from './view/themes';
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
@@ -83,8 +84,6 @@ const taken = new Set<number>();
 let toastUntil = 0;
 let shownBiome = 0;
 let runStart = 0;
-/** metres the menu backdrop has drifted along the idle course */
-let drift = 0;
 view.setCourse(course);
 
 function load(i: number, t: Tuning, endlessSeed: number): void {
@@ -95,7 +94,6 @@ function load(i: number, t: Tuning, endlessSeed: number): void {
   state = createState(course, tuning);
   taken.clear();
   view.setCourse(course);
-  drift = 0;
   shownBiome = course.segs[0]!.biome;
   hud.toast.classList.remove('show');
   toastUntil = 0;
@@ -117,10 +115,16 @@ function start(i: number): void {
 const screen = $('screen');
 let screenOpen = false;
 const actions: Record<string, () => void> = {};
-function showScreen(html: string, acts: Record<string, () => void>, boxed = false): void {
+const backdrop = $('backdrop');
+/** `home` puts the markup straight on the painted backdrop instead of in a sheet. */
+function showScreen(html: string, acts: Record<string, () => void>, boxed = false, home = false): void {
   for (const k of Object.keys(actions)) delete actions[k];
   Object.assign(actions, acts);
-  screen.innerHTML = `<div class="sheet ${boxed ? 'boxed' : ''}">${html}</div>`;
+  screen.innerHTML = home ? html : `<div class="sheet ${boxed ? 'boxed' : ''}">${html}</div>`;
+  screen.classList.toggle('full', home);
+  // The painted backdrop stands behind the menus; pause and results sit over the run.
+  backdrop.className = phase !== 'menu' ? 'off' : home ? 'home' : 'soft';
+  $('hud').classList.toggle('hide', phase === 'menu');
   bindSliders(screen);
   screen.classList.remove('off');
   screenOpen = true;
@@ -130,6 +134,8 @@ function showScreen(html: string, acts: Record<string, () => void>, boxed = fals
 function hideScreen(): void {
   screen.classList.add('off');
   screenOpen = false;
+  backdrop.className = 'off';
+  $('hud').classList.remove('hide');
   $('hud').classList.remove('dim');
 }
 screen.addEventListener('click', (e) => {
@@ -143,16 +149,22 @@ const coinTag = (n: number | string): string => `<span class="coins"><i class="c
 function showMenu(): void {
   phase = 'menu';
   const next = Math.max(0, CAMPAIGN.findIndex((l, i) => unlocked(i) && !save.best[l.id]?.done));
-  // The menu sits over a slow shot of the level that Play will start.
+  // The level Play will start is loaded behind the backdrop, so the run begins at once.
   if (levelIndex !== next || state.tick !== 0) load(next, liveTuning, 0);
+  const dock = (act: string, label: string, ic: IconName, off = false): string =>
+    `<button data-act="${act}" ${off ? 'disabled' : ''}>${icon(ic)}<span>${label}</span></button>`;
   showScreen(
-    `<h1 class="logo">SURF<br>RUN</h1>
-     <div class="col">${btn('play', campaignDone() ? 'Play' : CAMPAIGN[next]!.name, { cls: 'primary big', icon: 'play' })}
-     ${btn('levels', 'Levels', { icon: 'levels' })}
-     ${unlocked(ENDLESS) ? btn('endless', 'Endless', { icon: 'endless' }) : ''}
-     ${btn('settings', 'Settings', { icon: 'settings' })}</div>
-     <div class="row">${coinTag(save.coins)}</div>`,
+    `<div class="home">
+       <div class="homebar"><span class="cur"><i class="coin"></i><b class="num">${save.coins.toLocaleString('en-US')}</b></span>
+         <button class="roundbtn blue sm" data-act="settings" aria-label="Settings">${icon('settings')}</button></div>
+       <img class="emblem" src="./art/logo-sm.webp" width="760" height="750" alt="Surf Run" />
+       <div class="spacer"></div>
+       <div class="homeplay">${btn('play', 'Play', { cls: 'primary big wide', icon: 'play' })}
+         <span class="note out">${esc(CAMPAIGN[next]!.name)}</span></div>
+       <nav class="dock">${dock('levels', 'Levels', 'levels')}${dock('endless', 'Endless', unlocked(ENDLESS) ? 'endless' : 'lock', !unlocked(ENDLESS))}</nav>
+     </div>`,
     { play: () => start(next), levels: showLevels, endless: () => start(ENDLESS), settings: () => showSettings(showMenu) },
+    false, true,
   );
 }
 
@@ -358,8 +370,6 @@ const toast = (html: string, now: number, biome = false): void => {
   hud.toast.classList.toggle('biome', biome);
   toastUntil = now + 1500;
 };
-/** metres per second the menu backdrop moves along the wave */
-const MENU_DRIFT = 4;
 
 function onTick(now: number): void {
   for (const i of state.hits) {
@@ -390,6 +400,10 @@ function onTick(now: number): void {
   if (state.event === 'wipe' || state.event === 'finish') finish();
 }
 
+/** Loading screen: shortest time it shows, and when it gives up waiting (ms). */
+const LOAD_MIN_MS = 900, LOAD_TIMEOUT_MS = 9000;
+const WARM_FRAMES = 4;
+let warm = 0;
 view.renderer.setAnimationLoop((now) => {
   const frameDt = Math.min(0.1, (now - last) / 1000);
   last = now;
@@ -439,18 +453,38 @@ view.renderer.setAnimationLoop((now) => {
   if (hud.prompt.textContent !== prompt) hud.prompt.textContent = prompt;
   hud.prompt.hidden = !prompt;
 
-  // Menus sit over a live, slowly moving shot of the level (10.4). Only the
-  // drawn distance moves; the sim state is untouched.
-  let shown = state;
-  if (phase === 'menu' && state.tick === 0 && course.length > 400) {
-    drift += MENU_DRIFT * frameDt;
-    if (drift > course.length - 300) { drift = 0; view.setCourse(course); }
-    shown = { ...state, s: state.s + drift };
-  }
-  view.render(shown, tuning, course, viewTuning, lastInput.carve, frameDt, taken);
+  // The menus cover the scene with the painted backdrop, so nothing is drawn
+  // behind them once the first frames have compiled the shaders.
+  if (phase === 'menu' && ++warm > WARM_FRAMES) return;
+  view.render(state, tuning, course, viewTuning, lastInput.carve, frameDt, taken);
 });
 
 // Read-only hook for automated play-tests and bug reports.
 Object.assign(window, { __surf: { get state() { return state; }, get course() { return course; }, get phase() { return phase; } } });
 
 showMenu();
+
+// --- loading screen: fonts, the painted art and the first drawn frames ---------
+{
+  const fill = $('loadfill'), tip = $('loadtip'), loading = $('loading');
+  const began = performance.now();
+  let fontsIn = false;
+  const fontsDone = (): void => { fontsIn = true; document.body.classList.remove('fonts-wait'); };
+  Promise.all([document.fonts.load('400 20px "Lilita One"'), document.fonts.load('800 16px Nunito')]).then(fontsDone, fontsDone);
+  const tick = (): void => {
+    const t = performance.now() - began;
+    const late = t > LOAD_TIMEOUT_MS; // a missing file must not keep the game shut
+    const p = late ? 1 : 0.15 * +fontsIn + 0.7 * artProgress() + 0.15 * Math.min(1, warm / WARM_FRAMES);
+    fill.style.width = `${Math.round(100 * p)}%`;
+    if (p >= 0.999 && (t > LOAD_MIN_MS || late)) {
+      fontsDone();
+      tip.textContent = 'Ready!';
+      loading.classList.add('done');
+      document.body.classList.remove('loading');
+      setTimeout(() => loading.remove(), 600);
+      return;
+    }
+    requestAnimationFrame(tick);
+  };
+  tick();
+}

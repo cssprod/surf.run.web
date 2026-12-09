@@ -6,9 +6,13 @@
     <meta name="theme-color" content="#1f8ef0" />
     <title>Surf Run</title>
     <meta name="claude:search" content="Surf Run is a cartoon surfing arcade game. You ride a turquoise channel between two waves, carve up the wave face, launch off the crest for air tricks, collect gold coins and dodge rocks, crates, buoys and shark fins. Bright mobile-game look with a lighthouse island on the horizon. Also called a surf runner or wave runner." />
+    <link rel="preload" as="image" href="./art/logo.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="./art/menu-bg.webp" />
+    <link rel="preload" as="font" type="font/woff2" href="./fonts/lilita-one.woff2" crossorigin />
     <link rel="stylesheet" href="./style.css" />
   </head>
-  <body class="ui">
+  <body class="ui fonts-wait loading">
+    <div id="backdrop" aria-hidden="true"><div class="pic"><img src="./art/menu-bg.webp" alt="" decoding="async" /></div></div>
     <div id="hud">
       <div id="prog" class="meter thin" role="meter" aria-label="Level progress"><i id="progfill"></i></div>
       <div id="scorebox">
@@ -30,6 +34,13 @@
       <div id="flash"></div>
     </div>
     <div id="screen" class="off"></div>
+    <div id="loading">
+      <img class="emblem" src="./art/logo.webp" width="1400" height="1382" alt="Surf Run" />
+      <div class="loadwrap">
+        <div class="loadbar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i id="loadfill"></i></div>
+        <p id="loadtip" class="out">Loading…</p>
+      </div>
+    </div>
     <div id="panel" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

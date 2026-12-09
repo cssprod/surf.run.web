@@ -5,6 +5,38 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1f8ef0; tou
   user-select: none; -webkit-user-select: none; }
 canvas { display: block; touch-action: none; }
 
+/* --- backdrop: the owner's painted channel behind the loading screen and every
+   menu. It always covers the screen; wide screens look at its horizon. --------- */
+#backdrop { position: fixed; inset: 0; overflow: hidden; background: #1c9fdc; transition: opacity 320ms ease-in-out, visibility 0s; }
+#backdrop.off { opacity: 0; visibility: hidden; transition: opacity 320ms ease-in-out, visibility 0s 320ms; }
+#backdrop .pic { position: absolute; inset: 0; transform-origin: 50% 62%; transition: filter 320ms; animation: breathe 12s ease-in-out infinite alternate; }
+#backdrop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+@media (min-aspect-ratio: 1/1) { #backdrop img { object-position: 50% 33%; } #backdrop .pic { transform-origin: 50% 40%; } }
+#backdrop.soft .pic { filter: blur(9px) brightness(.66) saturate(1.05); }
+#backdrop::after { content: ''; position: absolute; inset: auto 0 0 0; height: 40%; pointer-events: none; opacity: 0; transition: opacity 320ms;
+  background: linear-gradient(rgb(10 60 140 / 0), rgb(9 48 122 / .5) 55%, rgb(8 36 100 / .9)); }
+#backdrop.home::after { opacity: 1; }
+@keyframes breathe { from { transform: scale(1.02); } to { transform: scale(1.09); } }
+@media (prefers-reduced-motion: reduce) { #backdrop .pic, .emblem { animation: none !important; } }
+
+/* --- the logo (owner's art, cut out of its white ground) ---------------------- */
+.emblem { display: block; height: auto; aspect-ratio: 1400 / 1382; object-fit: contain; filter: drop-shadow(0 10px 14px rgb(8 30 92 / .38)); animation: bob 5s ease-in-out infinite alternate; }
+@keyframes bob { from { transform: translateY(-1.2%) rotate(-.8deg); } to { transform: translateY(1.2%) rotate(.8deg); } }
+
+/* Nothing of the game shows through the loading screen, and no HUD over the menus. */
+body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
+
+/* --- loading screen ----------------------------------------------------------- */
+#loading { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: min(5vh, 36px);
+  padding: max(20px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom));
+  background: radial-gradient(circle at 50% 42%, rgb(255 255 255 / .55), rgb(255 255 255 / 0) 62%), linear-gradient(rgb(9 48 122 / 0) 60%, rgb(8 36 100 / .6));
+  transition: opacity 420ms ease-in-out, visibility 0s 420ms; }
+#loading.done { opacity: 0; visibility: hidden; pointer-events: none; }
+#loading .emblem { width: min(94vw, 62vh, 640px); }
+#loading .loadwrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+#loadtip { margin: 0; font-size: 22px; --stroke: 4.5px; --drop: 2px; text-align: center; transition: opacity 200ms; }
+.fonts-wait #loadtip { opacity: 0; }
+
 /* --- HUD: score top left, coins and pause top right, as in the reference.
    The lead-over-foam bar and combo sit under the score, power-up and warning
    chips under the coins. The middle of the screen stays empty. --------------- */
@@ -42,11 +74,10 @@ canvas { display: block; touch-action: none; }
 #screen { position: fixed; inset: 0; display: flex; overflow-y: auto; touch-action: pan-y;
   padding: max(24px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
     max(24px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
-  background: linear-gradient(rgb(20 120 220 / .1), rgb(8 60 130 / .5));
+  background: linear-gradient(rgb(12 60 150 / .18), rgb(8 30 92 / .6));
   transition: opacity 240ms ease-in-out, visibility 0s; }
+#screen.full { padding: 0; background: none; overflow: hidden; }
 #screen.off { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 240ms ease-in-out, visibility 0s 240ms; }
-.logo { font: 900 96px/.86 var(--font); letter-spacing: .02em; transform: rotate(-4deg); margin-bottom: 8px !important;
-  color: var(--sun) !important; --stroke: 14px; --drop: 8px; }
 .col { display: flex; flex-direction: column; gap: 16px; width: min(300px, 100%); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; justify-content: center; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; width: 100%; }
@@ -56,8 +87,28 @@ canvas { display: block; touch-action: none; }
 .note { font-size: 22px; color: var(--sun) !important; --stroke: 5px; }
 .note small { display: block; font-size: 15px; color: var(--white); -webkit-text-stroke: 0; text-shadow: 0 2px 0 var(--outline); font-weight: 800; }
 .dist { font-size: 28px; }
-@media (max-width: 520px) { .logo { font-size: 78px; } .cards { grid-template-columns: 1fr 1fr; } }
-@media (max-height: 520px) { .logo { font-size: 56px; } .sheet { gap: 10px; } .col { gap: 10px; } }
+@media (max-width: 520px) { .cards { grid-template-columns: 1fr 1fr; } }
+@media (max-height: 520px) { .sheet { gap: 10px; } .col { gap: 10px; } }
+
+/* --- home screen: currency and settings on top, the logo over the sky, the
+   surfer in the middle of the picture, play and the dock at the bottom -------- */
+.home { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; animation: fade-in 300ms ease-out; }
+.homebar { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left)); }
+.homebar .group { display: flex; align-items: center; gap: 14px; }
+.home .emblem { width: min(92vw, 50vh, 600px); margin-top: min(1.5vh, 12px); }
+.home .spacer { flex: 1; }
+.homeplay { display: flex; flex-direction: column; align-items: center; gap: 4px; width: min(86vw, 340px); margin-bottom: 14px; }
+.homeplay .btn.big { min-height: 84px; font-size: 40px; }
+.homeplay .btn.big small { font-size: 14px; }
+/* short wide screens: logo on the left, play on the right */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .home { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "bar bar" "logo play" "dock dock"; align-items: center; justify-items: center; }
+  .homebar { grid-area: bar; justify-self: stretch; } .home .spacer { display: none; }
+  .home .emblem { grid-area: logo; width: min(42vw, 62vh); margin-top: -30px; }
+  .homeplay { grid-area: play; margin: 0; } .homeplay .btn.big { min-height: 68px; font-size: 32px; }
+  .dock { grid-area: dock; } .dock button { min-height: 46px; flex-direction: row; gap: 8px; max-width: 160px; } .dock button .ic { width: 24px; height: 24px; }
+}
 
 /* --- developer tuning panel (key `), not part of the game ------------------- */
 #panel { position: fixed; top: 8px; right: 8px; bottom: 8px; width: min(340px, 92vw); overflow-y: auto; z-index: 5;
