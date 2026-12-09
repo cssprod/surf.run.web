@@ -12,6 +12,7 @@
   "storm-close": { "add": [ { "t": "rock", "s": 15, "x": 0.95 } ] },
   "arctic-berg": { "add": [ { "t": "rock", "s": 69, "x": 0.95 } ] },
   "arctic-drift": { "add": [ { "t": "rock", "s": 70, "x": -0.95 } ] },
+  "lava-chain": { "add": [ { "t": "rock", "s": 40, "x": 0.118 } ] },
   "lava-narrow": { "add": [
     { "t": "rock", "s": 134, "x": 0.95 },
     { "t": "rock", "s": 181, "x": -0.95 }

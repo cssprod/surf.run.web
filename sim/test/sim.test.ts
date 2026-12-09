@@ -955,9 +955,10 @@ describe('11 Endless', () => {
     const tube = c.segs.find((g) => g.id.startsWith('tube-'))!;
     expect(tube).toBeDefined();
     expect((tube.close0 - tube.s0) / tube.ls).toBeCloseTo(30, 9);
-    expect((tube.close1 - tube.s0) / tube.ls).toBeCloseTo(90, 9);
+    expect((tube.close1 - tube.s0) / tube.ls).toBeCloseTo(100, 9);
+    expect((tube.s1 - tube.s0) / tube.ls).toBeCloseTo(130, 9);
     const coins = c.items.filter((i) => i.s >= tube.close0 && i.s < tube.close1 && i.t === 'dollar');
-    expect(coins.length).toBe(18);
+    expect(coins.length).toBe(20);
     expect(new Set(coins.map((i) => Math.round(i.x))).size).toBeGreaterThan(3); // they spiral
   });
   it('mirror negates x and push of some chunks', () => {

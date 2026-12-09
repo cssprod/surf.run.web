@@ -86,11 +86,14 @@ interface Prog {
   /** crouch held and JUMP tapped every other tick: the next ramp, vent or lip is a perfect launch */
   arm: boolean;
   air: AirMode;
+  /** a second stage: from tick `after` of the program, lane `x` (a timed lip launch) */
+  then?: { after: number; x: number };
 }
 
 function progInput(p: Prog, st: SimState, i: number, t: Tuning): Input {
   if (st.mode === 'air') return airInput(p, st, t);
   if (p.kind === 'loop') return inp(p.x, false, p.crouch);
+  if (p.then && i >= p.then.after) return inp(steerTo(st, p.then.x, p.crouch, t), p.arm && i % 2 === 0, p.crouch);
   if (p.arm) return inp(steerTo(st, p.x, true, t), i % 2 === 0, true);
   const duckTicks = Math.round(t.duckTime * t.tickHz);
   const crouch = p.crouch || (p.duck && i < duckTicks);
@@ -133,14 +136,24 @@ export interface PlanOpts {
   noLoop?: boolean;
   /** item ids the planner stays off (a pickup of one costs 5000), e.g. the rocket that opens a tube */
   avoid?: string[];
-  /** preferred x (reference metres) on a look-ahead tick, or null (`prev` is the tick before); costs 40 per metre away */
+  /** preferred x (reference metres) on a look-ahead tick, or null (`prev` is the tick before); costs `aimCost` (40) per metre away */
   aim?: (prev: SimState, st: SimState) => number | null;
-  /** a pearl bit this run hunts (worth `gem` x 20) */
+  aimCost?: number;
+  /** course item indices this run wants (worth 50000 each when picked; coverage analysis) */
+  want?: ReadonlySet<number>;
+  /** a pearl bit this run hunts (worth 50000) */
   target?: number;
   /** planning horizon and replanning interval in ticks */
   horizon?: number; every?: number;
-  /** seeded preferences (trick bot) */
+  /** seeded preferences (trick bot) and lapses */
   seed?: number;
+  /**
+   * Human error (CPU rivals): on average once every `every` ticks at the
+   * Endless start speed (35 m/s), more often as speed rises (by the square of
+   * the speed ratio), the rider stops reading the water for `len` ticks and
+   * steers blind (a seeded steer, held). Needs `seed`.
+   */
+  lapse?: { every: number; len: number };
 }
 
 const LANES = [-15.5, -13, -10, -7.5, -4, -2, 0, 2, 4, 7.5, 10, 13, 15.5];
@@ -169,36 +182,44 @@ export function planBot(c: Course, t: Tuning, o: PlanOpts = {}): Bot {
   const value = (s0: SimState, e: SimState): number => {
     if (e.mode === 'wiped') return -1e9 + (e.tick - s0.tick);
     let v = wCoin * (e.coins - s0.coins) + wGem * (e.gems - s0.gems) + wPts * (e.points - s0.points);
-    if (o.target !== undefined && (e.gemMask & (1 << o.target)) && !(s0.gemMask & (1 << o.target))) v += wGem * 20;
+    if (o.target !== undefined && (e.gemMask & (1 << o.target)) && !(s0.gemMask & (1 << o.target))) v += 50000;
     v -= wStumble * (e.nStumble - s0.nStumble) + wShield * (e.nShield - s0.nShield);
     if (e.foamT > 0) v -= 100;
-    if (e.inTube && !e.tubeOpen) v += 1000 * Math.min(1, Math.abs(e.tubeTravel) / (2 * W));
+    if (e.inTube && !e.tubeOpen) {
+      // loop progress, in the direction already taken (a fresh entry may go either way)
+      const d = s0.inTube && Math.abs(s0.tubeTravel) > 1 ? Math.sign(s0.tubeTravel) : 0;
+      const p = d !== 0 ? Math.max(0, d * e.tubeTravel) : Math.abs(e.tubeTravel);
+      v += 1000 * Math.min(1, p / (2 * W));
+    }
     if (e.mode === 'done') v += 1e5;
-    return v - 5000 * avoided - aimCost;
+    return v - 5000 * avoidHits + 50000 * wantHits - aimCost;
   };
 
   const avoid = new Set(o.avoid ?? []);
-  let avoided = 0;
+  let avoidHits = 0;
+  let wantHits = 0;
   let aimCost = 0;
   const play = (s0: SimState, p: Prog, i0: number, n: number): SimState => {
     let s = s0;
-    avoided = 0;
+    avoidHits = 0;
+    wantHits = 0;
     aimCost = 0;
     for (let i = 0; i < n; i++) {
       if (s.mode === 'wiped' || s.mode === 'done') break;
       const q = s;
       s = step(s, quantize(progInput(p, s, i0 + i, t)), t, c);
-      if (avoid.size) for (const h of s.hits) if (avoid.has(c.items[h]!.t)) avoided++;
+      if (avoid.size) for (const h of s.hits) if (avoid.has(c.items[h]!.t)) avoidHits++;
+      if (o.want) for (const h of s.hits) if (o.want.has(h) && c.items[h]!.t !== 'ramp' && c.items[h]!.t !== 'vent') wantHits++;
       if (o.aim) {
         const x = o.aim(q, s);
-        if (x !== null) aimCost += 40 * Math.abs(s.x - x);
+        if (x !== null) aimCost += (o.aimCost ?? 40) * Math.abs(s.x - x);
       }
     }
     return s;
   };
 
   const lanesNear = (st: SimState): number[] => {
-    const out = [...LANES, W + 6, -(W + 6)];
+    const out = [...LANES, W + 6, -(W + 6), ...pearlLanes(st)];
     const horizon = st.s + st.v * H / t.tickHz;
     let n = 0;
     for (let i = st.nextItem; i < c.items.length && n < 8; i++) {
@@ -209,6 +230,30 @@ export function planBot(c: Course, t: Tuning, o: PlanOpts = {}): Bot {
       }
     }
     return out;
+  };
+
+  /** x of the pearls in sight (and the hunted one), so the carve and the armed launch are tried toward them */
+  const pearlLanes = (st: SimState): number[] => {
+    const out: number[] = [];
+    const horizon = st.s + 1.5 * st.v * H / t.tickHz;
+    for (let i = st.nextItem; i < c.items.length && c.items[i]!.s <= horizon; i++) {
+      const it = c.items[i]!;
+      if (it.t === 'pearl' && !(st.gemMask & (1 << Math.max(0, it.gem)) && it.gem >= 0)) out.push(it.x);
+    }
+    return out;
+  };
+
+  /** sides with an air pickup on a wall within 1.5 horizons (lip arcs) */
+  const airSides = (st: SimState): number[] => {
+    let l = false;
+    let r = false;
+    const horizon = st.s + 1.5 * st.v * H / t.tickHz;
+    for (let i = st.nextItem; i < c.items.length && c.items[i]!.s <= horizon; i++) {
+      const it = c.items[i]!;
+      if (!it.air || Math.abs(it.x) < W - 3) continue;
+      if (it.x < 0) l = true; else r = true;
+    }
+    return [...(l ? [-1] : []), ...(r ? [1] : [])];
   };
 
   const base = (x: number): Prog => ({ kind: 'lane', x, crouch: false, hop: false, duck: false, arm: false, air: airPick });
@@ -239,13 +284,20 @@ export function planBot(c: Course, t: Tuning, o: PlanOpts = {}): Bot {
     cands.forEach((p, k) => consider(p, k === 0 && cur ? st.tick - curStart : 0));
     if (st.mode === 'ride' && !(tubeLoops && !st.tubeOpen)) {
       // second pass: the moves (hop, duck, carve, armed launch) on the most promising lanes
-      const top = scored.filter((q) => q.p.kind === 'lane').sort((p, q) => q.v - p.v).slice(0, 3);
-      for (const q of top) {
-        const x = q.p.x;
+      const top = scored.filter((q) => q.p.kind === 'lane').sort((p, q) => q.v - p.v).slice(0, 3).map((q) => q.p.x);
+      for (const x of pearlLanes(st)) if (!top.includes(x)) top.push(x);
+      for (const x of top) {
         consider({ ...base(x), hop: true }, 0);
         consider({ ...base(x), duck: true }, 0);
         consider({ ...base(x), crouch: true }, 0);
         if (o.arm) consider({ ...base(x), arm: true, crouch: true }, 0);
+      }
+      // timed lip launches toward air pickups hung on a lip arc in sight: ride high on that wall, then go for the lip
+      for (const side of airSides(st)) {
+        for (let k = 0; k <= 72; k += 8) {
+          consider({ ...base(side * 12.5), then: { after: k, x: side * (W + 6) } }, 0);
+          if (o.arm) consider({ ...base(side * 12.5), crouch: true, arm: true, then: { after: k, x: side * (W + 6) } }, 0);
+        }
       }
       if (bestV < -1e8) {
         // everything wipes: try every move on every lane
@@ -256,7 +308,24 @@ export function planBot(c: Course, t: Tuning, o: PlanOpts = {}): Bot {
     cur = best;
   };
 
-  return (st) => {
+  const lapseRand = o.lapse && o.seed !== undefined ? rng(o.seed ^ 0x5bd1e995) : null;
+  let lapseEnd = -1;
+  let held: Input = NO_INPUT;
+  const think = (st: SimState): Input => {
+    if (lapseRand && o.lapse && st.mode === 'ride') {
+      if (st.tick < lapseEnd) return held;
+      const pressure = (st.v / (t.endlessWaveSpeed * t.speedScale)) ** 2;
+      if (lapseRand() * o.lapse.every < pressure) {
+        lapseEnd = st.tick + o.lapse.len;
+        held = inp(Math.round((lapseRand() * 2 - 1) * 20) / 20);
+        return held;
+      }
+    }
+    held = decide(st);
+    return held;
+  };
+
+  const decide = (st: SimState): Input => {
     if (st.mode === 'air' && st.tick === st.launchTick && airModes.length > 1 && rand) {
       // a new big air: the seeded mood picks which tricks the planner may choose from
       airPick = airModes[Math.floor(rand() * airModes.length)]!;
@@ -278,17 +347,44 @@ export function planBot(c: Course, t: Tuning, o: PlanOpts = {}): Bot {
     }
     return progInput(cur!, st, st.tick - curStart, t);
   };
+  return think;
 }
 
 /** No tricks; collects coins and pearls; takes launches as they come. */
 export const cleanBot = (c: Course, t: Tuning): Bot => planBot(c, t);
 
-/** Hunts pearls: armed (perfect) launches and a high pearl value; `target` hunts one pearl bit. */
-export const gemBot = (c: Course, t: Tuning, target?: number): Bot =>
-  planBot(c, t, { gem: 2000, arm: true, air: ['perfect'], ...(target !== undefined ? { target } : {}) });
+/**
+ * Hunts pearls: armed (perfect) launches and a high pearl value. With `target`
+ * it hunts that one pearl bit and also wants to be on the pearl's line one
+ * second before it (so it starts climbing before the pearl is in its horizon).
+ */
+export function gemBot(c: Course, t: Tuning, target?: number): Bot {
+  if (target === undefined) return planBot(c, t, { gem: 2000, arm: true, air: ['perfect'] });
+  const p = c.items.find((it) => it.t === 'pearl' && it.gem === target);
+  if (!p) throw new Error(`gemBot: no pearl ${target} in ${c.id}`);
+  return planBot(c, t, {
+    gem: 100, arm: true, air: ['perfect'], target, aimCost: 400,
+    // on its line one second before it; for a pearl on a lip arc, high on that wall 1.3 s before it
+    aim: (q, e) => {
+      const m = p.s - (p.air ? 1.3 : 1) * e.v;
+      if (!(q.s < m && e.s >= m)) return null;
+      return p.air ? Math.sign(p.x) * 12.5 : p.x;
+    },
+  });
+}
 
-/** Tricks in every big air (seeded choice of spin, grab, spin + grab, backflip), perfect launches, scores points. */
+/**
+ * Rides like the clean bot (coins and pearls) and tricks in every big air the
+ * level offers: armed (perfect) launches, and a seeded choice per air of spin,
+ * spin + grab, grab or backflip. It does not hunt points: with `points` it
+ * finds the lip-to-lip trick chain (see `scoreBot`), which is not what par
+ * should ask of a player.
+ */
 export const trickBot = (c: Course, t: Tuning, seed: number): Bot =>
+  planBot(c, t, { arm: true, air: ['spin', 'spingrab', 'grab', 'flip', 'spin'], seed });
+
+/** The trick bot that also values points: the score ceiling a planner finds (lip-to-lip trick chains). Not used for par. */
+export const scoreBot = (c: Course, t: Tuning, seed: number): Bot =>
   planBot(c, t, { points: 1, arm: true, air: ['spin', 'spingrab', 'grab', 'flip', 'spin'], seed });
 
 /**

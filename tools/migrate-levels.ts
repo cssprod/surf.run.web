@@ -529,6 +529,9 @@ class LevelBuild {
     const pr = { ci: ps.ci, s: rampS };
     if (g.noLaunch(pr.ci, pr.s) || g.nearSpan(rampW) || g.nearSpan(rw)) return false;
     if (rw > this.lastW()) return false;
+    // Endless joins chunks in any order: the row keeps half the row spacing (0.45 s at top speed) from the chunk
+    // start and the landing stays inside the chunk (sim-spec 11: the time checks hold across joins)
+    if (!this.awayFromBorders(rw) || g.at(rampW + 1.5 * v).ci !== ps.ci) return false;
     if (this.rampRows.some((r) => Math.abs(r.w - rw) < 60 * g.ls)) return false;
     if (this.sharkW.some((w) => Math.abs(w - rampW) < 1.6 * v)) return false;
     if (this.launchW().some((w) => Math.abs(w - rampW) < 1.6 * v && w !== rampW)) return false;
@@ -545,6 +548,14 @@ class LevelBuild {
     // clear landing: no hazard within 2 m of the ramp's line from the row to 1.5 s past the ramp
     if (this.hazardInSkip(rw + 0.05, rampW + 1.5 * v, xm, 2, site)) return false;
     return true;
+  }
+  /** a row at world `w` is 0.45 s at top speed (cruise x nitroMul) from both borders of its chunk, so rows meet the 0.9 s spacing across any Endless join */
+  awayFromBorders(w: number): boolean {
+    const g = this.g;
+    const p = g.at(w);
+    const top = g.cruiseW(w) * this.t.nitroMul;
+    const seg = g.segs[p.ci]!;
+    return w - seg.s0 >= 0.45 * top && seg.s1 - w >= 0.45 * top;
   }
   hazardInSkip(w0: number, w1: number, xm: number, dx: number, skip: Node | null): boolean {
     for (const n of this.nodes) {
@@ -615,7 +626,7 @@ class LevelBuild {
       const ok = (w: number): boolean => {
         const v = g.cruiseW(w);
         const p = g.at(w);
-        if (p.s < 5 || w > this.lastW() || g.k(p.ci, p.s) > 0 || g.nearSpan(w)) return false;
+        if (p.s < 5 || w > this.lastW() || g.k(p.ci, p.s) > 0 || g.nearSpan(w) || !this.awayFromBorders(w)) return false;
         if (this.rampRows.some((r) => Math.abs(r.w - w) < 1.5 * v)) return false;
         if (this.wallRows.some((r) => Math.abs(r.w - w) < 2.5 * v)) return false;
         if (this.sharkW.some((s) => Math.abs(s - w) < 1.6 * v)) return false;
@@ -743,7 +754,9 @@ class LevelBuild {
         const j: number | undefined = order.find((j: number) => {
           const xm = this.slot(j) * this.W;
           if (this.hazardNear(ws, xm) || this.hazardIn(ws - 3 * g.ls, ws + 3 * g.ls, xm, 1.5)) return false;
-          if (this.rampRows.some((r) => ws > r.w - 18 - 3 * g.ls && ws < r.w + 3 * g.ls)) return false;
+          // not just behind a ramp row either: the ramp's air carries the rider past it and a wall rider cannot get
+          // back to the floor in time (a bot proved a coin 0.27 s behind a row unreachable)
+          if (this.rampRows.some((r) => ws > r.w - 18 - 3 * g.ls && ws < r.w + Math.max(3 * g.ls, 0.8 * g.cruiseW(r.w)))) return false;
           if (this.nodes.some((q) => PICKUPS.has(q.it.t) && Math.abs(this.w(q) - ws) < 2 * g.ls && Math.abs(this.xm(q) - xm) < 1.5)) return false;
           return true;
         });

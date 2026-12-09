@@ -169,15 +169,19 @@ function transitionChunk(n: number, t: Tuning): Chunk {
   return { id: `transition-${n}`, length: t.endlessTransitionLen, items };
 }
 
-/** Generated loop-free-or-not tube chunk of section 11 step 4 (length 120, span [30, 90]). */
+/**
+ * Generated tube chunk of section 11 step 4 (length 130, span [30, 100]). The
+ * span is 70 authored m so that it lasts 1.6 Longboard standing loops even at
+ * speedMax (a 60 m span lasted only 1.49 at 80 m/s, below the guarantee).
+ */
 function tubeChunk(count: number, side: number, ls: number, cruise: number, t: Tuning): Chunk {
   const W = halfWidth(t);
   const items: Item[] = [];
-  for (let s = 30; s < 90; s += 3.5) {
+  for (let s = 30; s < 100; s += 3.5) {
     const ticks = round((s - 30) * ls / cruise * t.tickHz);
     items.push({ t: 'dollar', s, x: round3(loopX(0.2 * side * W, side, false, ticks, t) / W) });
   }
-  return { id: `tube-${count}`, length: 120, closeOut: [30, 90], items };
+  return { id: `tube-${count}`, length: 130, closeOut: [30, 100], items };
 }
 
 /** One long seeded course from the level pool (`ALL_LEVELS`). */
@@ -246,7 +250,7 @@ export function buildEndless(levels: LevelData[], seed: number, t: Tuning = DEFA
         const withTube = pool.find(hasSpan);
         if (withTube) chunk = withTube;
         else {
-          const ls = lsAt(D, { id: '', length: 120, items: [] });
+          const ls = lsAt(D, { id: '', length: 130, items: [] });
           const mouth = D + 30 * ls;
           chunk = tubeChunk(tubes++, side, ls, cruiseAt(mouth, probeSeg, probe, t), t);
         }

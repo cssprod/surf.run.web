@@ -32,7 +32,22 @@ describe('the tool', () => {
   });
 
   it('hand fixes are visible here (overrides.json snapshot)', () => {
-    expect(overrides).toEqual({});
+    // WP7: a hazard near the top of each wall in every level after Sunset Cove (x = +/-0.95, 16.2 m), because a
+    // rider holding a line at 16 or 17 m met nothing (wall rows end 1.5 m under the lip, sharks reach 14.5 m);
+    // and one at 11 m in night-reef, where a line threaded the 0.3 m gap between two wall-row buoys.
+    const lip = (t: string, s: number, x: number): Item => ({ t, s, x });
+    expect(overrides).toEqual({
+      'coral-kelp': { add: [lip('coral', 18, 0.95), lip('coral', 52, -0.95)] },
+      'night-reef': { add: [lip('coral', 55, 0.95), lip('coral', 55, 0.646)] },
+      'night-close': { add: [lip('coral', 40, -0.95)] },
+      'storm-squall': { add: [lip('rock', 32, -0.95)] },
+      'storm-close': { add: [lip('rock', 15, 0.95)] },
+      'arctic-berg': { add: [lip('rock', 69, 0.95)] },
+      'arctic-drift': { add: [lip('rock', 70, -0.95)] },
+      'lava-narrow': { add: [lip('rock', 134, 0.95), lip('rock', 181, -0.95)] },
+      // after the WP7 ramp move a line at 2 m rode a vent over Lava's floor hazards
+      'lava-chain': { add: [lip('rock', 40, 0.118)] },
+    });
   });
 
   it('the registry lists the converted levels in campaign order', () => {

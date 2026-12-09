@@ -13,24 +13,36 @@
   </head>
   <body class="ui fonts-wait loading">
     <div id="backdrop" aria-hidden="true"><div class="pic"><img src="./art/menu-bg.webp" alt="" decoding="async" /></div></div>
-    <div id="hud">
-      <div id="prog" class="meter thin" role="meter" aria-label="Level progress"><i id="progfill"></i></div>
+    <div id="game" aria-hidden="true"></div>
+    <div id="hud" class="hide">
+      <div id="prog" role="meter" aria-label="Level progress"><i id="progfill"></i><span id="progmarks"></span></div>
       <div id="scorebox">
         <small>SCORE</small>
         <b id="stats" class="num">0</b>
-        <span id="dist" class="num"></span>
-        <div id="lead"><span id="leadicon"></span><span id="gap" class="meter lead go" role="meter" aria-label="Lead over the foam"><i id="gapfill"></i></span></div>
+        <span id="dist" class="num" hidden></span>
         <div id="combo" hidden><span id="combotext" class="num"></span><span class="meter thin chain"><i id="combofill"></i></span></div>
       </div>
       <div id="side">
         <div id="top">
-          <span class="coins"><i class="coin"></i><b id="coinval" class="num">× 0</b></span>
+          <span class="coins"><i class="coin"></i><b id="coinval" class="num">0</b></span>
           <button id="pause" class="roundbtn" aria-label="Pause" title="Pause (Esc)"></button>
         </div>
+        <div id="runbits"><span id="gemval" class="coins gems" hidden><i class="gem"></i><b class="num">0</b></span><span id="shield" class="chip shieldpip" hidden aria-label="Shield"></span></div>
         <div id="powers"></div>
       </div>
-      <div id="prompt" class="plate" hidden></div>
+      <div id="tubering" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="bg" cx="32" cy="32" r="26"/><circle id="ringfill" class="fill" cx="32" cy="32" r="26" stroke-dasharray="163.36" stroke-dashoffset="163.36"/></svg><b>LOOP</b></div>
+      <div id="warn" aria-live="polite"></div>
       <div id="trick" class="toast" aria-live="polite"></div>
+      <div id="prompt" class="plate" hidden></div>
+      <div id="foam" hidden><i class="froth l"></i><i class="froth r"></i><span class="foambar"><small>FOAM</small><span class="meter thin stop"><i id="foamfill"></i></span></span></div>
+      <div id="padl" class="pad left">
+        <button class="roundbtn md act btn-jump" aria-label="Jump"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V8M6 13l6-6 6 6"/><path d="M5 4h14"/></svg><span class="g">JUMP</span><span class="a">SPIN</span></button>
+        <button class="roundbtn blue md act btn-crouch" aria-label="Crouch"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6 6-6M6 12l6 6 6-6"/></svg><span class="g">CROUCH</span><span class="a">GRAB</span></button>
+      </div>
+      <div id="padr" class="pad right">
+        <button class="roundbtn md act btn-jump" aria-label="Jump"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V8M6 13l6-6 6 6"/><path d="M5 4h14"/></svg><span class="g">JUMP</span><span class="a">SPIN</span></button>
+        <button class="roundbtn blue md act btn-crouch" aria-label="Crouch"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6 6-6M6 12l6 6 6-6"/></svg><span class="g">CROUCH</span><span class="a">GRAB</span></button>
+      </div>
       <div id="flash"></div>
     </div>
     <div id="screen" class="off"></div>
@@ -41,6 +53,7 @@
         <p id="loadtip" class="out">Loading…</p>
       </div>
     </div>
+    <div id="notice" class="plate" hidden></div>
     <div id="panel" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

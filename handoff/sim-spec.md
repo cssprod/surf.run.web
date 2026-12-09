@@ -931,9 +931,10 @@ Build, with running authored distance `S = 0`, world distance `D = 0`,
    pool order without one; if the pick has none and
    `S - lastTube > endlessTubeMaxGap` (450): take the first pool chunk with a
    `closeOut`, or, if the pool has none (Sunset Cove), the **generated tube
-   chunk**: id `tube-<count>`, length 120, `closeOut` `[30, 90]`, default
-   radius, a `dollar` every 3.5 authored metres on the loop path of rule 5b
-   from `x = 0.2 * side`. `mirror = next() < 0.5` (always drawn). Add the
+   chunk**: id `tube-<count>`, length 130, `closeOut` `[30, 100]`, default
+   radius, a `dollar` every 3.5 authored metres from 30 while `s < 100` on
+   the loop path of rule 5b from `x = 0.2 * side`. (A 60 m span lasted 1.49
+   Longboard loops at 80 m/s, below the guarantee below; 70 m lasts 1.74.) `mirror = next() < 0.5` (always drawn). Add the
    chunk with its `prompt` items removed, with every `x` and `push` negated
    when `mirror`, with `tubeLoops = n >= endlessLoopFromBiome ? 1 : 0` (2); if
    it has a `closeOut`, `lastTube = S + closeOut[1]`. `S += length`,
@@ -947,7 +948,9 @@ What this guarantees (tested in `endless.test.ts` on 20 fixed seeds to
 chunk of the start (about 30 s into a first run, loop-free), so a new player
 meets a tube in the first Endless run; no two tubes are closer than
 `endlessTubeMinGap`; the gap between tubes is never more than
-`endlessTubeMaxGap` plus one chunk length plus that chunk's `closeOut[0]`;
+`endlessTubeMaxGap` plus one chunk length, plus a transition chunk when a
+biome section ends inside the gap (the spacing rule is not applied to the
+transition chunk), plus the next tube chunk's `closeOut[0]`;
 every tube lasts 1.6 Longboard loop times at `cruiseAt`; the static checks of
 10.4 that concern time (free floor interval, 0.9 s between rows, shark
 spacing, ramp flights) hold at `cruiseAt` across chunk joins and mirrors with

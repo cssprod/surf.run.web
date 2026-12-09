@@ -1,0 +1,109 @@
+// Tutorial plates (lower middle of the run): the level's `prompt` items, plus
+// one-time hints the first time a ramp, a tube that needs a loop and a
+// leaping shark come up (remembered in save.seen). The text follows the
+// device the player is using: touch, keyboard, gamepad or tilt.
+import type { Course, SimState } from '@sim';
+import { icon, type IconName } from '../ui';
+
+export type Device = 'touch' | 'keys' | 'pad' | 'tilt';
+
+/** UI-only numbers of the plates. */
+export const PROMPT_UI = {
+  /** a level prompt shows for this many seconds after its item (at the rider's speed) */
+  showSec: 3.5,
+  /** a one-time hint shows for this long (ms) */
+  hintMs: 3200,
+  /** a ramp hint fires this many seconds before the ramp */
+  rampLead: 1.6,
+};
+
+type Texts = Partial<Record<Device, string>> & { touch: string };
+interface PromptDef { icon: IconName; text: Texts }
+
+/**
+ * Level prompt ids (levels/sunset-cove.json and coral-shallows.json) and the
+ * one-time hints. `touch` is the default text for every device not listed.
+ */
+export const PROMPTS: Record<string, PromptDef> = {
+  carve: { icon: 'touch', text: { touch: 'Hold left or right to steer', keys: 'A / D or arrows to steer', pad: 'Stick or d-pad to steer', tilt: 'Tilt the phone to steer' } },
+  pump: { icon: 'jump', text: { touch: 'Steer with one thumb. JUMP with the other. Or flick up!', keys: 'Space or W to jump', pad: 'A to jump', tilt: 'Tap the right half to jump' } },
+  rock: { icon: 'rock', text: { touch: 'Rocks! Jump them or steer round' } },
+  launch: { icon: 'up', text: { touch: 'Ride up a wall to the crest to launch' } },
+  trick: { icon: 'spin', text: { touch: 'In the air: hold JUMP to spin, CROUCH to grab', keys: 'In the air: hold Space to spin, S to grab', pad: 'In the air: hold A to spin, B to grab' } },
+  stall: { icon: 'crouch', text: { touch: 'Hold CROUCH to carve hard', keys: 'Hold S to carve hard', pad: 'Hold B to carve hard', tilt: 'Hold the left half to crouch' } },
+  kelp: { icon: 'kelp', text: { touch: 'Crates trip you. Steer around!' } },
+  power: { icon: 'magnet', text: { touch: 'Grab the magnet!' } },
+  shark: { icon: 'crouch', text: { touch: 'Shark! Tap CROUCH to duck', keys: 'Shark! Press S to duck', pad: 'Shark! Press B to duck', tilt: 'Shark! Tap the left half to duck' } },
+  tube: { icon: 'loop', text: { touch: 'Tube! Ride round the walls' } },
+  finish: { icon: 'flag', text: { touch: 'Almost there!' } },
+  // one-time hints
+  'hint.ramp': { icon: 'jump', text: { touch: 'Ramp! Tap JUMP at the top', keys: 'Ramp! Space at the top', pad: 'Ramp! A at the top', tilt: 'Ramp! Tap right at the top' } },
+  'hint.loop': { icon: 'loop', text: { touch: 'Steer up the wall and keep going round: LOOP IT!' } },
+  'hint.shark': { icon: 'crouch', text: { touch: 'Shark leaping! CROUCH to duck', keys: 'Shark leaping! S to duck', pad: 'Shark leaping! B to duck', tilt: 'Shark leaping! Tap left to duck' } },
+};
+
+export const promptText = (id: string, d: Device): string => {
+  const p = PROMPTS[id];
+  return p ? p.text[d] ?? p.text.touch : id;
+};
+
+export class Prompts {
+  private shownId = '';
+  private shownDev: Device | '' = '';
+  private hint = '';
+  private hintUntil = 0;
+  /** hints shown this run (the shell adds them to save.seen when the run ends) */
+  readonly seen = new Set<string>();
+
+  constructor(private readonly el: HTMLElement, private readonly isSeen: (id: string) => boolean) {}
+
+  reset(): void {
+    this.hint = '';
+    this.hintUntil = 0;
+    this.seen.clear();
+    this.set('', 'touch');
+  }
+
+  /** Called by fx when an event may deserve a first-time hint. */
+  maybeHint(id: string, now: number): void {
+    if (this.seen.has(id) || this.isSeen(id)) return;
+    this.seen.add(id);
+    this.hint = id;
+    this.hintUntil = now + PROMPT_UI.hintMs;
+  }
+
+  update(st: SimState, c: Course, d: Device, now: number, playing: boolean): void {
+    let id = '';
+    if (playing) {
+      if (now < this.hintUntil) id = this.hint;
+      else {
+        for (let i = st.nextItem - 1; i >= 0; i--) {
+          const it = c.items[i]!;
+          if (st.s - it.s > st.v * PROMPT_UI.showSec) break;
+          if (it.t === 'prompt') { id = it.text; break; }
+        }
+        // the first ramp in line: teach the perfect launch once
+        if (!id && st.mode === 'ride') {
+          for (let i = st.nextItem; i < c.items.length; i++) {
+            const it = c.items[i]!;
+            if (it.s - st.s > st.v * PROMPT_UI.rampLead) break;
+            if (it.t === 'ramp' && !it.sub) { this.maybeHint('hint.ramp', now); break; }
+          }
+          if (now < this.hintUntil) id = this.hint;
+        }
+      }
+    }
+    this.set(id, d);
+  }
+
+  private set(id: string, d: Device): void {
+    // a switch of device re-words the plate
+    if (id === this.shownId && (!id || d === this.shownDev)) return;
+    this.shownId = id;
+    this.shownDev = d;
+    if (!id) { this.el.hidden = true; return; }
+    const p = PROMPTS[id];
+    this.el.innerHTML = `${p ? icon(p.icon) : ''}<span>${promptText(id, d)}</span>`;
+    this.el.hidden = false;
+  }
+}

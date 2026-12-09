@@ -441,3 +441,140 @@ export function lintLevel(level: LevelData, legacy: LegacyLevel, plan: LintPlan,
 
   return fails.filter((f) => !exceptions.some((e) => e.level === level.id && e.chunk === f.chunk && e.index === f.li && e.rule === f.rule && f.li >= 0));
 }
+
+// ---------------------------------------------------------------- compiled courses (Endless, sim-spec 11)
+
+export interface CourseFailure { rule: string; s: number; msg: string }
+
+/** Segment index holding world `s` (the last one past the end). */
+function segIndex(c: Course, s: number): number {
+  let lo = 0;
+  let hi = c.segs.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (c.segs[mid]!.s0 <= s) lo = mid; else hi = mid - 1;
+  }
+  return lo;
+}
+
+/**
+ * The checks of sim-spec 10.4 that concern time, on a compiled course (built
+ * for Endless, where chunks are stretched and mirrored and joined in any
+ * order): a free floor interval of 3 m through every 1.5 s, rows 0.9 s apart
+ * at top speed, leaping sharks 1.6 s from launchers, tube mouths and each
+ * other, ramp flights (over the row with pop 0.95 to 1.2, plain, perfect and
+ * late perfect, at 0.75 and 1.0 x cruise, and a clear landing), and every tube
+ * 1.6 Longboard standing loops long. Times are at `cruiseAt` and multiplied
+ * by `slack` (`endlessLintSlack` for Endless). Ramp air coins are counted, not
+ * failed: `airCoins` lists ramps whose straight flight collects fewer than 4.
+ */
+export function lintCourse(c: Course, t: Tuning, slack = 1): { fails: CourseFailure[]; airCoins: Array<{ s: number; got: number }> } {
+  const W = halfWidth(t);
+  const a = t.floorHalf;
+  const fails: CourseFailure[] = [];
+  const airShort: Array<{ s: number; got: number }> = [];
+  const segOf = (s: number): Seg => c.segs[segIndex(c, s)]!;
+  const cruise = (s: number): number => cruiseAt(s, segOf(s), c, t);
+  const items = c.items.filter((it) => !it.sub);
+  const stat = items.filter((it) => STATIC.has(it.t));
+
+  // rows: ramp rows (18 authored-at-3.5 metres past a ramp, scaled with the chunk) and wall rows (3+ on one wall at one s)
+  const ramps = items.filter((it) => it.t === 'ramp');
+  const inRow = new Set<object>();
+  const rows: Array<{ s: number; kind: string }> = [];
+  const rampRow = new Map<object, { s: number; row: typeof stat }>();
+  for (const r of ramps) {
+    const rs = r.s + 18 * segOf(r.s).ls / t.lengthScale;
+    const row = stat.filter((h) => Math.abs(h.s - rs) < 0.05 && Math.abs(h.x) <= a);
+    if (row.length === 0) continue; // the transition chunk's ramp has no row
+    for (const h of row) inRow.add(h);
+    rows.push({ s: rs, kind: 'ramp' });
+    rampRow.set(r, { s: rs, row });
+  }
+  const groups = new Map<string, typeof stat>();
+  for (const h of stat) {
+    if (Math.abs(h.x) <= a) continue;
+    const key = `${Math.round(h.s * 100)}:${h.x < 0 ? -1 : 1}`;
+    groups.set(key, [...(groups.get(key) ?? []), h]);
+  }
+  for (const g of groups.values()) if (g.length >= 3) rows.push({ s: g[0]!.s, kind: 'wall' });
+  rows.sort((p, q) => p.s - q.s);
+  for (let i = 1; i < rows.length; i++) {
+    const p = rows[i - 1]!;
+    const q = rows[i]!;
+    const top = cruise(p.s) * t.nitroMul;
+    if (q.s - p.s < 0.9 * slack * top) fails.push({ rule: 'rows', s: q.s, msg: `${q.kind} row ${((q.s - p.s) / top).toFixed(2)} s after a ${p.kind} row at top speed` });
+  }
+
+  // free floor interval
+  const floor = stat.filter((h) => !inRow.has(h));
+  for (let i = 0; i < floor.length; i++) {
+    const p = floor[i]!;
+    const L = 1.5 * slack * cruise(p.s);
+    const bl: Array<[number, number]> = [];
+    for (let j = i; j < floor.length && floor[j]!.s <= p.s + L; j++) {
+      const q = floor[j]!;
+      const hw = t.hitHalfWidth / segOf(q.s).scale;
+      bl.push([q.x - hw, q.x + hw]);
+    }
+    if (freeGap(bl, a) < 3) fails.push({ rule: 'floor', s: p.s, msg: `no free floor interval of 3 m in ${(1.5 * slack).toFixed(2)} s from ${p.t}@${p.s.toFixed(1)}` });
+  }
+
+  // leaping sharks
+  const leaps = items.filter((it) => it.t === 'jetski' && it.leap);
+  const coinsAir = items.filter((it) => it.air && PICKUPS.has(it.t));
+  const lipLaunch = items.filter((it) => it.t === 'dollar' && !it.air && Math.abs(it.x) >= W - 0.01
+    && coinsAir.some((q) => q.s > it.s && q.s - it.s < cruise(it.s) && q.x * it.x > 0));
+  const launchS = [...items.filter((it) => LAUNCHERS.has(it.t)), ...lipLaunch].map((it) => it.s);
+  const mouths = c.segs.filter((g) => g.close0 >= 0).map((g) => g.close0);
+  for (const p of leaps) {
+    const d = 1.6 * slack * cruise(p.s);
+    for (const s of [...launchS, ...mouths]) if (Math.abs(s - p.s) < d) fails.push({ rule: 'shark', s: p.s, msg: `leaping shark ${(Math.abs(s - p.s) / cruise(p.s)).toFixed(2)} s from a launcher or tube mouth` });
+    for (const q of leaps) if (q !== p && q.s > p.s && q.s - p.s < d) fails.push({ rule: 'shark', s: q.s, msg: 'two leaping sharks too close' });
+  }
+
+  // ramp flights
+  for (const r of ramps) {
+    const rr = rampRow.get(r);
+    if (!rr) continue;
+    const rowH = Math.max(0, ...rr.row.map((h) => hazardHeight(h.t, t)));
+    const v0 = cruise(r.s);
+    for (const h of items) {
+      if (!HAZARDS.has(h.t) || h.s <= rr.s + 0.05 || h.s > r.s + 1.5 * slack * v0) continue;
+      const [lo, hi] = hazardRange({ t: h.t, x: h.x / W }, t);
+      if (r.x >= lo - 2 && r.x <= hi + 2) fails.push({ rule: 'ramp', s: r.s, msg: `landing not clear: ${h.t}@${h.s.toFixed(1)}` });
+    }
+    const mine = coinsAir.filter((q) => q.t === 'dollar' && Math.abs(q.x - r.x) < 0.01 && q.s > r.s && q.s < r.s + 1.5 * v0);
+    for (const pop of [0.95, 1.0, 1.2]) {
+      for (const mul of [0.75, 1.0]) {
+        const vy = t.rampVy * pop;
+        const v = v0 * mul;
+        for (const [name, vy0, lt, lv] of [['plain', vy, 0, 0], ['perfect', vy * t.perfectMul, 0, 0], ['late perfect', vy, t.perfectLateTicks, (t.perfectMul - 1) * vy]] as Array<[string, number, number, number]>) {
+          const path = scriptedAir(r.s, r.x, 0, vy0, v, t, lt, lv);
+          const over = passing(path, rr.s);
+          if (!over || over.h < rowH) fails.push({ rule: 'ramp', s: r.s, msg: `${name} pop ${pop} at ${mul} x cruise is not above the row` });
+          if (name === 'plain' && pop === 1 && mul === 1) {
+            let got = 0;
+            for (const q of mine) {
+              const p = passing(path, q.s);
+              if (p && p.h >= t.airPickMinH && Math.abs(p.x - q.x) <= t.airPickHalfWidth) got++;
+            }
+            if (got < 4) airShort.push({ s: r.s, got });
+          }
+        }
+      }
+    }
+  }
+
+  // tubes: 1.6 Longboard standing loops at cruise
+  const lb = BOARDS.find((b) => b.id === 'longboard')!;
+  const loop = loopTicks(a, 1, false, { ...t, steerSpeed: t.steerSpeed * lb.turn });
+  for (const g of c.segs) {
+    if (g.close0 < 0) continue;
+    let s = g.close0;
+    let n = 0;
+    while (s < g.close1 && n < 100000) { s += cruiseAt(s, g, c, t) / t.tickHz; n++; }
+    if (n < 1.6 * loop) fails.push({ rule: 'tube', s: g.close0, msg: `tube ${g.id} lasts ${n} ticks < 1.6 x ${loop}` });
+  }
+  return { fails, airCoins: airShort };
+}
