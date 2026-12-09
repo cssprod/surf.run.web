@@ -1,74 +1,101 @@
 # Surf Run (web build)
 
-Barrel-surfing arcade game. This repo is the web stage (Phases 0-3) of the
-"Surf Run: Concept to Release Plan"; a Unity port follows and must replay
-recorded web runs exactly.
+Barrel-surfing arcade game in the Tube Rider way: an open channel between two
+rideable waves, tubes to loop, ramps, sharks. This repo is the web stage
+(Phases 0-3) of the "Surf Run: Concept to Release Plan"; a Unity port follows
+and must replay recorded web runs exactly. The rules are `handoff/sim-spec.md`.
 
 ## Layout
 - `sim/` pure gameplay logic. No DOM, Three.js, `Date`, `Math.random` or
-  `performance` here (its tsconfig has no DOM lib). Fixed 60 Hz `step()`;
-  the numbered tick order in `sim/src/index.ts` is the spec Unity copies.
-- `sim/data/tuning.json` every gameplay number; `tricks.json` trick names
-  and scores. Never inline a constant. Speeds are offsets from the chunk's
-  wave speed.
-- `levels/*.json` one file per level: chunks with `length`, `waveSpeed`,
-  optional `radius` and `closeOut`, and `items` at `(s, th)`. Item types and
-  rules: `touch()` in the sim; looks: `web/src/items.ts`.
-- `levels/index.ts` registry: `CAMPAIGN` (5 biomes, in unlock order), `BONUS`
-  (Lava Tubes). Endless: `buildEndless(levels, seed)` in the sim.
-- `sim/data/boards.json` board prices and stat multipliers (`applyBoard`).
-  Trick unlock levels are in `tricks.json`; the game passes the player level
-  as `tuning.trickLevel`.
-- Biome rules are items too: gust, berg, bolt, vent, and moving hazards
-  ice / jetski / surfer whose angle comes from `itemTheta(item, tick)`.
-- `sim/src/replay.ts` input recording; always `quantize()` before `step()`.
-- `web/src/view/` the 3D view (render only, pooled models). Art is the owner's
-  painted sheets cut into `web/public/art/*.webp` (objects, board deck, Sunset
-  Cove horizon; `sprites.ts` loads them, `props.ts` maps item ids to them:
-  coral = buoy, kelp = crate, jetski = shark fin) plus code-built models for
-  everything the sheets do not cover. `index.ts` View class; `profile.ts` maps the sim's
-  wall angle onto the open-channel cross-section (arc length kept, so hit
-  widths are true) and is the only place positions are computed; `water.ts`
-  shader; `sky.ts` + `backdrop-*.ts` horizon per biome; `themes.ts` colours
-  and light per biome (keyed by level name); `surfer.ts`; `props*.ts` one
-  model per item id (contract in the header of `props.ts`); `build.ts`
-  helpers that merge painted primitives into one mesh.
-- `web/src/main.ts` screens (menu, levels, settings, pause, results), HUD,
-  save. `web/ui.css` + `web/src/ui.ts` interface components and icons;
-  `web/style.css` game layout. input.ts, audio.ts (synth).
-- Developer tools, not linked from the game: `web/lab.html` (`?prop=rock`,
-  `?backdrop=Arctic%20Fjord`) to look at one model or horizon; `editor.html`
-  level editor (saves to localStorage `surfrun.custom`); panel.ts live tuning
-  (key `` ` ``).
+  `performance` (its tsconfig has no DOM lib); `step` calls no sin, cos, sqrt
+  or pow (a test greps for them). Fixed 60 Hz `step()` in `sim/src/step.ts`,
+  whose numbered sections 6.1 to 6.11 are the tick order Unity copies. Other
+  files: `types.ts`, `course.ts` (compile, Endless), `items.ts`, `tricks.ts`,
+  `loadout.ts`, `summary.ts`, `replay.ts`, `hash.ts`, `section.ts` (drawing
+  shape, the only sin/cos), re-exported by `index.ts`. `lateral.ts` is the one
+  copy of the sideways arithmetic: step, the view, the tools, the bots and the
+  input layer all import it, nothing re-implements it.
+- `sim/data/tuning.json` every gameplay number (absolute m/s; level lengths and
+  wave speeds are scaled by `lengthScale` and `speedScale`); `tricks.json`
+  trick names, scores and unlock levels; `boards.json` prices and turn, land,
+  pop multipliers; `upgrades.json` upgrades that change tuning keys
+  (`applyLoadout`). Never inline a constant.
+- `levels/*.json` format 2 (sim-spec 4.1): chunks with `length`, `waveSpeed`,
+  optional `radius`, `closeOut` (a tube span) and `tubeLoops`; `items` at
+  `(s, x)` with `x` from -1 (left lip) to 1 (right lip). Written by
+  `tools/migrate-levels.ts` (`npm run levels`) from the frozen originals in
+  `levels/legacy/` plus `levels/overrides.json`; never edit them by hand.
+  `exceptions.json` is generated, `par.json` is par from bot runs. The
+  migrate test proves every original item is still there. `levels/index.ts`
+  registry: `CAMPAIGN` (5 biomes, in unlock order), `BONUS` (Lava Tubes),
+  `ALL_LEVELS` (the Endless and Daily pool), `PAR`.
+- Item ids and rules: `touch()` in `sim/src/items.ts` (sim-spec 7): pickups,
+  hazards (rock, coral = buoy, kelp = crate, ice, surfer, jetski = shark fin,
+  leaping when `leap`, jelly), biome rules (gust, berg, bolt, vent), `ramp`.
+  Hazards inside a tube span are `sub`: harmless, drawn outside the wall.
+- `meta/` the meta-game, pure TypeScript (`docs/economy.md`): save and
+  migrate, catalogue and shop, settle a run, stars, xp, missions, daily gift
+  and Daily Challenge, achievements, leaderboards with CPU rivals
+  (`meta/data/rivals.json` from real bot runs). It reads only `RunSummary`.
+- `web/src/scene/` the 3D view (render only, pooled): `index.ts` Scene,
+  `profile.ts` wraps the sim's `crossSection` and is the only place positions
+  are computed, `water.ts`, `tube.ts`, `wake.ts`, `spray.ts`, `camera.ts`,
+  `quality.ts` (frame-time governor), `surfer.ts`, `props.ts` (one model per
+  item id; contract in `props-base.ts`), `sky.ts` + `backdrop-*.ts` horizons,
+  `themes.ts` colours per biome, `sprites.ts` the owner's painted sheets in
+  `web/public/art/*.webp`, `build.ts` geometry helpers.
+- `web/src/input/` touch (sides, buttons, flick), tilt, keys, gamepad and the
+  hold-line assist; reaches the sim only as `{steer, jump, crouch}`.
+- `web/src/main.ts` boot; `web/src/app/` run loop (`run.ts`, `runplan.ts`),
+  HUD, toasts, chips, prompts, fx (events to sound and vibration), router,
+  store, and `screens/` (loading, home, levels, today, shop, ranks, settings,
+  pause, wipeout, results). `audio.ts` (synth), `haptics.ts`, `ui.ts` +
+  `web/ui.css` interface kit, `web/style.css` game layout.
+- Developer tools, not linked from the game: `web/editor.html` level editor
+  (format 2, loads legacy files, saves to localStorage `surfrun.custom`; the
+  game lists it as "(editor)" and pays nothing); `lab2.html` run view
+  (`?section=tube&k=0.5`); `lab3.html` poses, models and horizons
+  (`?prop=rock`, `?backdrop=Arctic%20Fjord`); `panel.ts` tuning panel (key
+  `` ` ``), every key of `tuning.json`. `window.__surf` exposes state for
+  browser play-tests.
+- `tools/bots.ts` scripted players (clean, trick, idle, line, yo-yo, loop);
+  `par.ts`, `rivals.ts`, `level-lint.ts`; `probes.ts` rule-probe levels for
+  the golden replays.
 - `web/src/track.ts` local beta event log; `tools/beta-report.mjs` turns
   exports into the Phase 3 gate numbers. `docs/beta-plan.md` is the procedure.
 - `handoff/` Phase 4 package for the Unity port. `sim-spec.md`, `README.md`
   and `beta-findings.md` are hand-written; the rest is generated by
-  `npm run handoff` (`tools/handoff-gen.ts`, bots in `tools/bots.ts`).
-- `docs/ART_DIRECTION.md` starts with the current look: bright cartoon, open
-  channel between two waves, after the owner's reference image. The realistic
-  direction below it is superseded.
-- `docs/economy.md` economy design. `window.__surf` exposes state for
-  browser play-tests.
+  `npm run handoff` (`tools/handoff-gen.ts`).
+- `docs/ART_DIRECTION.md` starts with the current look (bright cartoon, open
+  channel); the realistic direction below it is superseded.
+  `docs/economy.md` economy design.
 
 ## Commands
 - `npm run check` typecheck + tests + production build (run before commit)
-- `npm test` sim unit tests (vitest), incl. bots that must finish each level
+- `npm test` unit tests (vitest), incl. bots that must finish each level and
+  the golden replays
 - `npm run dev` Vite dev server
+- `npm run levels` rewrite `levels/*.json` from `levels/legacy/` and overrides
+- `npm run par` / `npm run rivals` rewrite `levels/par.json` /
+  `meta/data/rivals.json` from bot runs
 - `npm run handoff` regenerate `handoff/` (add `-- --frozen` after the tuning freeze)
 
 ## Rules
-- New mechanics: rule in `sim/` with a test, constants in `tuning.json`,
-  visual in `web/`. Any randomness must come from a seeded RNG in sim state.
-- A new level must be added to the `levels` tests so a bot proves it is
-  finishable and replays exactly.
+- New mechanics: rule in `sim/` with a test and a line in `sim-spec.md`,
+  constants in `tuning.json`, visual in `web/src/scene/`. Any randomness must
+  come from a seeded RNG (`sim/src/hash.ts`).
+- A level change goes through `levels/overrides.json` and `npm run levels`;
+  the `levels` tests must still prove it finishable, not trivial, and
+  replayable. Then re-run `npm run par` and `npm run rivals`.
 - Feel changes found in the tuning panel must be copied back to `tuning.json`.
-- Any change to sim rules, tuning, tricks, boards or levels breaks
+- Any change to sim rules, tuning, tricks, boards, upgrades or levels breaks
   `sim/test/golden.test.ts` on purpose: update `handoff/sim-spec.md` if a rule
   changed, then run `npm run handoff` and commit the regenerated package.
 
 ## Status
-Phases 0-4 are built. Not done, because they need people: the Phase 1 and 2
-play-test gates, both beta rounds, and the tuning freeze. The handoff package
-is therefore PROVISIONAL (see `handoff/MANIFEST.json`); regenerate it with
-`--frozen` after the freeze and fill in `handoff/beta-findings.md`.
+The remodel is built: sim, levels, view, controls, meta-game, shell, tools
+and the handoff package. Not done, because they need people: the Phase 1 and
+2 play-test gates, both beta rounds, the tuning freeze, and the owner's eye on
+the art. Every number is a starting value. The handoff package is therefore
+PROVISIONAL (see `handoff/MANIFEST.json`); regenerate it with `--frozen` after
+the freeze and fill in `handoff/beta-findings.md`.

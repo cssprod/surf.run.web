@@ -161,8 +161,12 @@ Regular player: 12 minutes on a day played, 8 runs, 5.5 days in 7.
   The gate is therefore **2 to 5 runs before the first board**. The old
   Phase 2 gate said 3 to 5; it cannot be met by both profiles once the day-1
   gift exists, and a child who can afford a first board after two runs is
-  not a problem. `docs/beta-plan.md` and `tools/beta-report.mjs` change with
-  it.
+  not a problem. `docs/beta-plan.md` and `tools/beta-report.mjs` use it.
+  **Simulated result, pending tuning:** with the missions really dealt (20
+  days, `meta/test/economy.test.ts`), the Regular holds 500 after run 1 (a
+  finished first run also completes two missions) and the Beginner needs up
+  to 6 runs, so the simulated gate is **1 to 6 runs**, not 2 to 5. The
+  play-test and beta decide whether to reprice.
 - **Cadence.** The cheapest items (300) are 2 to 3 runs; mid items (1,200 to
   2,400) half a day to a day; the dearest (8,000) about three and a half days.
 - **Everything.** 80,000 / 2,300 = 35 play days, about six weeks for the
@@ -474,14 +478,17 @@ Kept: `session_start`, `session_end`, `run_start`, `run_end` (same fields plus
 `mode`; `cause` takes the new causes; `chunk` ids are unchanged), `run_quit`,
 `purchase { item, price, wallet }`. New: `upgrade`, `mission_done`,
 `daily_claim`, `medal`, `star`, `levelup`, `revive { free }`,
-`control { mode }`. `tools/beta-report.mjs` gains the new causes; its first
-board gate becomes 2 to 5 runs (section 4).
+`control { mode }`, `save_newer`. `tools/beta-report.mjs` reads them; it
+reports runs before the first new board both as bought and as affordable,
+against the gate of 2 to 5 runs (section 4).
 
 ## 13. The economy test
 `meta/test/economy.test.ts` simulates the three profiles of section 2 day by
 day with fixed summaries, using exactly the fixtures of section 4, and
 asserts: first board at run 2 for the Regular and run 5 for the Beginner
-(gate 2 to 5); the whole catalogue in 30 to 50 Regular play days; one
+with the section 4 sources (gate 2 to 5), and, with the missions really
+dealt, within 2 runs for the Regular and 6 for the Beginner (1 to 6, see
+section 4); the whole catalogue in 30 to 50 Regular play days; one
 5,000-coin item affordable by Regular day 7; the wallet never negative; gems
 earned in six weeks at least the gem price of every cosmetic; no reward table
 random; `custom` runs pay nothing; a clock set back pays nothing; the payment

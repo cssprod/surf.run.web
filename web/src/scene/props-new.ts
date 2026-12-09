@@ -1,12 +1,12 @@
 // Item models new in the remodel (handoff/sim-spec.md section 7), code-built in
 // the chunky cartoon style of props-hazards.ts / props-extras.ts. Contract: the
-// header of view/props.ts (origin on the water at the item, +Y the water's
+// header of props-base.ts (origin on the water at the item, +Y the water's
 // normal, -Z the direction of travel, the player sees the +Z side first), plus
 // the extra hints documented in scene/props.ts.
 import * as THREE from 'three';
-import { MAT, MAT_GLOW, ball, box, cone, cyl, foamRing, merge, model, part, torus } from '../view/build';
-import { HAZARDS } from '../view/props-hazards';
-import { art, cutOut } from '../view/sprites';
+import { MAT, MAT_GLOW, ball, box, cone, cyl, foamRing, merge, model, part, torus } from './build';
+import { HAZARDS } from './props-hazards';
+import { art, cutOut } from './sprites';
 import { BUBBLE_MAT } from './surfer';
 
 type V3 = [number, number, number];

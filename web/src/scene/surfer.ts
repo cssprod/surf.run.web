@@ -13,11 +13,8 @@
 // smoothly between key poses and allocates nothing. setLoadout() rebuilds a
 // few geometries and is for menus and run start only.
 import * as THREE from 'three';
-import { MAT_GLOW, ball, box, cone, cyl, limb, merge, part, torus } from '../view/build';
-import { artMaterial } from '../view/sprites';
-
-// The old helpers stay reachable through this module (the placeholder re-exported them).
-export { surferBody, surfboard } from '../view/surfer';
+import { MAT_GLOW, ball, box, cone, cyl, limb, merge, part, torus } from './build';
+import { artMaterial } from './sprites';
 
 // ---------------------------------------------------------------- catalogue
 

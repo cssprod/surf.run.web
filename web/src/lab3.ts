@@ -4,20 +4,22 @@
 //   lab3.html?pose=duck               one pose, live (blends in, loops); &view=side|front|three
 //   lab3.html?pose=cycle              all poses in turn, live, to watch the blending
 //   lab3.html?props=sheet             every new model, ghosts and the owner's art
-//   lab3.html?prop=ramp               one model from three angles (like lab.html)
+//   lab3.html?prop=ramp               one model from three angles (any key of PROPS, e.g. rock)
 //   lab3.html?leap=sheet              the leaping shark through its phases; ?leap=live animates it
 //   lab3.html?loadouts=sheet          boards, decks and shorts
+//   lab3.html?backdrop=Arctic%20Fjord the sky, sun, clouds and horizon scenery of one biome on their own
 //   any page: &cam=game (gameplay camera and scale), &board=fish&deck=lava&shorts=storm&wake=pink,
 //             &theme=Bioluminescent%20Night
 // window.__lab.ready turns true after the first frames are drawn (for screenshots).
 import * as THREE from 'three';
 import { LEAP_APEX, PROPS, leapPose } from './scene/props';
 import { DECKS, SHORTS, Surfer, type SurferPose } from './scene/surfer';
-import { artProgress } from './view/sprites';
-import { themeOf } from './view/themes';
+import { Sky } from './scene/sky';
+import { artProgress } from './scene/sprites';
+import { themeOf } from './scene/themes';
 
 const q = new URLSearchParams(location.search);
-const th = themeOf(q.get('theme') ?? 'Sunset Cove');
+const th = themeOf(q.get('theme') ?? q.get('backdrop') ?? 'Sunset Cove');
 const gameCam = q.get('cam') === 'game';
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
@@ -124,7 +126,8 @@ function grid(n: number): [number, number] {
   return [cols, rows];
 }
 
-const mode = q.get('pose') ? 'pose' : q.get('props') ? 'props' : q.get('prop') ? 'prop' : q.get('leap') ? 'leap' : q.get('loadouts') ? 'loadouts' : 'sheet';
+const mode = q.get('pose') ? 'pose' : q.get('props') ? 'props' : q.get('prop') ? 'prop' : q.get('leap') ? 'leap'
+  : q.get('loadouts') ? 'loadouts' : q.get('backdrop') ? 'backdrop' : 'sheet';
 let live: ((t: number) => void) | null = null;
 const view = q.get('view') ?? 'back';
 
@@ -173,6 +176,16 @@ if (mode === 'sheet') {
     runScene(s, SCENES[0]!);
     return { obj: s.root, cam: camFor(q.get('view') ?? 'top', new THREE.Vector3(0, 0.6, 0), 4.4, aspect), label: `${c.board} ${c.deck.slice(5)} ${c.shorts.slice(7)}` };
   });
+} else if (mode === 'backdrop') {
+  // the horizon of one biome, as seen from the water looking ahead (no channel)
+  const sky = new Sky();
+  sky.apply(th, 1);
+  water.visible = false;
+  const cam = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 900);
+  cam.position.set(0, 3, 0);
+  cam.lookAt(0, 12, -100);
+  sky.group.position.set(0, 0, 0);
+  tiles = [{ obj: sky.group, cam, label: `backdrop: ${q.get('backdrop')}` }];
 } else if (mode === 'leap' && q.get('leap') === 'live') {
   const o = PROPS.leap!();
   tiles = [{ obj: o, cam: camFor('back', new THREE.Vector3(2.5, 1.2, 0), 11, innerWidth / innerHeight), label: 'leap' }];

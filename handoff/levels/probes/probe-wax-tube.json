@@ -1,0 +1,25 @@
+{
+ "format": 2,
+ "id": "probe-wax-tube",
+ "name": "probe-wax-tube",
+ "sky": "#87ceeb",
+ "water": "#1e90c8",
+ "chunks": [
+  {
+   "id": "tube",
+   "length": 200,
+   "closeOut": [
+    40,
+    160
+   ],
+   "tubeLoops": 1,
+   "items": [
+    {
+     "t": "wax",
+     "s": 20,
+     "x": 0
+    }
+   ]
+  }
+ ]
+}

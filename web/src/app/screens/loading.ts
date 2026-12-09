@@ -3,7 +3,7 @@
 // painted art and the first warm-up frames of the scene, for at least
 // LOAD_UI.minMs, and never longer than LOAD_UI.timeoutMs (a missing file must
 // not keep the game shut).
-import { artProgress } from '../../view/sprites';
+import { artProgress } from '../../scene/sprites';
 
 export const LOAD_UI = { minMs: 900, timeoutMs: 9000 };
 

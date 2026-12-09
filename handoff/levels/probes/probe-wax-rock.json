@@ -1,0 +1,25 @@
+{
+ "format": 2,
+ "id": "probe-wax-rock",
+ "name": "probe-wax-rock",
+ "sky": "#87ceeb",
+ "water": "#1e90c8",
+ "chunks": [
+  {
+   "id": "rock",
+   "length": 200,
+   "items": [
+    {
+     "t": "wax",
+     "s": 20,
+     "x": 0
+    },
+    {
+     "t": "rock",
+     "s": 60,
+     "x": 0
+    }
+   ]
+  }
+ ]
+}

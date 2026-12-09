@@ -1,154 +1,224 @@
-// Generates the machine-made parts of the handoff package. See handoff.mjs.
+// Generates the machine-made parts of the handoff package from the sim in
+// sim/src, the data in sim/data, the format-2 levels and the bots. See
+// handoff.mjs. Hand-written files (README.md, sim-spec.md, beta-findings.md)
+// are left alone. The golden replays are listed in handoff/sim-spec.md
+// section 15; sim/test/golden.test.ts replays every one of them exactly.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ALL_LEVELS, BONUS, CAMPAIGN } from '../levels/legacy/index';
+import { ALL_LEVELS, BONUS, CAMPAIGN } from '../levels/index';
 import {
-  BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, buildEndless, compileLevel, createState, quantize, step,
-  type Course, type Replay, type Tuning,
-} from '../sim/old/src/index';
+  BOARDS, DEFAULT_TUNING, EV, Recorder, STOCK, TRICKS, applyLoadout, buildEndless, compileLevel, createState, quantize, step,
+  type Course, type Replay, type SimState, type Tuning,
+} from '../sim/src/index';
 import { ITEM_STYLE, hex } from '../web/src/items';
-import { hold, idle, jumper, linerBot, tricksterBot, type Bot } from './old/bots';
+import { cleanBot, idleBot, trickBot, type Bot } from './bots';
+import { HEAD_START_TUNING, PROBES, PROBE_LEVELS, probeLevel } from './probes';
 
-const MAX_TICKS = 60 * 200;
-// fixed lines chosen so the set includes an ice hit and a crash with a crossing rider
-const HOLD_ARCTIC = 60;
-const HOLD_STORM = [60, 100];
-// every rule-bearing item type must be touched by at least one replay
-const MUST_TOUCH = ['dollar', 'pearl', 'wax', 'rock', 'coral', 'kelp', 'jelly', 'ice', 'jetski', 'surfer', 'foil', 'magnet', 'nitro', 'gust', 'berg', 'bolt', 'vent'];
-const touched: Record<string, number> = {};
+/** Number of leading levels of ALL_LEVELS that are campaign biomes (sim-spec 11, `campaign`). */
+export const ENDLESS_CAMPAIGN = CAMPAIGN.length;
 
-function record(name: string, about: string, c: Course, t: Tuning, bot: Bot, seed?: number): Replay {
-  let st = createState(c, t);
-  const rec = new Recorder();
-  const checkpoints: NonNullable<Replay['checkpoints']> = [];
-  while (st.tick < MAX_TICKS && st.mode !== 'wiped' && st.mode !== 'done') {
-    const inp = quantize(bot(st));
-    rec.push(inp);
-    st = step(st, inp, t, c);
-    for (const i of st.hits) touched[c.items[i]!.t] = (touched[c.items[i]!.t] ?? 0) + 1;
-    if (st.tick % 300 === 0) {
-      checkpoints.push({ tick: st.tick, s: st.s, v: st.v, theta: st.theta, gap: st.gap, points: st.points, coins: st.coins, mode: st.mode });
-    }
+/** Rebuilds the course of a golden replay from the web repo's sources (used by sim/test/golden.test.ts). */
+export function courseOfReplay(r: Replay): Course {
+  if (r.level === 'endless') {
+    return buildEndless(ALL_LEVELS, r.seed!, r.tuning, { campaign: ENDLESS_CAMPAIGN, total: r.course.total });
   }
-  return { ...rec.finish(c, t, st, seed), name, about, checkpoints };
+  const L = ALL_LEVELS.find((l) => l.id === r.level) ?? probeLevel(r.level);
+  if (!L) throw new Error(`golden replay for an unknown level ${r.level}`);
+  return compileLevel(L, r.tuning);
 }
 
-function goldenReplays(): Replay[] {
-  const T = DEFAULT_TUNING;
+/** Every item id with a rule in sim-spec section 7; each must take effect in at least one replay. */
+const MUST_TOUCH = ['dollar', 'pearl', 'wax', 'foil', 'magnet', 'nitro', 'rock', 'coral', 'kelp', 'ice', 'surfer', 'jetski',
+  'jelly', 'gust', 'berg', 'bolt', 'ramp', 'vent'];
+
+interface Cover { touched: Record<string, number>; leaps: number; lipL: number; lipR: number; requiredLoops: number }
+
+const endlessTicks = 60 * 90;
+
+function record(name: string, about: string, c: Course, t: Tuning, bot: Bot, cover: Cover,
+  opts: { seed?: number; maxTicks?: number; untilS?: number; check?: (states: SimState[]) => string } = {}): Replay {
+  const states: SimState[] = [];
+  const rec = new Recorder();
+  let st = createState(c, t);
+  const max = opts.maxTicks ?? 200000;
+  // as runBot, but a wiped rider whose bot asks for a revive (and may have one) goes on
+  while (st.tick < max && st.mode !== 'done' && (opts.untilS === undefined || st.s < opts.untilS)) {
+    const i = quantize(bot(st));
+    if (st.mode === 'wiped' && !(i.revive && st.revives < t.reviveMax)) break;
+    rec.push(i);
+    st = step(st, i, t, c);
+    states.push(st);
+    for (const h of st.hits) cover.touched[c.items[h]!.t] = (cover.touched[c.items[h]!.t] ?? 0) + 1;
+    if (st.ev & EV.LEAP) cover.leaps++;
+    if (st.ev & EV.LOOP && c.segs[st.seg]!.tubeLoops > 0) cover.requiredLoops++;
+  }
+  cover.lipL += st.nLipL;
+  cover.lipR += st.nLipR;
+  const why = opts.check?.(states);
+  if (why) throw new Error(`golden replay ${name}: ${why}`);
+  return { ...rec.finish(c, t, st, c.endless ? 'endless' : 'level', opts.seed), name, about };
+}
+
+function goldenReplays(cover: Cover): Replay[] {
   const out: Replay[] = [];
-  const spin360 = jumper((s) => ({ spin: Math.abs(s.spin) < 355 ? 1 : 0, grab: 2 }));
-  ALL_LEVELS.forEach((l, i) => {
-    const c = compileLevel(l, T);
-    out.push(record(`${l.id}-clear`, 'Coin-following bot, no tricks; finishes the level.', c, T, linerBot(c)));
-    if (i < 2 || i === 3) out.push(record(`${l.id}-idle`, 'No input at all; ends in a wipeout.', c, T, idle));
-    out.push(record(`${l.id}-tricks`, 'Coin-following bot with seeded random jumps, tricks, analog carve and stalls.', c, T, tricksterBot(c, 100 + i), undefined));
-  });
-  const cove = compileLevel(CAMPAIGN[0]!, T);
-  for (const b of BOARDS) {
-    out.push(record(`board-${b.id}`, `Pump, launch, 360 spin with Tail Grab, repeated, on the ${b.name}.`, cove, applyBoard(T, b), spin360));
+  // levels: clean and trick runs on the starter loadout (STOCK = Longboard, trick level 3)
+  for (const L of ALL_LEVELS) {
+    const c = compileLevel(L, STOCK);
+    out.push(record(`${L.id}-clean`, 'Clean bot (coins and pearls, no tricks) on the STOCK loadout; finishes the level.', c, STOCK, cleanBot(c, STOCK), cover,
+      { check: (ss) => (ss[ss.length - 1]!.mode === 'done' ? '' : 'the clean bot did not finish') }));
+    out.push(record(`${L.id}-tricks`, 'Trick bot (seed 1: armed launches, spins, grabs, backflips) on the STOCK loadout.', c, STOCK, trickBot(c, STOCK, 1), cover));
   }
-  out.push(record('tricks-locked', 'Backflip and Stalefish attempted at player level 1: both must be ignored.',
-    cove, { ...T, trickLevel: 1 }, jumper(() => ({ carve: -1, grab: 3 }))));
-  out.push(record('stall-to-foam', 'Hold a mid line and stall until the foam ball catches up.',
-    cove, T, (st) => ({ ...hold(50)(st), stall: st.tick > 120 })));
-  out.push(record('bad-landing', 'Launch and stop a spin at 180 degrees: landing wipeout.',
-    cove, T, jumper((s) => ({ spin: Math.abs(s.spin) < 170 ? 1 : 0 }))));
-  out.push(record('tricks-level2', 'Tail Grab and backflip attempted at player level 2: the grab counts, the flip is ignored.',
-    cove, { ...T, trickLevel: 2 }, jumper(() => ({ carve: -1, grab: 2 }))));
-  out.push(record('kelp-then-magnet', 'Hold 60 degrees into the kelp, then drop to 30 for the magnet and let it collect.',
-    cove, T, (st) => hold(st.s < 800 ? 60 : 30)(st)));
-  for (const [id, th] of [['arctic-fjord', HOLD_ARCTIC], ...HOLD_STORM.map((h) => ['hurricane-alley', h] as const)] as const) {
-    const c = compileLevel(ALL_LEVELS.find((l) => l.id === id)!, T);
-    out.push(record(`${id}-hold${th}`, `Hold a fixed line at ${th} degrees and ignore every hazard.`, c, T, hold(th)));
+  for (const id of ['sunset-cove', 'coral-shallows', 'hurricane-alley']) {
+    const c = compileLevel(ALL_LEVELS.find((l) => l.id === id)!, STOCK);
+    out.push(record(`${id}-idle`, 'No input at all; ends in a wipeout.', c, STOCK, idleBot(), cover,
+      { check: (ss) => (ss[ss.length - 1]!.mode === 'wiped' ? '' : 'idle did not wipe') }));
   }
-  for (const seed of [1, 2]) {
-    const c = buildEndless(ALL_LEVELS, seed, T);
-    out.push(record(`endless-seed${seed}-clear`, 'Endless course from this seed; coin-following bot for 200 s or until a wipeout.', c, T, linerBot(c), seed));
+  // Endless: the pool of ALL_LEVELS with the first five as campaign biomes
+  const endless = (seed: number, t: Tuning): Course => buildEndless(ALL_LEVELS, seed, t, { campaign: ENDLESS_CAMPAIGN });
+  {
+    const c = endless(1, STOCK);
+    out.push(record('endless-seed1-clean', 'Endless seed 1, clean bot on STOCK, to 6,500 m (past the speed cap at 5,600 m).', c, STOCK, cleanBot(c, STOCK), cover,
+      { seed: 1, untilS: 6500, check: (ss) => (ss[ss.length - 1]!.s >= 6000 ? '' : 'did not pass 6000 m') }));
+  }
+  {
+    const c = endless(2, STOCK);
+    out.push(record('endless-seed2-clean', 'Endless seed 2, clean bot on STOCK, 90 s or until a wipeout.', c, STOCK, cleanBot(c, STOCK), cover, { seed: 2, maxTicks: endlessTicks }));
   }
   for (const seed of [4, 5]) {
-    const c = buildEndless(ALL_LEVELS, seed, T);
-    out.push(record(`endless-seed${seed}-tricks`, 'Endless course from this seed; trick bot.', c, T, tricksterBot(c, seed), seed));
+    const c = endless(seed, STOCK);
+    out.push(record(`endless-seed${seed}-tricks`, `Endless seed ${seed}, trick bot (seed ${seed}) on STOCK, 90 s or until a wipeout.`, c, STOCK,
+      trickBot(c, STOCK, seed), cover, { seed, maxTicks: endlessTicks }));
   }
-  const missing = MUST_TOUCH.filter((t) => !touched[t]);
+  // boards: the same trick bot on Coral Shallows with three boards' multipliers
+  const coral = ALL_LEVELS[1]!;
+  for (const id of ['shortboard', 'fish', 'trickster']) {
+    const b = BOARDS.find((x) => x.id === id)!;
+    const t = applyLoadout(DEFAULT_TUNING, b, {}, 3, 1);
+    const c = compileLevel(coral, t);
+    out.push(record(`board-${id}`, `Trick bot (seed 2) on ${coral.name} with the ${b.name} (turn ${b.turn}, land ${b.land}, pop ${b.pop}), trick level 3.`,
+      c, t, trickBot(c, t, 2), cover));
+  }
+  // rule probes on small levels (tools/probes.ts)
+  for (const p of PROBES) {
+    const c = compileLevel(probeLevel(p.level)!, p.tuning);
+    out.push(record(p.name, p.about, c, p.tuning, p.bot(c, p.tuning), cover, { check: p.check }));
+  }
+  {
+    const c = endless(3, HEAD_START_TUNING);
+    out.push(record('probe-head-start', 'Endless seed 3 with Head Start level 1 (startDist 1000, a 2 s rocket): starts at the first chunk border past 1,000 m; clean bot for 20 s.',
+      c, HEAD_START_TUNING, cleanBot(c, HEAD_START_TUNING), cover, {
+        seed: 3, maxTicks: 60 * 20,
+        check: (ss) => (ss[0]!.s >= 1000 ? '' : 'did not start past 1000 m'),
+      }));
+  }
+  const missing = MUST_TOUCH.filter((t) => !cover.touched[t]);
   if (missing.length) throw new Error(`golden replays never touch: ${missing.join(', ')}`);
+  if (!cover.leaps || !cover.lipL || !cover.lipR || !cover.requiredLoops) {
+    throw new Error(`golden replays miss a leap, a lip launch on each side or a required loop: ${JSON.stringify({ ...cover, touched: undefined })}`);
+  }
   return out;
 }
 
+/** What each item looks like in the web build now (web/src/scene/props.ts and the owner's sheets). */
+const LOOKS: Record<string, string> = {
+  dollar: 'gold coin (owner art)', pearl: 'blue gem (owner art)', wax: 'shield bubble (code-built)',
+  rock: 'rock (owner art)', coral: 'buoy (owner art)', kelp: 'crate (owner art)', jelly: 'jellyfish (code-built)',
+  ice: 'ice block (code-built)', jetski: 'shark fin (owner art); leaping shark when `leap`', surfer: 'rival surfer (code-built)',
+  gust: 'wind streaks (code-built)', berg: 'iceberg (code-built)', bolt: 'lightning (code-built)', vent: 'steam vent (code-built)',
+  foil: 'hydrofoil (code-built)', magnet: 'magnet (owner art)', nitro: 'rocket board (owner art)', ramp: 'ramp (code-built)',
+  prompt: 'none (tutorial chip in the HUD)',
+};
+
 function assetList(): string {
-  const rows = Object.entries(ITEM_STYLE).filter(([, s]) => s.kind !== 'prompt')
-    .map(([id, s]) => `| \`${id}\` | ${s.label} | ${s.kind} | ${s.shape}, ${hex(s.color)}, size ${s.size} |  |`).join('\n');
+  const ids = [...Object.keys(ITEM_STYLE).filter((id) => id !== 'prompt'), 'ramp'];
+  const rows = ids.map((id) => {
+    const s = ITEM_STYLE[id];
+    return `| \`${id}\` | ${s ? s.label : 'Ramp'} | ${s ? s.kind : 'launcher'} | ${LOOKS[id] ?? ''}${s ? `; editor marker ${hex(s.color)}` : ''} |  |`;
+  }).join('\n');
   const biomes = ALL_LEVELS.map((l) =>
-    `| ${l.name} | sky ${l.sky}, water ${l.water}${l.dark ? ', short sight distance' : ''} | ${BONUS.includes(l) ? 'bonus, post-launch' : 'campaign'} |  |`).join('\n');
-  const tricks = [TRICKS.spin, TRICKS.flip, ...TRICKS.grabs].map((t) => `| ${t.name} | level ${t.level} | body crouch (grabs) or board rotation only |  |`).join('\n');
+    `| ${l.name} | sky ${l.sky}, water ${l.water}${l.dark ? ', dark' : ''} | ${BONUS.includes(l) ? 'bonus' : 'campaign'} |  |`).join('\n');
+  const tricks = [TRICKS.spin, TRICKS.flip, ...TRICKS.grabs].map((t) => `| ${t.name} | level ${t.level} |  |`).join('\n');
   return `# Asset and audio list
 
 Generated by \`npm run handoff\` from the web build. Every row is something the
-Unity build must supply; the web placeholder is the reference for size and
-readability, not for style. The last column is for the art and audio contract.
+Unity build must supply; the web look is the reference for size and
+readability. The last column is for the art and audio contract. The owner's
+painted sheets are cut into \`web/public/art/*.webp\` in the web repo.
 
 ## Gameplay objects
-| Id in level data | What it is | Kind | Web placeholder | Final asset / owner |
+| Id in level data | What it is | Kind | Web look | Final asset / owner |
 | --- | --- | --- | --- | --- |
 ${rows}
 
+Hazards with \`sub\` (inside a tube span) are drawn as dark shapes outside the
+tube wall. Hit widths are the sim's (\`hitHalfWidth\`, \`rampHalfWidth\`, ...),
+so a model must not look wider or narrower than its rule.
+
 ## Characters and boards
-| Asset | Web placeholder | Notes | Final asset / owner |
-| --- | --- | --- | --- |
-| Surfer | dark box, 0.4 x 1.1 x 0.4 m | needs ride, carve lean, air, grab crouch, stunned (purple tint) and wipeout poses |  |
-${BOARDS.map((b) => `| ${b.name} | pink box, 0.55 x 1.9 m, yellow nose | ${b.desc} Tint shows active power-up (orange boost, blue foil, red magnet) |  |`).join('\n')}
+| Asset | Notes | Final asset / owner |
+| --- | --- | --- |
+| Surfer | poses: ride, carve lean, crouch carve, duck, hop, air, spin, backflip, grab, stumble, wipeout, blink (invulnerable) |  |
+${BOARDS.map((b) => `| ${b.name} | ${b.desc} (turn ${b.turn}, land ${b.land}, pop ${b.pop}) |  |`).join('\n')}
+
+Shop cosmetics (board designs, wake colours, shorts) are listed in
+\`meta/data/catalog.json\` of the web repo.
 
 ## Trick animations
-| Trick | Unlock | Web placeholder | Final asset / owner |
-| --- | --- | --- | --- |
+| Trick | Unlock | Final asset / owner |
+| --- | --- | --- |
 ${tricks}
 
 ## Wave and environment, per biome
-| Biome | Web placeholder | Scope | Final asset / owner |
+| Biome | Web look | Scope | Final asset / owner |
 | --- | --- | --- | --- |
 ${biomes}
 
-Shared wave pieces: barrel wall (checker texture scrolling with distance), flat
-water beside the trough, lip line (orange), close-out curtain (dark arc from the
-lip over the barrel), foam ball (white wall behind the surfer; hides the view
-when it is closer than the camera).
+Shared wave pieces: the open channel (flat floor between two circular wave
+walls), foam on both lips, the tube (the channel rolled shut, with a loop ring
+at the mouth), the V wake behind the board, pooled spray, horizon per biome.
 
 ## Effects
-| Effect | Trigger in the sim | Web placeholder | Final asset / owner |
-| --- | --- | --- | --- |
-| Lightning flash | \`bolt\` item passed | white full-screen fade, can be turned off | must keep a reduced-flash option |
-| Boost | \`nitroT > 0\` (nitro or lightning) | wider field of view, orange board |  |
-| Foil ride | \`foilT > 0\` | surfer lifted 0.45 m, blue board |  |
-| Magnet | \`magnetT > 0\` | red board |  |
-| Stun | \`stunT > 0\` | purple surfer |  |
-| Gust / shockwave | \`s < gustEnd\` | HUD chip only | wind streaks, spray |
-| Coin, pearl, wax pickup | item in \`hits\` | item disappears | sparkle |
-| Wipeout | \`event == wipe\` | surfer tips over | splash per cause |
-| Weather | biome | none | rain, snow, ash, glow per biome |
+| Effect | Trigger in the sim | Final asset / owner |
+| --- | --- | --- |
+| Rocket | \`nitroT > 0\` (rocket or lightning) |  |
+| Hover | \`foilT > 0\` |  |
+| Magnet | \`magnetT > 0\` |  |
+| Shield bubble | \`shield > 0\`; pops on \`SHIELD\` |  |
+| Blink | \`invulnT > 0\` |  |
+| Foam chasing | \`foamT > 0\` |  |
+| Push | \`PUSH\` (gust, berg) |  |
+| Pickup sparkle | \`PICKUP\` |  |
+| Smash | \`SMASH\` |  |
+| Shark leap | \`LEAP\`, drawn from \`leapTick\` to \`leapX1\` |  |
+| Tube warning, loop ring | \`TUBE_WARN\`, \`LOOP\`, \`TUBE_OPEN\` |  |
+| Wipeout | \`WIPE\`, per \`cause\` |  |
 
 ## Audio
-All web sounds are synthesised placeholders (\`web/src/audio.ts\`).
-| Sound | Trigger | Web placeholder | Final asset / owner |
-| --- | --- | --- | --- |
-| Surf loop | always during a run; brighter with speed | filtered noise |  |
-| Carve | while riding, louder with carve input | band-passed noise |  |
-| Launch | \`event == launch\` | rising saw tone |  |
-| Land (no trick) | \`event == land\`, no points | low thump |  |
-| Trick landed | \`event == land\`, points > 0 | two-note chime |  |
-| Sand dollar / pearl / wax | pickup | blips |  |
-| Power-up | foil, magnet, nitro pickup | four-note arpeggio |  |
-| Kelp, gust, shockwave | hit | low saw |  |
-| Jellyfish | stun | falling saw |  |
-| Lightning | \`bolt\` | (reuses wipeout sound) | thunder |
-| Wipeout | \`event == wipe\` | falling saw + square |  |
-| Level complete | \`event == finish\` | rising four notes |  |
-| Music | none in the web build | none | one track per biome, menu track |
+All web sounds are synthesised (\`web/src/audio.ts\`); the event mapping is
+\`web/src/app/fx.ts\`. Vibration is an extra (\`web/src/haptics.ts\`; iOS has none).
+| Sound | Trigger | Final asset / owner |
+| --- | --- | --- |
+| Surf loop, carve | always during a run; brighter with speed and carve |  |
+| Hop, launch, ramp | \`LAUNCH\` by \`launch\` kind |  |
+| Perfect | \`PERFECT\` |  |
+| Land, trick, combo | \`LAND\` (with or without points), combo step |  |
+| Coin, gem, power-up | \`PICKUP\` by item |  |
+| Stumble splash, shield break, smash, near miss spray | \`STUMBLE\`, \`SHIELD\`, \`SMASH\`, \`NEAR\` |  |
+| Speed up | \`SPEEDUP\` |  |
+| Shark | \`LEAP\` |  |
+| Tube in, loop, tube open | \`TUBE_IN\`, \`LOOP\`, \`TUBE_OPEN\` |  |
+| Lightning | \`bolt\` |  |
+| Revive, wipeout, finish | \`REVIVE\`, \`WIPE\`, \`FINISH\` |  |
+| Shop: click, equip, purchase, denied, reward, star | interface |  |
+| Music | scenes menu, run, tube, boost, results |  |
 
 ## Interface screens
-Main menu, level select, board shop, trick book, settings, pause, results,
-beta data export (web beta only). In-run HUD: lead-over-foam bar, level progress
-bar, score, coins, combo multiplier with timer, power-up and warning chips,
-tutorial prompt, trick and biome toast, pause button.
+Loading, home (menu), levels, Endless and Daily, today (gift, missions, Daily
+Challenge), shop, ranks, profile and trick book, settings (with the parent
+gate), pause, wipeout (revive), results. In-run HUD: score, coins, distance or
+level progress, combo, shields, power-up timers, warning chips ("DUCK!",
+"LOOP IT!"), tutorial prompts, toasts, pause button, touch buttons.
 `;
 }
 
@@ -163,17 +233,19 @@ export function build(root: string, opts: { frozen: boolean }): string {
     fs.writeFileSync(p, text);
     files[rel] = sha(text);
   };
+  // run everything first, so a failing check leaves the old package in place
+  const cover: Cover = { touched: {}, leaps: 0, lipL: 0, lipR: 0, requiredLoops: 0 };
+  const replays = goldenReplays(cover);
   for (const dir of ['data', 'levels', 'replays']) fs.rmSync(path.join(out, dir), { recursive: true, force: true });
 
-  for (const name of ['tuning', 'tricks', 'boards']) {
-    write(`data/${name}.json`, fs.readFileSync(path.join(root, 'sim/old/data', `${name}.json`), 'utf8'));
+  for (const name of ['tuning', 'tricks', 'boards', 'upgrades']) {
+    write(`data/${name}.json`, fs.readFileSync(path.join(root, 'sim/data', `${name}.json`), 'utf8'));
   }
-  for (const l of ALL_LEVELS) write(`levels/${l.id}.json`, fs.readFileSync(path.join(root, 'levels', 'legacy', `${l.id}.json`), 'utf8'));
-  write('levels/campaign.json', JSON.stringify({
-    campaign: CAMPAIGN.map((l) => l.id), bonus: BONUS.map((l) => l.id), endlessPool: ALL_LEVELS.map((l) => l.id),
-  }, null, 2) + '\n');
+  for (const l of ALL_LEVELS) write(`levels/${l.id}.json`, fs.readFileSync(path.join(root, 'levels', `${l.id}.json`), 'utf8'));
+  write('levels/par.json', fs.readFileSync(path.join(root, 'levels', 'par.json'), 'utf8'));
+  write('levels/campaign.json', campaignJson());
+  for (const L of PROBE_LEVELS) write(`levels/probes/${L.id}.json`, JSON.stringify(L, null, 1) + '\n');
 
-  const replays = goldenReplays();
   const index = replays.map((r) => {
     write(`replays/${r.name}.json`, JSON.stringify(r) + '\n');
     return { file: `${r.name}.json`, level: r.level, seed: r.seed ?? null, about: r.about, ...r.expect };
@@ -188,17 +260,28 @@ export function build(root: string, opts: { frozen: boolean }): string {
   // No timestamp: an unchanged game must produce an identical package.
   fs.writeFileSync(path.join(out, 'MANIFEST.json'), JSON.stringify({
     package: 'Surf Run web-to-Unity handoff',
-    status: opts.frozen ? 'FROZEN' : 'PROVISIONAL: tuning not frozen, no beta data',
-    replayVersion: 2,
+    status: opts.frozen ? 'FROZEN' : 'PROVISIONAL: tuning not frozen, no play-test or beta data',
+    replayVersion: 3,
     files,
   }, null, 2) + '\n');
 
-  const causes = index.reduce<Record<string, number>>((a, r) => {
-    const k = r.mode === 'done' ? 'finished' : r.cause || 'time limit';
+  const ends = index.reduce<Record<string, number>>((a, r) => {
+    const k = r.mode === 'done' ? 'finished' : r.mode === 'wiped' ? r.cause : 'stopped';
     a[k] = (a[k] ?? 0) + 1;
     return a;
   }, {});
   return `handoff/ written: ${Object.keys(files).length} files, ${replays.length} golden replays ` +
-    `(${Object.entries(causes).map(([k, n]) => `${n} ${k}`).join(', ')}); item hits: ` +
-    MUST_TOUCH.map((t) => `${t} ${touched[t]}`).join(', ');
+    `(${Object.entries(ends).map(([k, n]) => `${n} ${k}`).join(', ')}); item hits: ` +
+    MUST_TOUCH.map((t) => `${t} ${cover.touched[t]}`).join(', ') +
+    `; leaps ${cover.leaps}, lip launches ${cover.lipL} left / ${cover.lipR} right, required loops ${cover.requiredLoops}`;
+}
+
+/** `levels/campaign.json`: campaign order, bonus, the Endless pool and its campaign count. */
+export function campaignJson(): string {
+  return JSON.stringify({
+    campaign: CAMPAIGN.map((l) => l.id),
+    bonus: BONUS.map((l) => l.id),
+    endlessPool: ALL_LEVELS.map((l) => l.id),
+    endlessCampaign: ENDLESS_CAMPAIGN,
+  }, null, 2) + '\n';
 }

@@ -166,7 +166,8 @@ document.addEventListener('visibilitychange', () => {
 
 // --- developer tuning panel (key `) ------------------------------------------------
 const panel = $('panel');
-addSection(panel, 'Sim (tuning.json)', TUNING_KEY, DEFAULT_TUNING as unknown as Record<string, number>, liveTuning as unknown as Record<string, number>);
+addSection(panel, 'Sim tuning: sim/data/tuning.json', TUNING_KEY, DEFAULT_TUNING as unknown as Record<string, number>, liveTuning as unknown as Record<string, number>,
+  'Every key of sim/data/tuning.json. Changes apply from the next run. Copy JSON gives the whole file: paste it into sim/data/tuning.json, then run npm run handoff.');
 window.addEventListener('keydown', (e) => { if (e.code === 'Backquote') panel.hidden = !panel.hidden; });
 
 // --- the loop ----------------------------------------------------------------------

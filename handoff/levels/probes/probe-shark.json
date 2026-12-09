@@ -1,0 +1,21 @@
+{
+ "format": 2,
+ "id": "probe-shark",
+ "name": "probe-shark",
+ "sky": "#87ceeb",
+ "water": "#1e90c8",
+ "chunks": [
+  {
+   "id": "leap",
+   "length": 200,
+   "items": [
+    {
+     "t": "jetski",
+     "s": 120,
+     "x": 0,
+     "leap": true
+    }
+   ]
+  }
+ ]
+}

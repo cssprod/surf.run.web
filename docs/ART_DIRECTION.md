@@ -9,8 +9,8 @@
 ## Current look
 The game now plays in the Tube Rider way (rules: `handoff/sim-spec.md`;
 meta-game: `docs/economy.md`). This section is the target look and interface
-for that remodel (revision 2, after design review; nothing here is built or
-play-tested yet). The owner's painted gameplay image is the reference for
+for that remodel (revision 2, after design review). It is built in
+`web/src/scene/` and the shell; nothing has been play-tested yet. The owner's painted gameplay image is the reference for
 everything in a run.
 
 ### The channel
@@ -30,7 +30,7 @@ everything in a run.
   as asked, so they will show that alley; the game will not. This needs the
   owner's eye: if the difference bothers them, the fix is a retouch of the
   picture (lines painted out ahead of the surfer), not lines in the game.
-- **One mapping.** `view/profile.ts` wraps the sim's `crossSection(x, scale,
+- **One mapping.** `scene/profile.ts` wraps the sim's `crossSection(x, scale,
   k)` and is still the only place positions are computed, for the surfer,
   items, camera and water alike. `crossSection` integrates the tilt, so arc
   length is exact in the open channel, in the tube and everywhere in the
@@ -255,11 +255,12 @@ the two edges. Everything respects the safe-area insets.
   one "next goal" line; Next level or Retry, Shop, Menu. After the very first
   run the results screen also announces that Endless and the Daily Challenge
   are open.
-- Developer tools stay unlinked: `editor.html` (lip-to-lip axis with seam and
-  the five floor slots, tube shading with `sub` items greyed, ramp, wall-row
-  and leap tools, mirror; it refuses a tube without room, as the sim does),
-  `lab.html` (`?prop=ramp`, `?prop=sharkleap`, `?section=tube&k=0.5`), the
-  tuning panel.
+- Developer tools stay unlinked: `editor.html` (lip-to-lip axis with the
+  floor and its five slots, tube span with required loops and `sub` items
+  faded, every item including the ramp and the leaping shark; it refuses a
+  level the sim refuses, such as a tube without room), `lab2.html` (the run
+  view, `?section=tube&k=0.5`), `lab3.html` (poses, `?prop=ramp`,
+  `?leap=sheet`, `?backdrop=Arctic%20Fjord`), the tuning panel.
 
 ### Controls
 **One scheme is taught: steer with one thumb, act with the other.**
@@ -336,7 +337,7 @@ from its picture and its sound alone. The vibration setting is hidden where
 the API is missing.
 
 ### Code shape (web build)
-`web/src/main.ts` (one file today) becomes a boot file and these modules.
+`web/src/main.ts` is a boot file; the rest is in these modules.
 "Pure" means no DOM, unit tested under `web/test/` or `meta/test/`.
 | Module | Does | Pure |
 | --- | --- | --- |
@@ -354,17 +355,10 @@ the API is missing.
 | `input/tilt.ts` | permission, calibrate, smoothing, fallback | angle-to-steer pure, tested on recorded angle sequences |
 | `input/keys.ts`, `gamepad.ts`, `assist.ts` | keyboard, gamepad, hold-line assist and crouch toggle | `assist.ts` pure, tested |
 | `meta/src/*` | the whole meta-game (`docs/economy.md`) | all pure |
-| `view/*` | render only, pooled, nothing allocated per frame | |
+| `scene/*` | render only, pooled, nothing allocated per frame (the old `view/` helpers it kept now live here too) | |
 
-`CLAUDE.md` lines that change with the rules (updated in the last work
-package, when they become true): "Speeds are offsets from the chunk's wave
-speed" (now absolute, with `lengthScale` and `speedScale`); the `levels/`
-line (format 2 with `x`, `levels/legacy/`, `overrides.json`,
-`exceptions.json`, `par.json`, `npm run levels`); the layout gains `meta/`,
-`sim/src/lateral.ts` and `section.ts`, `art-src/`, `web/src/app/` and
-`web/src/input/`; "`profile.ts` maps the sim's wall angle" (now wraps
-`crossSection`); the item list gains `ramp`, the leaping shark and `sub`
-hazards; Commands gain `npm run levels`; Status.
+`CLAUDE.md` describes this layout (updated in the last work package of the
+remodel).
 
 ### Limit
 The reference is a painted illustration; code-built models match its style

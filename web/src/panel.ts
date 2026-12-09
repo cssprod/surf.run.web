@@ -1,6 +1,9 @@
-// Live tuning panel: one slider + number box per numeric key. Changes apply
-// on the next tick; overrides persist in localStorage; "Copy JSON" produces
-// the text to paste into sim/data/tuning.json.
+// Developer tuning panel (key ` in the game): one slider + number box for
+// every key of sim/data/tuning.json. A change applies from the next run (the
+// run's tuning is built from it at the start, sim-spec 12); overrides persist
+// in localStorage. "Copy JSON" copies the whole file: paste it into
+// sim/data/tuning.json (CLAUDE.md: feel changes found here must be copied
+// back), then run `npm run handoff`.
 export const store = {
   get<T>(key: string, fallback: T): T {
     try {
@@ -14,13 +17,20 @@ export const store = {
 };
 
 export function addSection<T extends Record<string, number>>(
-  panel: HTMLElement, title: string, storeKey: string, defaults: T, live: T,
+  panel: HTMLElement, title: string, storeKey: string, defaults: T, live: T, note = '',
 ): void {
-  Object.assign(live, store.get<Partial<T>>(storeKey, {}));
+  // only keys the file still has (an override of a removed key is dropped)
+  const stored = store.get<Record<string, unknown>>(storeKey, {});
+  for (const k of Object.keys(defaults)) if (typeof stored[k] === 'number' && Number.isFinite(stored[k])) (live as Record<string, number>)[k] = stored[k];
   const sec = document.createElement('section');
   const head = document.createElement('h3');
   head.textContent = title;
   sec.appendChild(head);
+  if (note) {
+    const p = document.createElement('p');
+    p.textContent = note;
+    sec.appendChild(p);
+  }
   const rows: Array<() => void> = [];
   const save = (): void => {
     const diff: Record<string, number> = {};
@@ -65,6 +75,10 @@ export function addSection<T extends Record<string, number>>(
     sec.appendChild(b);
   };
   btn('Reset', () => { Object.assign(live, defaults); rows.forEach((r) => r()); save(); });
-  btn('Copy JSON', () => { void navigator.clipboard?.writeText(JSON.stringify(live, null, 2) + '\n'); });
+  btn('Copy JSON', () => {
+    const out: Record<string, number> = {};
+    for (const k of Object.keys(defaults)) out[k] = live[k]!;
+    void navigator.clipboard?.writeText(JSON.stringify(out, null, 2) + '\n');
+  });
   panel.appendChild(sec);
 }

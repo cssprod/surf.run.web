@@ -29,6 +29,8 @@
       #help { padding: var(--s-2) var(--s-3); color: var(--foam-200); }
       textarea { display: block; width: calc(100% - 24px); height: 150px; margin: var(--s-2) var(--s-3); }
       #status { color: var(--go-500); }
+      #status.bad { color: var(--sun-500); }
+      #stats { color: var(--foam-200); }
     </style>
   </head>
   <body class="ui">
@@ -39,7 +41,7 @@
       <label>Sky <input id="l-sky" type="color" /></label>
       <label>Water <input id="l-water" type="color" /></label>
       <label>Load file <input id="l-file" type="file" accept=".json,application/json" /></label>
-      <button id="save">Save for play-test + copy JSON</button>
+      <button id="save">Save for test-play + copy JSON</button>
       <a class="btn" href="./index.html">Open game</a>
       <span id="status"></span>
     </header>
@@ -49,12 +51,19 @@
       <label>id <input id="c-id" type="text" /></label>
       <label>length m <input id="c-len" type="number" min="50" max="400" step="10" /></label>
       <label>wave speed <input id="c-speed" type="number" min="6" max="20" step="0.5" /></label>
-      <label>radius <input id="c-rad" type="number" min="2.5" max="6" step="0.1" /></label>
-      <label>close-out from <input id="c-co0" type="number" step="5" placeholder="none" /></label>
+      <label>radius <input id="c-rad" type="number" min="2" max="6" step="0.1" /></label>
+      <label>tube from <input id="c-co0" type="number" step="5" placeholder="none" /></label>
       <label>to <input id="c-co1" type="number" step="5" placeholder="none" /></label>
+      <label>loops required <input id="c-loops" type="number" min="0" max="3" step="1" /></label>
+      <span id="stats"></span>
+    </div>
+    <div id="chunkbar">
+      <label><input id="o-air" type="checkbox" /> air (pickups only reachable in the air)</label>
+      <label><input id="o-leap" type="checkbox" checked /> leaping (shark fin)</label>
+      <label><input id="o-snap" type="checkbox" checked /> snap to the five floor slots</label>
     </div>
     <div id="tools"></div>
-    <div id="help">Flattened barrel: left to right is distance, bottom is the trough (0°), the orange line is the lip (150°), the band above it is the air. Click to place the selected item; click an item to remove it.</div>
+    <div id="help">Map of one chunk: left to right is distance (authored metres; the game plays them 3.5 times longer at 3.5 times the speed). Top to bottom is the channel: left lip (orange), left wave, the flat floor with its five slots (dashed), right wave, right lip. A tube needs 23 m of room before and after it in the chunk; hazards inside it are under the wave and harmless (faded). Click to place the selected item; click an item to remove it. Save checks the level with the sim and refuses it if it cannot be played.</div>
     <div id="wrap"><canvas id="cv"></canvas></div>
     <textarea id="json" class="field" readonly placeholder="Saved level JSON appears here. Paste it into levels/<id>.json."></textarea>
     <script type="module" src="/src/editor.ts"></script>

@@ -1,0 +1,25 @@
+{
+ "format": 2,
+ "id": "probe-ramp",
+ "name": "probe-ramp",
+ "sky": "#87ceeb",
+ "water": "#1e90c8",
+ "chunks": [
+  {
+   "id": "ramp",
+   "length": 200,
+   "items": [
+    {
+     "t": "ramp",
+     "s": 30,
+     "x": 0
+    },
+    {
+     "t": "ramp",
+     "s": 80,
+     "x": 0
+    }
+   ]
+  }
+ ]
+}

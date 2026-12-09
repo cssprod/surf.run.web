@@ -1,0 +1,26 @@
+{
+ "format": 2,
+ "id": "probe-tube",
+ "name": "probe-tube",
+ "sky": "#87ceeb",
+ "water": "#1e90c8",
+ "chunks": [
+  {
+   "id": "tube",
+   "length": 200,
+   "closeOut": [
+    40,
+    160
+   ],
+   "tubeLoops": 1,
+   "items": [
+    {
+     "t": "nitro",
+     "s": 42,
+     "x": 0,
+     "air": true
+    }
+   ]
+  }
+ ]
+}

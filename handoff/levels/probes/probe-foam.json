@@ -1,0 +1,25 @@
+{
+ "format": 2,
+ "id": "probe-foam",
+ "name": "probe-foam",
+ "sky": "#87ceeb",
+ "water": "#1e90c8",
+ "chunks": [
+  {
+   "id": "kelp",
+   "length": 200,
+   "items": [
+    {
+     "t": "kelp",
+     "s": 20,
+     "x": 0
+    },
+    {
+     "t": "jelly",
+     "s": 40,
+     "x": 0
+    }
+   ]
+  }
+ ]
+}

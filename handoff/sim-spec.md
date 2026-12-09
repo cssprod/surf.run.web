@@ -1,10 +1,11 @@
 # Surf Run simulation spec
 
-> **Status: target specification for the remodel (revision 2, after design
-> review).** The sim is being rewritten to this document; until
-> `npm run handoff` has been run on the new sim, the replays in this package
-> still belong to the old single-wall game. Every number is a starting value
-> that lives in `data/tuning.json`. Nothing here has been play-tested.
+> **Status: describes the built sim (remodel, revision 2).** `sim/src/` in the
+> web repo implements this document and the golden replays in `replays/` were
+> recorded on it. Where the first draft was ambiguous, the text below states
+> what the code does. Every number is a starting value that lives in
+> `data/tuning.json`; nothing has been play-tested and the tuning is not
+> frozen (see `MANIFEST.json`).
 
 The rules of the game, written so they can be ported to C# line by line. The
 reference implementation is `sim/src/` in the web repo (`types.ts`,
@@ -201,11 +202,17 @@ interface Course { id: string; endless: boolean; length: number; segs: Seg[]; it
   berg `bergPush` (12) and `bergLen` (4 authored), sign + if absent.
 - Format 1 input (an old editor level from `surfrun.custom`, items with `th`
   and no `x`): `x = m(th)` on the right side with the map of section 10.2,
-  pushes by the formulas of rule 7 there with `side = 1` (the same formulas
-  the migration uses, so an old level plays the same from the editor and from
-  a shipped file), pearls numbered in `s` order.
-- A level may hold at most 30 pearls (`gemMask` is 32-bit). Shipped levels
-  hold exactly 6, with `gem` 0 to 5.
+  rounded to 3 decimals and clamped to `[0, 1]`; pushes by the formulas of
+  rule 7 there with `side = 1` (the same formulas the migration uses, so an
+  old level plays the same from the editor and from a shipped file), a
+  missing `push` taking the tuning default (`gustPush`, `bergPush`);
+  `tubeLoops` 0; pearls numbered 0, 1, ... in `s` order, and any pearl after
+  the 30th gets `gem = -1`.
+- Format 2: a pearl without `gem` gets `gem = -1` (it scores but sets no
+  bit). A `gem` outside 0 to 29, or the same `gem` twice in a level, throws;
+  so does a `closeOut` with `to <= from`.
+- A level may hold at most 30 pearls with a bit (`gemMask` is 32-bit).
+  Shipped levels hold exactly 6, with `gem` 0 to 5.
 - `hash` = `fnv1a32` (section 11) of the string made of, for every segment,
   `id|round(s0*1000)|round(s1*1000)|round(close0*1000)|round(close1*1000)|tubeLoops;`
   and, for every item, `t|round(s*1000)|round(x*1000);`, written as 8 hex
@@ -378,7 +385,7 @@ In the air (including the tick of a launch):
 4. If `h <= 0`: land (section 9.1). A bad landing with the foam already
    chasing wipes the rider out, and the tick ends there.
 
-Air times at the starting values: hop 0.73 s (apex 2.0 m); lip 0.87 s; ramp
+Air times at the starting values: hop 0.73 s (apex 1.925 m on the 60 Hz rule); lip 0.87 s; ramp
 1.0 s (3.75 m); vent 1.13 s; perfect ramp 1.2 s (5.4 m); perfect vent 1.36 s.
 A late perfect adds the same speed a little later, so slightly less height.
 
@@ -398,7 +405,9 @@ floor or on a wall.
 ### 6.9 Items
 While `nextItem < items.length` and `items[nextItem].s <= s`: `touch(item)`
 (section 7); if it had an effect push its index on `hits`; `nextItem += 1`.
-(A wipeout inside `touch` ends the tick, as everywhere.)
+A wipeout inside `touch` ends the tick, as everywhere, after those two steps:
+the item that wiped the rider is in `hits` and `nextItem` has moved past it,
+so a revive does not meet it again.
 
 ### 6.10 Tube events (using `s` before and after 6.7 on this tick)
 - Warn: let `j` be the first segment index, from `seg` upward while
@@ -409,7 +418,10 @@ While `nextItem < items.length` and `items[nextItem].s <= s`: `touch(item)`
 - Enter (`s` crossed `close0`): `tubeTravel = 0`, `tubeLoops = 0`,
   `tubeOpen = (segs[seg].tubeLoops == 0)`, `nTubes += 1`, set `TUBE_IN`.
 - Rocket: on every tick with `inTube`, riding or in the air, if `nitroT > 0`
-  and not `tubeOpen`: `tubeOpen = true`, set `TUBE_OPEN`.
+  and not `tubeOpen`: `tubeOpen = true`, set `TUBE_OPEN`. `inTube` is the
+  value of 6.1 (from `s` at the start of the tick), so on the entry tick the
+  rocket opens the tube one tick later, and on the exit tick it is checked
+  before the exit. The three tests use the segment of 6.1.
 - Exit (`s` crossed `close1`): set `TUBE_OUT`. If not `tubeOpen`: the
   **close-out** (section 8.1). If the rider is still up:
   `tubeOpen = true`, `invulnT = max(invulnT, tubeExitGrace)` (1.2). The rider
@@ -427,8 +439,17 @@ does nothing at all (the wave has rolled over it; the view draws it as a dark
 shape outside the tube wall). `ix = itemX(item, tick, t)` (section 7.2).
 `d = |x - ix|`; inside a tube, if `d > W` then `d = 2 * W - d`. A scaled
 half-width `q` is tested as `d <= q / scale`.
-`top = h + (ducking ? crouchHeight : standHeight)` (1.0, 1.8).
+`top = h + (ducking ? crouchHeight : standHeight)` (1.0, 1.8), with
+`ducking = mode == 'ride' and crouch and duckT > 0` read when the item is
+touched, not from 6.2: a launch earlier in the same tick has already set
+`mode = 'air'` and `duckT = 0`, so an item touched on a launch tick sees a
+standing rider (the only tick where the two differ).
 `immune = invulnT > 0 or nitroT > 0`.
+
+"Had an effect" (for `hits`): a pick, a smash, a hit that was applied (a
+stumble, a popped shield or a wipeout), a near miss, a dodge, a push, a
+launch, and every `bolt`. A hazard that does nothing because the rider is
+immune (blinking or on the rocket's *pass* list) is not in `hits`.
 
 Pick test for every pickup: `magnetT > 0 and d <= magnetRadius` (8, any
 height), or, for a normal pickup, `d <= pickHalfWidth` (1.4) and `h <= pickMaxH`
@@ -458,9 +479,9 @@ happens.
 | `jetski` (shark fin) | moves. Without `leap`: on the water, height `finHeight` (1.4): hard hit `shark`. With `leap`: see 7.1 | pass |
 | `jelly` (code-built) | hovers from `jellyLow` (1.2) to `jellyHigh` (3.2): if `d <= hitHalfWidth` and `top > jellyLow` and `h < jellyHigh`: soft hit. Foil does not help. Duck or go round | pass |
 | `gust`, `berg` | always: `pushV = item.push`, `pushEnd = item.s + item.len`, set `PUSH` | |
-| `bolt` | always an effect; if riding with `w >= boltMinWall` (0.5): `nitroT = max(nitroT, boltTime)` (1.5), `points += boltScore * comboMult(combo)` (100), set `BOOST` ("ride high") | |
+| `bolt` | always an effect, at any `x` (no sideways width test); if riding with `w >= boltMinWall` (0.5): `nitroT = max(nitroT, boltTime)` (1.5), `points += boltScore * comboMult(combo)` (100), refresh the combo timer, set `BOOST` ("ride high") | |
 | `ramp` (new, code-built) | riding, not `noLaunch`, `d <= rampHalfWidth` (1.8): `launch('ramp', rampVy)` (15), `nRamp += 1`. In the air with `launch == 'hop'` and `tick - launchTick <= perfectEarlyTicks` and not `noLaunch` and `d <= rampHalfWidth`: the same launch with `perfect` forced | |
-| `vent` | as `ramp` with `ventHalfWidth` (1.8) and `ventVy` (17) | |
+| `vent` | as `ramp` with `ventHalfWidth` (1.8) and `ventVy` (17); a vent is not counted in `nRamp` | |
 | `prompt` | no rule | |
 
 Near miss: passing a `rock`, `coral`, `ice`, `surfer` or non-leaping `jetski`
@@ -488,7 +509,7 @@ leapItem = -1
 So a dodge is only paid to a rider the shark was really aimed at and who was
 not protected: move away, or press CROUCH as it comes and let it sail over. A
 rider beyond its reach (the top 2.5 m under a lip) is not attacked and earns
-nothing. Standing still, or hopping into it (a hop peaks at 2.0 m, inside the
+nothing. Standing still, or hopping into it (a hop peaks at 1.925 m, inside the
 shark's band), is a hit. Because a duck lasts 0.8 s and the warning comes
 1.0 s ahead, a counted duck always began after the `LEAP` event. If the shark
 was never armed (rider revived on top of it) it does nothing. The view draws
@@ -544,7 +565,9 @@ On a wiped state with `input.revive` and `revives < reviveMax`: `tick += 1`,
 `x = clamp(x, -a, a)`, `v = cruise * reviveSpeedMul` (0.8),
 `invulnT = reviveGrace` (2.5), `foamT = 0`, `duckT = 0`, `combo = 0`,
 `comboT = 0`, `tubeOpen = true`, `leapItem = -1`, `revives += 1`,
-`ev = REVIVE`. The flag is part of the recorded input, so a revived run
+`ev = REVIVE`, `hits = []`. Exactly these fields: everything else (`s`,
+`seg`, `nextItem`, `crouch`, `jumpBuf`, `shield`, the other timers, the
+counters) keeps its value, and none of 6.1 to 6.11 runs on that tick. The flag is part of the recorded input, so a revived run
 replays exactly. Paying for it is the game's business, never the sim's.
 
 ## 9. Tricks, combo, score
@@ -556,14 +579,18 @@ replays exactly. Paying for it is the game's business, never the sim's.
 `grabIndex` (1) is the 1-based grab the player has equipped.
 `tol = landToleranceDeg` (45, already multiplied by the board's `land`).
 
-Each air tick, with `J = input.jump`, `C = input.crouch`:
+Each air tick, with `J = input.jump`, `C = input.crouch`. The spin also needs
+`spin.level <= trickLevel`. A locked move falls through to the next branch:
+`J` and `C` with the backflip locked is a spin; `C` with the equipped grab
+locked does nothing.
 - `launch == 'hop'`: if `J`: `spin += spinDir * spinRateDeg * dt` (500). Nothing else.
 - big air (`lip`, `ramp`, `vent`):
   - `J` and `C` and the flip is usable: `flip += flipRateDeg * dt` (500).
   - else `J`: **the spin, with its guard.** Let `m = |spin|`,
     `whole = 360 * floor(m / 360)`.
-    - If `m == whole` (at rest on a whole turn, which includes 0): on the
-      first spinning tick of this air set
+    - If `m == whole` (at rest on a whole turn, which includes 0): if
+      `m == 0` (at the first spinning tick, and again whenever a released spin
+      has unwound to 0) set
       `spinDir = steer < 0 ? -1 : steer > 0 ? 1 : spinDir`; then
       `need = (360 - tol) / spinRateDeg` and the next turn **starts only if it
       fits**: `h + vh * need - 0.5 * gravity * need * need >= 0`. If it does
@@ -585,10 +612,13 @@ is left, to within `tol`. Only the backflip has no guard.
 
 Landing (`h <= 0`): `h = 0`, `vh = 0`, `mode = 'ride'`,
 `x = clamp(x, -(W - lipLandMargin), W - lipLandMargin)` (1.5), set `LAND`.
-- Hop: no score, no combo, never a stumble. `spin = 0`. A hop spin is for show.
+- Hop: no score, no combo, never a stumble; `lastTrick` and `lastLabel` keep
+  their values. A hop spin is for show.
 - Big air, with `offUpright(d) = min(|d| % 360, 360 - |d| % 360)`:
-  - `offUpright(flip) > tol`: an unfinished backflip: soft hit (8.2);
-    `lastTrick = 0`, `lastLabel = ''`. **A spin never causes a stumble.**
+  - `offUpright(flip) > tol`: an unfinished backflip: `lastTrick = 0`,
+    `lastLabel = ''`, then the air state is cleared (last bullet) and only
+    then the soft hit (8.2) is applied, so a foam wipe ends the tick with the
+    air state already cleared. **A spin never causes a stumble.**
   - else `turns = floor((|spin| + tol) / 360)`, `flips = round(|flip| / 360)`,
     `grabbed = grabTicks >= grabMinTicks` (10);
     `pts = turns * spin.score + flips * flip.score + (grabbed ? grabTicks * dt * grabScorePerSec * grab.mult : 0)` (200, 300, 300 per second).
@@ -597,29 +627,42 @@ Landing (`h <= 0`): `h = 0`, `vh = 0`, `mode = 'ride'`,
     `max(offUpright(spin), offUpright(flip)) <= cleanLandDeg` (12) add
     `cleanBonus` (100) and prefix `"Clean "`;
     when the label equals `prevLabel` multiply by `staleMul` (0.5);
-    `combo += 1`, `comboT = comboTime`, `bestCombo = max`; `pts *= comboMult(combo)`;
+    `combo += 1`, `comboT = comboTime`, `bestCombo = max(bestCombo, combo)`; `pts *= comboMult(combo)`;
     `points += pts`; counters (`nTricks`, `nSpins += turns`,
     `n720 += 1` if `turns >= 2`, `nFlips += flips`, `nGrabs`, `bestTrick`);
-    `prevLabel = label`. `lastTrick = pts`, `lastLabel = label`.
-  - `spin = flip = 0`, `grabTicks = 0`, `launch = ''`.
+    `prevLabel = label`. In both cases (also when `pts` is 0)
+    `lastTrick = pts`, `lastLabel = label`.
+- Every landing, hops included: `spin = flip = 0`, `grabTicks = 0`, `launch = ''`.
 
 What fits at the starting values (a turn takes 44 ticks, 0.733 s; a second
 turn needs another `(360 - tol) / 500` s to start):
 - Longboard and any board with `pop` 1.0: every big air fits one clean 360
   (lip 0.87 s, ramp 1.0 s, perfect ramp 1.2 s), with the rest of the air for
   a grab. A backflip (0.72 s) fits every big air.
-- A 720 needs 1.36 s with `tol` 45, 1.34 s with the Longboard (`land` 1.3),
-  1.38 s with the Trickster (`land` 0.8). So: the Longboard lands a rough 720
-  (not clean) from a perfect vent (1.36 s) and the stock tolerance misses it
-  by one tick; the Fish (`pop` 1.1) lands a clean 720 from a perfect vent
-  (1.50 s); the Trickster (`pop` 1.2) lands a clean 720 from a perfect ramp
-  (1.44 s) and from any vent.
+- A second turn is admitted only when the guard sees it fits, so the result
+  depends on the board's `pop` and `land` and on how the air began. Measured
+  on the built sim with JUMP held from the launch (a plain air starts the spin
+  after the late-perfect window, a perfect air from the launch tick; "hop onto
+  it" is the forced perfect of a hop that reaches the launcher, which starts
+  the air higher):
+
+  | Board | ramp | perfect ramp | vent | perfect vent | hop onto a vent |
+  | --- | --- | --- | --- | --- | --- |
+  | Longboard, Shortboard (`pop` 1.0) | clean 360 | clean 360 | clean 360 | clean 360 | rough 720 |
+  | Twin Fin (0.95) | clean 360 | clean 360 | clean 360 | clean 360 | clean 360 |
+  | Fish (1.1) | clean 360 | clean 360 | clean 360 | clean 720 | clean 720 |
+  | Big-Wave Gun (1.05) | clean 360 | clean 360 | clean 360 | rough 720 | clean 720 |
+  | Trickster (1.2) | clean 360 | clean 720 (rough with a late press) | clean 360 | clean 720 | clean 720 |
+
+  So the Longboard gets a 720 only from a hop onto a vent, the Fish is the
+  first board with a clean 720 from a perfect vent, and the Trickster lands
+  720s from perfect ramps.
 - The level linter checks ramps for `pop` 0.95 to 1.2 (section 10.4).
 
 ### 9.2 Combo
 `comboMult(n) = n <= 0 ? 1 : min(comboMax, 1 + comboStep * (n - 1))` (5, 0.5).
 A landed trick, a tube loop and a shark dodge add a step and set
-`comboT = comboTime` (5). "Refresh the combo timer" (perfect launch, near miss,
+`comboT = comboTime` (5); every step also sets `bestCombo = max(bestCombo, combo)`. "Refresh the combo timer" (perfect launch, near miss,
 smash, bolt) means: if `combo > 0` then `comboT = comboTime`. The timer runs
 only while riding outside a tube (6.7). A stumble or a popped shield resets it.
 
@@ -650,7 +693,9 @@ interface RunSummary { level: string; mode: RunMode; seed?: number; finished: bo
 ```
 `summarize(st, course, t, mode, seed?)` builds it; it is the only object the
 meta-game reads from a run. `spins` is the total of turns, `spins720` the
-number of landed tricks with two or more turns. The game shell sets `mode`
+number of landed tricks with two or more turns, `dist = floor(s)`,
+`seconds = ticks / tickHz`, `airSeconds` and `wallSeconds` likewise from
+`airTicks` and `wallTicks`. The game shell sets `mode`
 (`custom` for editor levels; a replay being watched is never summarized), and
 the meta-game pays nothing for `custom` (economy section 10).
 
@@ -879,8 +924,10 @@ choices, the course hash, and the Daily and weekly seeds (economy section 7).
 builds one long course. `levels` is `ALL_LEVELS` of `levels/index.ts` (the one
 pool for Endless and the Daily Challenge; the handoff package writes it out as
 `levels/campaign.json`), `campaign` is the number of leading levels that are
-campaign biomes (5; default all), `total` defaults to `endlessTotal` (60000
-world metres). `course.endless = true`, `speedStep = endlessSpeedStep`, every
+campaign biomes (5; default all; clamped to 1 .. `levels.length`), `total`
+defaults to `endlessTotal` (60000 world metres). `levels` may also hold
+format 1 files (converted as in 4.2). `course.id = 'endless'`,
+`course.endless = true`, `speedStep = endlessSpeedStep`, every
 segment's `speed` is `endlessWaveSpeed * speedScale` (10, so 35 m/s: chunk
 wave speeds are ignored, speed never drops at a biome change), and
 `capDist = speedStepDist * ceil((speedCap - speed) / endlessSpeedStep)` (5600).
@@ -928,12 +975,17 @@ Build, with running authored distance `S = 0`, world distance `D = 0`,
    first chunk where `r <= 0` (if none, the first chunk of the pool).
    Tube spacing: if the pick has a `closeOut` and
    `S - lastTube < endlessTubeMinGap` (250), take instead the next chunk in
-   pool order without one; if the pick has none and
+   pool order without one (the search wraps round to the start of the pool;
+   if every chunk has a tube the pick stays); if the pick has none and
    `S - lastTube > endlessTubeMaxGap` (450): take the first pool chunk with a
    `closeOut`, or, if the pool has none (Sunset Cove), the **generated tube
-   chunk**: id `tube-<count>`, length 130, `closeOut` `[30, 100]`, default
-   radius, a `dollar` every 3.5 authored metres from 30 while `s < 100` on
-   the loop path of rule 5b from `x = 0.2 * side`. (A 60 m span lasted 1.49
+   chunk**: id `tube-<count>` (`count` from 0 over the whole course), length
+   130, `closeOut` `[30, 100]`, default radius, a `dollar` at
+   `s = 30, 33.5, ..., 96.5` (20 coins) with
+   `x = round3(loopX(0.2 * side * W, side, false, ticks, t) / W)`,
+   `ticks = round((s - 30) * ls / cruise * tickHz)`, where `ls` is the
+   segment's length scale at `D` (stretch rule above, default wave speed) and
+   `cruise = cruiseAt(D + 30 * ls)` (the speed at its mouth). (A 60 m span lasted 1.49
    Longboard loops at 80 m/s, below the guarantee below; 70 m lasts 1.74.) `mirror = next() < 0.5` (always drawn). Add the
    chunk with its `prompt` items removed, with every `x` and `push` negated
    when `mirror`, with `tubeLoops = n >= endlessLoopFromBiome ? 1 : 0` (2); if
@@ -944,9 +996,9 @@ section 4.2. Pearls in Endless have `gem = -1` (they score but set no bit).
 The same seed always gives the same course. A replay stores the seed.
 
 What this guarantees (tested in `endless.test.ts` on 20 fixed seeds to
-`endlessTotal`): the first tube comes within 450 authored metres plus one
-chunk of the start (about 30 s into a first run, loop-free), so a new player
-meets a tube in the first Endless run; no two tubes are closer than
+`endlessTotal`): because `lastTube` starts at -10000, the first chunk after
+`transition-0` is always a tube (loop-free, a few seconds into a first run),
+so a new player meets a tube in the first Endless run; no two tubes are closer than
 `endlessTubeMinGap`; the gap between tubes is never more than
 `endlessTubeMaxGap` plus one chunk length, plus a transition chunk when a
 biome section ends inside the gap (the spacing rule is not applied to the
@@ -1029,7 +1081,12 @@ interface Replay { version: 3; level: string; mode: RunMode; seed?: number; tuni
   checkpoints?: { tick: number; s: number; v: number; x: number; vx: number; h: number; points: number; coins: number; mode: Mode }[];
   expect: { ticks: number; s: number; score: number; coins: number; gems: number; mode: Mode; cause: Cause } }
 class Recorder { frames: Frame[]; push(i: Input): void; finish(c: Course, t: Tuning, end: SimState, mode: RunMode, seed?: number): Replay }
-decodeFrames(frames: Frame[]): Input[]; runReplay(r: Replay, c: Course): SimState; replayMatches(r: Replay, end: SimState): boolean
+// finish re-runs the recorded input from createState once: it keeps only inputs that advanced the state (drops the
+// wait on a wiped or finished state), writes a checkpoint after every 300th tick, and sets course.total = course.length
+// for Endless (buildEndless with that total rebuilds the same course)
+decodeFrames(frames: Frame[]): Input[]
+runReplay(r: Replay, c: Course): SimState        // throws if r.course.hash != c.hash, before the first step
+replayMatches(r: Replay, end: SimState): boolean // exact: ticks, s (===), score, coins, gems, mode, cause
 ```
 Names other packages rely on and that must not be renamed without changing
 them too: everything above; in the web repo `ITEM_STYLE` and `hex` of
@@ -1058,9 +1115,12 @@ channel, (s) seconds; speeds m/s; plain numbers are factors or counts.
 ## 15. Replays and the parity tests
 A replay file (`replays/*.json`) is the `Replay` of section 13, version 3.
 - `tuning` is the complete tuning the run used. Load it from the replay.
-- `course.hash` must equal the `hash` of the course the port has built (from
-  the level id, or from `seed` and `course.total` for Endless and the Daily)
-  **before** the run starts. A mismatch means the level data differ (for
+- `course.hash` must equal the `hash` of the course the port has built
+  **before** the run starts: from `levels/<level>.json`, from
+  `levels/probes/<level>.json` for the rule probes, or, when `level` is
+  `endless`, with `buildEndless(endlessPool, seed, tuning, { campaign:
+  endlessCampaign, total: course.total })` (both lists in
+  `levels/campaign.json`). Daily and weekly runs are Endless courses too. A mismatch means the level data differ (for
   example a re-converted level) and is reported as such, not as a rule bug.
 - `frames` is run-length encoded input `[steer * 20, flags, count]`; apply the
   same input for `count` ticks. The counts add up to `expect.ticks`.
@@ -1075,16 +1135,33 @@ sim is built to be bit-exact (sections 1 and 16), and `score` contains
 diagnostic only, the test runner prints "floating-point mode differs" when
 `s` is within 1e-6 but not equal.
 
-The package holds 34 replays: for each of the six levels a clean run and a
-trick run (12); three idle runs; four Endless runs (two clean, two trick, one
-of them past 6000 m); three boards; and twelve rule probes, one for each of:
-a tube loop; a close-out wipe; a close-out absorbed by a shield; a rocket
-picked up in the air inside a tube opening it; a shield hit; a stumble into
-the foam; a revive; a perfect ramp; JUMP held through a whole ramp air (one
-clean 360, no stumble); a shark ducked; a shark not aimed (rider under the
-lip, no points); a rocket smash of each smashable id; a head start. Between
-them they must touch every item id of section 7 plus a leap, a lip launch on
-each side and a required loop, or generation fails.
+The package holds 35 replays (`replays/index.json` lists each with its end
+state), generated by `tools/handoff-gen.ts` with the bots of `tools/bots.ts`:
+- for each of the six levels a clean run (`<id>-clean`, finishes) and a
+  trick run (`<id>-tricks`, trick bot seed 1), both on `STOCK` (12);
+- three idle runs (`sunset-cove-idle`, `coral-shallows-idle`,
+  `hurricane-alley-idle`; each ends in a wipeout);
+- four Endless runs on `STOCK`: `endless-seed1-clean` to 6,500 m (past the
+  speed cap), `endless-seed2-clean`, `endless-seed4-tricks`,
+  `endless-seed5-tricks` (90 s each); a run cut off by the generator ends in
+  `ride` or `air`, which the port must reproduce like any other end;
+- three boards, the trick bot on Coral Shallows with the Shortboard, the Fish
+  and the Trickster (`board-<id>`);
+- thirteen rule probes on small levels written for them
+  (`levels/probes/*.json`, from `tools/probes.ts`), one for each of: a tube
+  loop (`probe-tube-loop`); a close-out wipe (`probe-closeout`); a close-out
+  absorbed by a shield (`probe-closeout-shield`); a rocket picked up in the
+  air inside a tube opening it (`probe-rocket-air`); a shield hit
+  (`probe-shield-hit`); a stumble then the foam (`probe-foam`, a crate then a
+  jellyfish); a revive (`probe-revive`); a perfect ramp
+  (`probe-perfect-ramp`); JUMP held through ramp airs, a clean 360 each, no
+  stumble (`probe-spin-held`); a shark ducked (`probe-shark-duck`); a shark
+  not aimed, rider high on the wall, nothing happens
+  (`probe-shark-unaimed`); a rocket smashing a rock, a buoy, a crate and an
+  ice block (`probe-rocket-smash`); and a head start (`probe-head-start`,
+  Endless seed 3 with Head Start level 1).
+Between them they touch every item id of section 7 (in `hits`) plus a leap,
+a lip launch on each side and a required loop, or generation fails.
 
 Tests in the web repo that state the rules: one unit test per rule of sections
 6 to 9, written with inline scripted inputs (they do not import the bots),
@@ -1093,7 +1170,12 @@ invulnerability", "one tube warning per tube", "tube room is enforced",
 "far from the shark = nothing", "a held crouch does not duck twice"; a
 property test (10,000 seeded random-input runs: no NaN, `|x| <= W`, record
 and replay identical); the migration tests and lint of section 10; the bots
-of 10.4; Endless determinism and the guarantees of section 11.
+of 10.4; Endless determinism and the guarantees of section 11; and
+`sim/test/golden.test.ts`, which replays every file of `replays/` on the
+current sim (course hash, every checkpoint, the end state) and requires the
+package's `data/` and `levels/` files to be copies of the repo's, so any
+change to the rules, the data or the levels fails it until the package is
+regenerated.
 
 ## 16. Porting notes (where C# differs from JavaScript)
 - `round(x)` here is `floor(x + 0.5)`. C#'s `Math.Round` rounds halves to even;

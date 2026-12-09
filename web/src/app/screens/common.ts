@@ -1,7 +1,7 @@
 // Pieces several screens share: the title bar with Back, the wallet pills,
 // the level theme colours of a card, and what a device calls each control.
 import { icon, money } from '../../ui';
-import { themeOf } from '../../view/themes';
+import { themeOf } from '../../scene/themes';
 import { app } from '../state';
 import type { Device } from '../prompts';
 

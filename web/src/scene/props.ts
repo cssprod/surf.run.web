@@ -1,9 +1,9 @@
 // One model or painted cut-out per level item for the new view, keyed by item
 // id (handoff/sim-spec.md section 7). The owner's painted objects and the
-// existing code-built models come unchanged from ../view/props.ts; the models
+// existing code-built models come unchanged from ./props-base.ts; the models
 // new in the remodel are in ./props-new.ts.
 //
-// Contract for every builder (as in view/props.ts):
+// Contract for every builder (as in props-base.ts):
 //  - metres; origin ON the water surface at the item's position; +Y is the
 //    water's normal; -Z is the direction the surfer travels (the player sees
 //    the +Z side first).
@@ -20,7 +20,7 @@
 //
 // Which key to use for an item: propKey(item.t, item.leap, item.sub).
 import * as THREE from 'three';
-import { PROPS as OLD } from '../view/props';
+import { PROPS as OLD } from './props-base';
 import { GHOSTS, beam, beamGem, leap, prompt, ramp, tubeMark, wax } from './props-new';
 
 export type PropBuilder = () => THREE.Object3D;

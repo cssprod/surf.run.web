@@ -1,0 +1,40 @@
+{
+ "format": 2,
+ "id": "probe-smash",
+ "name": "probe-smash",
+ "sky": "#87ceeb",
+ "water": "#1e90c8",
+ "chunks": [
+  {
+   "id": "rocket",
+   "length": 200,
+   "items": [
+    {
+     "t": "nitro",
+     "s": 10,
+     "x": 0
+    },
+    {
+     "t": "rock",
+     "s": 20,
+     "x": 0
+    },
+    {
+     "t": "coral",
+     "s": 30,
+     "x": 0
+    },
+    {
+     "t": "kelp",
+     "s": 40,
+     "x": 0
+    },
+    {
+     "t": "ice",
+     "s": 50,
+     "x": 0.1
+    }
+   ]
+  }
+ ]
+}

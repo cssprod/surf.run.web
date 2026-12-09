@@ -6,9 +6,8 @@
     "paths": {
       "@sim/*": ["../sim/src/*"],
       "@sim": ["../sim/src/index.ts"],
-      "@sim-old": ["../sim/old/src/index.ts"],
       "@meta/*": ["../meta/src/*"]
     }
   },
-  "include": ["src", "../sim/src", "../sim/data", "../sim/old/src", "../sim/old/data", "../levels"]
+  "include": ["src", "../sim/src", "../sim/data", "../levels"]
 }

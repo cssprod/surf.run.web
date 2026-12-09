@@ -69,7 +69,7 @@ export function planRun(save: Save, kind: RunKind, days: Days, random: () => num
 
 /** The course of a plan. Endless, weekly and Daily share the one pool (ALL_LEVELS). */
 export function courseOf(plan: RunPlan): Course {
-  if (plan.seed !== undefined) return buildEndless(ALL_LEVELS, plan.seed, plan.tuning);
+  if (plan.seed !== undefined) return buildEndless(ALL_LEVELS, plan.seed, plan.tuning, { campaign: registry.CAMPAIGN.length });
   if (!plan.level) throw new Error('courseOf: a level run needs a level');
   return compileLevel(plan.level.data, plan.tuning, plan.level.kind === 'level' ? parOf(plan.level.id) : 0);
 }

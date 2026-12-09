@@ -22,9 +22,9 @@ import * as THREE from 'three';
 import { EV, type CItem, type Course, type SimState, type Tuning } from '@sim/types';
 import { itemX } from '@sim/items';
 import { ITEM_STYLE } from '../items';
-import { Sky } from '../view/sky';
-import { tintArt } from '../view/sprites';
-import { themeOf, type Theme } from '../view/themes';
+import { Sky } from './sky';
+import { tintArt } from './sprites';
+import { themeOf, type Theme } from './themes';
 import { CameraRig } from './camera';
 import { ChannelPath, newPlaced } from './profile';
 import { PROPS, leapPose, propKey } from './props';
@@ -177,7 +177,7 @@ export class Scene {
     this.scene.fog = this.fog;
     this.scene.add(this.sky.group, this.hemi, this.sun, this.sun.target);
     this.channel = new ChannelMesh(this.water);
-    // after the opaque models and before the horizon (see view/sky.ts)
+    // after the opaque models and before the horizon (see sky.ts)
     this.channel.mesh.renderOrder = 1;
     this.scene.add(this.channel.mesh, this.spray.mesh, this.tube.group);
 

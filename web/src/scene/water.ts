@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import type { SectionPoint } from '@sim/section';
 import { newPlaced, type ChannelPath, type Placed } from './profile';
-import type { Theme } from '../view/themes';
+import type { Theme } from './themes';
 import { WAKE_N } from './wake';
 
 /** How many sub items (rolled over by a tube) can show through the wall at once. */
