@@ -1,6 +1,6 @@
 // Lightweight level editor: places items on a flattened barrel (distance x
 // angle) and saves level JSON in the format sim/compileLevel() reads.
-import { DEFAULT_TUNING, type Chunk, type Item, type LevelData } from '@sim';
+import { DEFAULT_TUNING, type Chunk, type Item, type LevelData } from '@sim-old';
 import { ALL_LEVELS } from '../../levels/index';
 import { ITEM_STYLE, hex } from './items';
 import { store } from './panel';

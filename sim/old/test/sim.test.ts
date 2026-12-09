@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_LEVELS } from '../../levels/index';
-import { hold, jumper, linerBot, pumper, type Bot } from '../../tools/bots';
+import { ALL_LEVELS } from '../../../levels/index';
+import { hold, jumper, linerBot, pumper, type Bot } from '../../../tools/bots';
 import {
   BOARDS, DEFAULT_TUNING as T, NO_INPUT, Recorder, applyBoard, buildEndless, compileLevel, createState,
   itemTheta, playerLevel, quantize, replayMatches, runReplay, step, xpForLevel,

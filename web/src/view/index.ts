@@ -1,7 +1,7 @@
 // Three.js view of the sim, in the open-channel cartoon look. The surfer
 // stays at z = 0 and the world scrolls past. Reads state, never writes it.
 import * as THREE from 'three';
-import { itemTheta, type Course, type SimState, type Tuning } from '@sim';
+import { itemTheta, type Course, type SimState, type Tuning } from '@sim-old';
 import { ITEM_STYLE } from '../items';
 import { MAT, ball, merge, part, rng } from './build';
 import { LEFT_GAP, LEFT_SCALE, LIP_X, LIP_Y, place, widthOf, type Placed } from './profile';

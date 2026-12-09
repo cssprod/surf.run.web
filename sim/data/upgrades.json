@@ -1,0 +1,104 @@
+[
+  {
+    "id": "up.magnet",
+    "name": "Magnet Time",
+    "keys": {
+      "magnetTime": [
+        9,
+        10,
+        11,
+        12,
+        13
+      ]
+    },
+    "prices": [
+      300,
+      600,
+      1200,
+      2400,
+      4500
+    ]
+  },
+  {
+    "id": "up.rocket",
+    "name": "Rocket Time",
+    "keys": {
+      "nitroTime": [
+        3.3,
+        3.6,
+        3.9,
+        4.2,
+        4.5
+      ]
+    },
+    "prices": [
+      300,
+      600,
+      1200,
+      2400,
+      4500
+    ]
+  },
+  {
+    "id": "up.hover",
+    "name": "Hover Time",
+    "keys": {
+      "foilTime": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "prices": [
+      300,
+      600,
+      1200,
+      2400,
+      4500
+    ]
+  },
+  {
+    "id": "up.wax",
+    "name": "Wax Kit",
+    "keys": {
+      "startShields": [
+        1,
+        1,
+        2
+      ],
+      "shieldMax": [
+        1,
+        2,
+        2
+      ]
+    },
+    "prices": [
+      800,
+      2000,
+      4000
+    ]
+  },
+  {
+    "id": "up.headstart",
+    "name": "Head Start",
+    "keys": {
+      "startDist": [
+        1000,
+        2000,
+        3000
+      ],
+      "headStartTime": [
+        2,
+        2,
+        2
+      ]
+    },
+    "prices": [
+      600,
+      1500,
+      3000
+    ]
+  }
+]

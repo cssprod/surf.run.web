@@ -4,7 +4,7 @@
 // Touch: drag up/down to carve, hold still to stall; in the air drag sideways
 // to spin, drag down to backflip, and a second finger grabs (left, middle or
 // right third of the screen picks the grab).
-import type { Input, Mode } from '@sim';
+import type { Input, Mode } from '@sim-old';
 
 const DEAD = 10;
 const HOLD_MS = 220;

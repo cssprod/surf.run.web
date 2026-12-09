@@ -4,13 +4,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALL_LEVELS } from '../../levels/index';
+import { ALL_LEVELS } from '../../../levels/index';
 import { buildEndless, compileLevel, createState, decodeFrames, replayMatches, step, type Replay } from '../src/index';
 
-const dir = path.resolve(__dirname, '../../handoff/replays');
+const dir = path.resolve(__dirname, '../../../handoff/replays');
 const names = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'index.json') : [];
 
-describe('golden replays', () => {
+// TODO(WP11): the old sim is frozen in sim/old/ while the new sim is built in
+// sim/src/. WP11 regenerates handoff/replays from the new sim and un-skips the
+// golden test (moved back to sim/test/golden.test.ts).
+describe.skip('golden replays (old sim, skipped until WP11)', () => {
   it('the package holds 20 to 30 replays', () => {
     expect(names.length).toBeGreaterThanOrEqual(20);
     expect(names.length).toBeLessThanOrEqual(30);

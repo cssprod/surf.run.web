@@ -6,7 +6,7 @@ import { ALL_LEVELS, BONUS, CAMPAIGN } from '../levels/index';
 import {
   BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, buildEndless, compileLevel, createState, quantize, step,
   type Course, type Replay, type Tuning,
-} from '../sim/src/index';
+} from '../sim/old/src/index';
 import { ITEM_STYLE, hex } from '../web/src/items';
 import { hold, idle, jumper, linerBot, tricksterBot, type Bot } from './bots';
 
@@ -166,7 +166,7 @@ export function build(root: string, opts: { frozen: boolean }): string {
   for (const dir of ['data', 'levels', 'replays']) fs.rmSync(path.join(out, dir), { recursive: true, force: true });
 
   for (const name of ['tuning', 'tricks', 'boards']) {
-    write(`data/${name}.json`, fs.readFileSync(path.join(root, 'sim/data', `${name}.json`), 'utf8'));
+    write(`data/${name}.json`, fs.readFileSync(path.join(root, 'sim/old/data', `${name}.json`), 'utf8'));
   }
   for (const l of ALL_LEVELS) write(`levels/${l.id}.json`, fs.readFileSync(path.join(root, 'levels', `${l.id}.json`), 'utf8'));
   write('levels/campaign.json', JSON.stringify({

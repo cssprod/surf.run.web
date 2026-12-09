@@ -2,7 +2,7 @@ import {
   BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, buildEndless, comboMult, compileLevel, createState,
   playerLevel, quantize, score, step,
   type Course, type Input, type LevelData, type SimState, type Tuning,
-} from '@sim';
+} from '@sim-old';
 import { ALL_LEVELS, BONUS, CAMPAIGN } from '../../levels/index';
 import { GameAudio } from './audio';
 import { vibrate } from './haptics';

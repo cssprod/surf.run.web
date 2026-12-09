@@ -1,5 +1,5 @@
 // Level registry. Campaign order matters: each level unlocks the next.
-import type { LevelData } from '../sim/src/index';
+import type { LevelData } from '../sim/old/src/index';
 import cove from './sunset-cove.json';
 import coral from './coral-shallows.json';
 import night from './bioluminescent-night.json';

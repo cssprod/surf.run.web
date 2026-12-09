@@ -8,8 +8,9 @@
 
 The rules of the game, written so they can be ported to C# line by line. The
 reference implementation is `sim/src/` in the web repo (`types.ts`,
-`lateral.ts`, `section.ts`, `course.ts`, `step.ts`, `items.ts`, `tricks.ts`,
-`loadout.ts`, `summary.ts`, `replay.ts`, re-exported by `index.ts`). Names in
+`lateral.ts`, `section.ts`, `hash.ts`, `course.ts`, `step.ts`, `items.ts`,
+`tricks.ts`, `loadout.ts`, `summary.ts`, `replay.ts`, re-exported by
+`index.ts`). Names in
 `code style` are keys in `data/tuning.json` unless stated; the value in
 brackets after a key is its starting value.
 
@@ -981,7 +982,7 @@ points), Rail Grab 1 (x1), Tail Grab 2 (x1.3), Backflip 3 (300), Stalefish 5
 ```ts
 type Tuning = typeof import('../data/tuning.json');
 const DEFAULT_TUNING: Tuning; const TRICKS; const BOARDS: Board[]; const UPGRADES: Upgrade[]; const STOCK: Tuning; const EV; const NO_INPUT: Input;
-compileLevel(d: LevelData, t?: Tuning, par?: number): Course
+compileLevel(d: LevelData | LegacyLevel, t?: Tuning, par?: number): Course   // LegacyLevel = format 1 (section 4.2)
 buildEndless(levels: LevelData[], seed: number, t?: Tuning, opts?: { total?: number; campaign?: number }): Course
 createState(c: Course, t?: Tuning): SimState
 step(prev: SimState, input: Input, t: Tuning, c: Course): SimState
@@ -1002,9 +1003,14 @@ lateralStep(o: { x: number; vx: number }, steer: number, crouch: boolean, air: b
 holdSteer(x: number, k: number, t: Tuning): number
 lipArcX(ticks: number, t: Tuning): number
 loopX(x0: number, dir: number, crouch: boolean, ticks: number, t: Tuning): number
+// also in lateral.ts (arithmetic only): PI, tubeRadius(t), inTubeAt(s, seg), noLaunchAt(s, seg, k, t),
+// slideStrength(k, t), wallFrac(x, t), verticalStep(o: { h; vh }, t), airTicks(vy, t), wrapX(x, W),
+// loopTicks(x0, steer, crouch, t, maxTicks?) (one loop from rest; the loop times of 10.4 start at x0 = 0), cruiseAt
 // section.ts (drawing and tools only; the only file with sin and cos)
 crossSection(x: number, scale: number, k: number, t: Tuning, out: { px: number; py: number; nx: number; ny: number; tilt: number }): void
 viewScale(s: number, c: Course, t: Tuning): number
+segAt(s: number, c: Course): number                                   // segment index holding s (binary search)
+// hash.ts: fnv1a32, rng, hex8(n) (8 lowercase hex digits)
 // replay.ts
 quantize(i: Input): Input
 type Frame = [steer20: number, flags: number, count: number]         // flags: bit0 jump, bit1 crouch, bit2 revive

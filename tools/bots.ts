@@ -3,7 +3,7 @@
 import {
   DEFAULT_TUNING as T, NO_INPUT, itemTheta, rng,
   type Course, type Input, type SimState,
-} from '../sim/src/index';
+} from '../sim/old/src/index';
 
 export type Bot = (st: SimState) => Input;
 
