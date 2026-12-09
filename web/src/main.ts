@@ -5,6 +5,7 @@ import {
 } from '@sim';
 import { ALL_LEVELS, BONUS, CAMPAIGN } from '../../levels/index';
 import { GameAudio } from './audio';
+import { vibrate } from './haptics';
 import { InputSource } from './input';
 import { ITEM_STYLE } from './items';
 import { addSection, store } from './panel';
@@ -125,6 +126,7 @@ function showScreen(html: string, acts: Record<string, () => void>, boxed = fals
   // The painted backdrop stands behind the menus; pause and results sit over the run.
   backdrop.className = phase !== 'menu' ? 'off' : home ? 'home' : 'soft';
   $('hud').classList.toggle('hide', phase === 'menu');
+  audio.setScene(phase === 'over' ? 'results' : 'menu');
   bindSliders(screen);
   screen.classList.remove('off');
   screenOpen = true;
@@ -136,12 +138,16 @@ function hideScreen(): void {
   screenOpen = false;
   backdrop.className = 'off';
   $('hud').classList.remove('hide');
+  audio.setScene('run');
   $('hud').classList.remove('dim');
 }
 screen.addEventListener('click', (e) => {
   const el = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
   if (!el || el.hasAttribute('disabled') || !screenOpen) return;
   audio.unlock();
+  audio.startMusic();
+  audio.play(el.dataset.act === 'back' ? 'back' : 'click');
+  vibrate('tap');
   actions[el.dataset.act!]?.();
 });
 const coinTag = (n: number | string): string => `<span class="coins"><i class="coin"></i><b class="num">${n}</b></span>`;
@@ -395,8 +401,8 @@ function onTick(now: number): void {
     shownBiome = biome;
     toast(`<b>${esc(course.biomes[biome]!.name)}</b>`, now, true);
   }
-  if (state.event === 'wipe') audio.play('wipe');
-  if (state.event === 'finish') audio.play('finish');
+  if (state.event === 'wipe') { audio.play('wipe'); vibrate('hit'); }
+  if (state.event === 'finish') { audio.play('finish'); vibrate('success'); }
   if (state.event === 'wipe' || state.event === 'finish') finish();
 }
 
