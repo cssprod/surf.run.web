@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ALL_LEVELS, PAR } from '../../levels/index';
-import { cleanBot, gemBot, idleBot, lineBot, loopBot, planBot, runBot, trickBot, yoyoBot } from '../../tools/bots';
+import { cleanBot, gemBot, idleBot, lineBot, loopBot, planBot, runBot, yoyoBot } from '../../tools/bots';
 import { computePar } from '../../tools/par';
 import { ENDLESS_SEED, RIVALS, buildRivals, endlessBoard, levelBoard, practiceSeed } from '../../tools/rivals';
 import type { RivalTable } from '../../meta/src/types';

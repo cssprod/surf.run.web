@@ -63,10 +63,11 @@ describe('LocalProvider', () => {
     expect((await p.top(monday, 2))[1]!.pid).toBe('me');
   });
 
-  it('the shipped placeholder has no CPU runs (nothing faked)', () => {
-    expect(RIVALS.placeholder).toBe(true);
-    expect(cpuEntries('endless')).toEqual([]);
-    expect(cpuEntries(dailyBoard('2027-03-01'))).toEqual([]);
+  it('the shipped table holds the bot runs of tools/rivals.ts (no placeholder; re-run in sim/test/levels.test.ts)', () => {
+    expect(RIVALS.placeholder).toBeUndefined();
+    expect(cpuEntries('endless').length).toBe(RIVALS.rivals.length);
+    expect(cpuEntries(dailyBoard('2027-03-01')).length).toBe(RIVALS.rivals.length);
+    expect(cpuEntries('endless').every((e) => e.cpu)).toBe(true);
   });
 
   it('forget removes every own row on this device', async () => {
