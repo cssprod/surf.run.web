@@ -1,0 +1,252 @@
+{
+ "about": "TEST FIXTURE: three rivals, made-up numbers for unit tests only. Never shipped.",
+ "rivals": [
+  "Coach Kai",
+  "Mako",
+  "Pearl"
+ ],
+ "boards": {
+  "level:sunset-cove": [
+   {
+    "name": "Coach Kai",
+    "score": 6000,
+    "dist": 2400,
+    "seconds": 80,
+    "coins": 120,
+    "surfboard": "longboard",
+    "replay": "rivals/coach-kai.json"
+   },
+   {
+    "name": "Mako",
+    "score": 7500,
+    "dist": 3000,
+    "seconds": 85,
+    "coins": 150,
+    "surfboard": "shortboard",
+    "replay": "rivals/mako.json"
+   },
+   {
+    "name": "Pearl",
+    "score": 9000,
+    "dist": 3600,
+    "seconds": 90,
+    "coins": 180,
+    "surfboard": "fish",
+    "replay": "rivals/pearl.json"
+   }
+  ],
+  "endless": [
+   {
+    "name": "Coach Kai",
+    "score": 8000,
+    "dist": 3200,
+    "seconds": 80,
+    "coins": 120,
+    "surfboard": "longboard",
+    "replay": "rivals/coach-kai.json"
+   },
+   {
+    "name": "Mako",
+    "score": 11000,
+    "dist": 4400,
+    "seconds": 85,
+    "coins": 150,
+    "surfboard": "shortboard",
+    "replay": "rivals/mako.json"
+   },
+   {
+    "name": "Pearl",
+    "score": 14000,
+    "dist": 5600,
+    "seconds": 90,
+    "coins": 180,
+    "surfboard": "fish",
+    "replay": "rivals/pearl.json"
+   }
+  ]
+ },
+ "practice": [
+  [
+   {
+    "name": "Coach Kai",
+    "score": 5000,
+    "dist": 3000,
+    "seconds": 80,
+    "coins": 120,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Mako",
+    "score": 7000,
+    "dist": 6000,
+    "seconds": 85,
+    "coins": 150,
+    "surfboard": "shortboard"
+   },
+   {
+    "name": "Pearl",
+    "score": 9000,
+    "dist": 9000,
+    "seconds": 90,
+    "coins": 180,
+    "surfboard": "fish"
+   }
+  ],
+  [
+   {
+    "name": "Coach Kai",
+    "score": 5100,
+    "dist": 3100,
+    "seconds": 80,
+    "coins": 120,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Mako",
+    "score": 7100,
+    "dist": 6100,
+    "seconds": 85,
+    "coins": 150,
+    "surfboard": "shortboard"
+   },
+   {
+    "name": "Pearl",
+    "score": 9100,
+    "dist": 9100,
+    "seconds": 90,
+    "coins": 180,
+    "surfboard": "fish"
+   }
+  ],
+  [
+   {
+    "name": "Coach Kai",
+    "score": 5200,
+    "dist": 3200,
+    "seconds": 80,
+    "coins": 120,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Mako",
+    "score": 7200,
+    "dist": 6200,
+    "seconds": 85,
+    "coins": 150,
+    "surfboard": "shortboard"
+   },
+   {
+    "name": "Pearl",
+    "score": 9200,
+    "dist": 9200,
+    "seconds": 90,
+    "coins": 180,
+    "surfboard": "fish"
+   }
+  ],
+  [
+   {
+    "name": "Coach Kai",
+    "score": 5300,
+    "dist": 3300,
+    "seconds": 80,
+    "coins": 120,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Mako",
+    "score": 7300,
+    "dist": 6300,
+    "seconds": 85,
+    "coins": 150,
+    "surfboard": "shortboard"
+   },
+   {
+    "name": "Pearl",
+    "score": 9300,
+    "dist": 9300,
+    "seconds": 90,
+    "coins": 180,
+    "surfboard": "fish"
+   }
+  ],
+  [
+   {
+    "name": "Coach Kai",
+    "score": 5400,
+    "dist": 3400,
+    "seconds": 80,
+    "coins": 120,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Mako",
+    "score": 7400,
+    "dist": 6400,
+    "seconds": 85,
+    "coins": 150,
+    "surfboard": "shortboard"
+   },
+   {
+    "name": "Pearl",
+    "score": 9400,
+    "dist": 9400,
+    "seconds": 90,
+    "coins": 180,
+    "surfboard": "fish"
+   }
+  ],
+  [
+   {
+    "name": "Coach Kai",
+    "score": 5500,
+    "dist": 3500,
+    "seconds": 80,
+    "coins": 120,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Mako",
+    "score": 7500,
+    "dist": 6500,
+    "seconds": 85,
+    "coins": 150,
+    "surfboard": "shortboard"
+   },
+   {
+    "name": "Pearl",
+    "score": 9500,
+    "dist": 9500,
+    "seconds": 90,
+    "coins": 180,
+    "surfboard": "fish"
+   }
+  ],
+  [
+   {
+    "name": "Coach Kai",
+    "score": 5600,
+    "dist": 3600,
+    "seconds": 80,
+    "coins": 120,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Mako",
+    "score": 7600,
+    "dist": 6600,
+    "seconds": 85,
+    "coins": 150,
+    "surfboard": "shortboard"
+   },
+   {
+    "name": "Pearl",
+    "score": 9600,
+    "dist": 9600,
+    "seconds": 90,
+    "coins": 180,
+    "surfboard": "fish"
+   }
+  ]
+ ]
+}
