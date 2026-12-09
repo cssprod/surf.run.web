@@ -40,9 +40,10 @@ export class Wake {
   reset(): void { this.filled = false; this.acc = 0; }
 
   setStyle(id: string | number | undefined): void {
-    this.rainbow = id === 'wake.rainbow';
-    if (typeof id === 'number') this.color.setHex(id);
-    else this.color.setHex(WAKE_COLORS[id ?? ''] ?? 0xffffff);
+    const key = typeof id === 'string' && !id.startsWith('wake.') ? `wake.${id}` : id;
+    this.rainbow = key === 'wake.rainbow';
+    if (typeof key === 'number') this.color.setHex(key);
+    else this.color.setHex(WAKE_COLORS[key ?? ''] ?? 0xffffff);
   }
 
   /** Record the rider; `riding` false in the air or wiped out. */

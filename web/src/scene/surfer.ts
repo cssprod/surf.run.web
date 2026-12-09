@@ -583,10 +583,11 @@ export class Surfer {
   private add = (p: Float32Array, w: number): void => {
     if (w <= 0) return;
     const T = this.tgt;
-    for (let i = 0; i < N; i++) T[i] += p[i]! * w;
+    for (let i = 0; i < N; i++) T[i] = T[i]! + p[i]! * w;
     this.wsum += w;
   };
   private deckArt: THREE.Texture | null;
+  private inc(i: number, v: number): void { this.tgt[i] = this.tgt[i]! + v; }
   // scratch
   private m = new THREE.Matrix4();
   private a = new THREE.Vector3(); private b = new THREE.Vector3(); private c = new THREE.Vector3();
@@ -631,13 +632,13 @@ export class Surfer {
       part(ball(1, 12), 0x8fb4ff, { scale: [0.42, 0.03, 0.13], rot: [0, 0, 0], at: [0, -0.52, 0.18] }),
       part(ball(1, 10), 0x1a3a9a, { scale: [0.2, 0.025, 0.08], at: [0, -0.52, 0.56] }),
     ]), mat), new THREE.Mesh(merge([
-      part(torus(0.55, 0.04, 24), 0x9ec0ff, { rot: [Math.PI / 2, 0, 0], scale: [1, 1.6, 1], at: [0, -0.56, 0.2] }),
-      part(torus(0.32, 0.03, 20), 0xffffff, { rot: [Math.PI / 2, 0, 0], scale: [1, 1.6, 1], at: [0, -0.56, 0.2] }),
+      part(torus(0.55, 0.04, 24), 0x9ec0ff, { rot: [Math.PI / 2, 0, 0], scale: [1, 1.6, 1], at: [0, -0.4, 0.2] }),
+      part(torus(0.32, 0.03, 20), 0xffffff, { rot: [Math.PI / 2, 0, 0], scale: [1, 1.6, 1], at: [0, -0.4, 0.2] }),
     ]), MAT_GLOW));
     this.flame = new THREE.Mesh(merge([
       part(cyl(0.11, 0.13, 0.22, 10), 0x3a3f4a, { rot: [Math.PI / 2, 0, 0], at: [0, 0.12, 0.95] }),
-      part(cone(0.2, 0.9, 10), 0xff7a1f, { rot: [Math.PI / 2, 0, 0], at: [0, 0.12, 1.5] }),
-      part(cone(0.12, 0.62, 10), 0xffe14a, { rot: [Math.PI / 2, 0, 0], at: [0, 0.12, 1.36] }),
+      part(cone(0.2, 0.62, 10), 0xff7a1f, { rot: [Math.PI / 2, 0, 0], at: [0, 0.12, 1.36] }),
+      part(cone(0.13, 0.45, 10), 0xffe14a, { rot: [Math.PI / 2, 0, 0], at: [0, 0.12, 1.28] }),
       part(cone(0.06, 0.35, 8), 0xffffff, { rot: [Math.PI / 2, 0, 0], at: [0, 0.12, 1.22] }),
     ]), MAT_GLOW);
     this.ring = new THREE.Mesh(merge([
@@ -763,14 +764,14 @@ export class Surfer {
     // additive layers
     if (!o.air && !o.wiped) {
       // lean into the turn, counter-rotate the shoulders, drop the inside hand
-      T[HIP] += lean * 0.07;
-      T[ROLL] += -lean * 0.28;
-      T[PROLL] += -lean * 0.1;
-      T[YAW] += -lean * 0.22;
-      T[HL + 1] += lean > 0 ? lean * 0.2 : lean * 0.25;
-      T[HR + 1] += lean > 0 ? -lean * 0.25 : -lean * 0.2;
+      this.inc(HIP, lean * 0.07);
+      this.inc(ROLL, -lean * 0.16);
+      this.inc(PROLL, -lean * 0.1);
+      this.inc(YAW, -lean * 0.2);
+      this.inc(HL + 1, lean > 0 ? lean * 0.2 : lean * 0.25);
+      this.inc(HR + 1, lean > 0 ? -lean * 0.25 : -lean * 0.2);
       // ride bounce
-      T[HIP + 1] += Math.sin(t * 5.2) * 0.012;
+      this.inc(HIP + 1, Math.sin(t * 5.2) * 0.012);
       if (duck) {
         // the inside hand trails in the water
         const s = this.duckSide;
@@ -781,10 +782,10 @@ export class Surfer {
     if (o.stun && !o.wiped) {
       // windmilling arms and a wobble
       const ts = (t - this.stunAt) * 13;
-      T[HL] += -0.1; T[HL + 1] += Math.sin(ts) * 0.32; T[HL + 2] += Math.cos(ts) * 0.32;
-      T[HR + 1] += Math.sin(ts + 2.4) * 0.32; T[HR + 2] += Math.cos(ts + 2.4) * 0.32;
-      T[ROLL] += Math.sin(ts * 0.55) * 0.25;
-      T[HIP] += Math.sin(ts * 0.55) * 0.05;
+      this.inc(HL, -0.1); this.inc(HL + 1, Math.sin(ts) * 0.32); this.inc(HL + 2, Math.cos(ts) * 0.32);
+      this.inc(HR + 1, Math.sin(ts + 2.4) * 0.32); this.inc(HR + 2, Math.cos(ts + 2.4) * 0.32);
+      this.inc(ROLL, Math.sin(ts * 0.55) * 0.25);
+      this.inc(HIP, Math.sin(ts * 0.55) * 0.05);
     }
 
     const k = dt ? 1 - Math.exp(-rate * dt) : 1;
@@ -792,7 +793,7 @@ export class Surfer {
     for (let i = 0; i < N; i++) C[i] = C[i]! + (T[i]! - C[i]!) * k;
 
     // whole-rig motion
-    const bank = o.air || o.wiped ? 0 : -lean * (o.crouch || duck ? 0.42 : 0.3);
+    const bank = o.air || o.wiped ? 0 : -lean * (o.crouch || duck ? 0.34 : 0.24);
     this.rig.rotation.z += (bank - this.rig.rotation.z) * (dt ? 1 - Math.exp(-10 * dt) : 1);
     if (o.wiped) {
       const tw = t - this.wipeAt;

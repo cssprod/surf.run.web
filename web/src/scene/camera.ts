@@ -13,11 +13,18 @@ export const CAMERA_TUNING = {
   speedFrom: 35,
   height: 2.9,
   heightTop: 3.6,
-  /** share of the rider's sideways position followed, and how fast (1/s) */
+  /** share of the rider's sideways position followed (open; a tube follows fully), and how fast (1/s) */
   side: 0.8,
   follow: 5,
+  followTube: 9,
+  /** the follow leads by the sideways speed, so a steady carve or loop is not left behind */
+  lead: 0.8,
   lookAhead: 14,
   lookUp: 1.0,
+  /** share of the way from the camera's line to the rider's that the look point takes */
+  lookRider: 0.7,
+  /** the look point rises with the rider's height by this share */
+  lookAir: 0.85,
   /** how much the camera's lift leans from straight up toward the wall normal: open, tube */
   leanOpen: 0.3,
   /** roll as a share of the wall tilt in the open (the tube uses 1) */
@@ -35,6 +42,7 @@ export const CAMERA_TUNING = {
 export class CameraRig {
   readonly camera = new THREE.PerspectiveCamera(64, 1, 0.1, 1200);
   private cx = 0;
+  private lx = 0;
   private ch = 0;
   private started = false;
   private shakeA = 0;
@@ -54,23 +62,32 @@ export class CameraRig {
    * @param s rider's course position, @param x rider's x (reference m), @param h height above the water,
    * @param v forward speed, @param topSpeed the speed the height and fov reach their top at.
    */
-  update(path: ChannelPath, s: number, x: number, h: number, v: number, topSpeed: number,
+  update(path: ChannelPath, s: number, x: number, vx: number, h: number, v: number, topSpeed: number,
     boost: boolean, aspect: number, dt: number): void {
     const T = CAMERA_TUNING;
     const W = path.W;
     this.time += dt;
-    const target = x * T.side;
-    if (!this.started) { this.cx = target; this.ch = h; this.started = true; }
+    const kHere = path.kAt(s);
+    const side = T.side + (1 - T.side) * kHere;
+    const follow = T.follow + (T.followTube - T.follow) * kHere;
+    let target = (x + vx * T.lead / follow) * side;
+    if (target > W) target -= 2 * W; else if (target <= -W) target += 2 * W;
+    if (!this.started) { this.cx = target; this.lx = x; this.ch = h; this.started = true; }
     // lagged sideways follow; across the stitch at the top of a tube take the short way
     let d = target - this.cx;
     if (d > W) d -= 2 * W; else if (d < -W) d += 2 * W;
-    this.cx += d * Math.min(1, T.follow * dt);
+    this.cx += d * Math.min(1, follow * dt);
     if (this.cx > W) this.cx -= 2 * W; else if (this.cx <= -W) this.cx += 2 * W;
-    this.ch += (Math.max(0, h) * T.airFollow - this.ch) * Math.min(1, 4 * dt);
+    // the look point follows the rider fully (same lag), so the rider stays in frame on a lip
+    let dl = x + vx * T.lead / follow - this.lx;
+    if (dl > W) dl -= 2 * W; else if (dl < -W) dl += 2 * W;
+    this.lx += dl * Math.min(1, follow * dt);
+    if (this.lx > W) this.lx -= 2 * W; else if (this.lx <= -W) this.lx += 2 * W;
+    this.ch += (Math.max(0, h) - this.ch) * Math.min(1, 5 * dt);
 
     const sp = Math.min(1, Math.max(0, (v - T.speedFrom) / Math.max(1, topSpeed - T.speedFrom)));
     const back = T.back + T.backPerSpeed * Math.max(0, v - T.speedFrom);
-    const height = T.height + (T.heightTop - T.height) * sp + this.ch;
+    const height = T.height + (T.heightTop - T.height) * sp + this.ch * T.airFollow;
 
     const cs = s - back;
     const p = path.place(cs, this.cx, 0, this.p);
@@ -92,8 +109,9 @@ export class CameraRig {
     cam.up.set(-Math.sin(roll) * cy, Math.cos(roll), -Math.sin(roll) * sy);
 
     // look ahead at the followed line, a little off the water
-    const q = path.place(s + T.lookAhead, this.cx, 0, this.q);
-    const lu = T.lookUp + this.ch * 0.6;
+    const lookX = this.cx + (this.lx - this.cx) * T.lookRider;
+    const q = path.place(s + T.lookAhead, lookX, 0, this.q);
+    const lu = T.lookUp + this.ch * T.lookAir;
     ux = q.nx * lean; uy = 1 - lean + q.ny * lean; uz = q.nz * lean;
     l = Math.hypot(ux, uy, uz) || 1;
     let tx = q.x + (ux / l) * lu, ty = q.y + (uy / l) * lu, tz = q.z + (uz / l) * lu;

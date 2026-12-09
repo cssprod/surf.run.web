@@ -20,7 +20,7 @@ export default defineConfig({
   build: {
     outDir: '../dist',
     emptyOutDir: true,
-    rollupOptions: { input: { index: at('./web/index.html'), editor: at('./web/editor.html'), lab: at('./web/lab.html') } },
+    rollupOptions: { input: { index: at('./web/index.html'), editor: at('./web/editor.html'), lab: at('./web/lab.html'), lab2: at('./web/lab2.html'), lab3: at('./web/lab3.html') } },
   },
   test: {
     root: '.',

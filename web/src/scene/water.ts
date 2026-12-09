@@ -65,6 +65,20 @@ float noise(vec2 p) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
+vec2 hash2(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+// distance to the nearest cell edge of a moving Voronoi net: the caustic web
+float voro(vec2 p, float t) {
+  vec2 i = floor(p), f = fract(p);
+  float d1 = 8.0, d2 = 8.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(float(x), float(y));
+    vec2 o = 0.5 + 0.42 * sin(t + 6.2831 * hash2(i + g));
+    vec2 r = g + o - f;
+    float d = dot(r, r);
+    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+  }
+  return sqrt(d2) - sqrt(d1);
+}
 vec3 hue(float h) { return clamp(abs(fract(h + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
 
 void main() {
@@ -94,35 +108,40 @@ void main() {
   col = mix(col, uLip * 1.12, smoothstep(0.55, 0.95, stripe) * 0.26 * face);
   col = mix(col, uDeep, smoothstep(-0.55, -0.95, stripe) * 0.16 * face);
 
-  // ---- caustic net and sparkle on the floor and low faces
-  float low = 1.0 - smoothstep(0.25, 0.85, wall);
-  vec2 cp = vec2(across * 0.55, along * 0.32);
-  float ca = noise(cp + vec2(uTime * 0.31, -uTime * 0.17));
-  float cb = noise(cp * 1.37 + vec2(-uTime * 0.23, uTime * 0.29) + 4.7);
-  float caus = 1.0 - smoothstep(0.0, 0.085, abs(ca - cb));
-  float caus2 = 0.0;
-  if (uDetail > 0.5) {
-    float cc = noise(cp * 2.3 + vec2(uTime * 0.4, uTime * 0.11) + 9.1);
-    float cd = noise(cp * 2.9 + vec2(-uTime * 0.27, -uTime * 0.36) + 2.3);
-    caus2 = 1.0 - smoothstep(0.0, 0.07, abs(cc - cd));
+  // ---- caustic net and sparkle on the floor and low faces (faded with distance: no shimmer far away)
+  float low = 1.0 - smoothstep(0.3, 0.9, wall);
+  float near = 1.0 - smoothstep(30.0, 85.0, vDepth);
+  vec2 cp = vec2(across * 0.62, along * 0.5);
+  cp += (vec2(noise(cp * 0.6 + uTime * 0.12), noise(cp * 0.6 + 7.3 - uTime * 0.1)) - 0.5) * 1.6;
+  float caus = 0.0, caus2 = 0.0;
+  if (near > 0.0) {
+    caus = 1.0 - smoothstep(0.0, 0.075, voro(cp, uTime * 1.1));
+    if (uDetail > 0.5) caus2 = 1.0 - smoothstep(0.0, 0.08, voro(cp * 1.9 + 3.7, uTime * 1.4 + 2.0));
   }
-  col += mix(uLip, vec3(1.0), 0.45) * (caus * 0.34 + caus2 * 0.16) * low * (1.0 - isBack) * (1.0 - 0.6 * k);
+  float cw = low * (1.0 - isBack) * (1.0 - 0.5 * k) * near;
+  col = mix(col, mix(uLip, vec3(1.0), 0.35), clamp(caus * 0.26 + caus2 * 0.14, 0.0, 1.0) * cw);
+  // far away the net averages out into a slightly lighter floor
+  col = mix(col, uLip, 0.12 * low * (1.0 - near) * (1.0 - isBack));
 
   // ---- lighting: normal with ripples, glossy cartoon glints, sky fresnel
   vec3 n = normalize(vNormal);
   vec3 v = normalize(cameraPosition - vWorld);
   if (dot(n, v) < 0.0) n = -n;
-  float r1 = noise(vec2(across * 1.6 + uTime * 0.5, along * 0.7));
-  float r2 = noise(vec2(across * 1.6 + 3.1, along * 0.7 - uTime * 0.8));
-  n = normalize(n + vec3(r1 - 0.5, 0.0, r2 - 0.5) * 0.55);
+  float r1 = noise(vec2(across * 1.3 + uTime * 0.5, along * 0.6));
+  float r2 = noise(vec2(across * 1.3 + 3.1, along * 0.6 - uTime * 0.8));
+  n = normalize(n + vec3(r1 - 0.5, 0.0, r2 - 0.5) * 0.22);
   float ndv = max(dot(n, v), 0.0);
   float fres = pow(1.0 - ndv, 3.0);
-  col = mix(col, uSky, fres * 0.28 * open * (1.0 - isBack * 0.5));
+  col = mix(col, uSky, fres * 0.3 * open * (1.0 - isBack * 0.5));
   vec3 hv = normalize(uSunDir + v);
-  float spec = pow(max(dot(n, hv), 0.0), 60.0);
-  col += uSunCol * smoothstep(0.25, 0.5, spec) * 0.55 * open;
-  float sp = noise(vec2(across * 6.0, along * 4.5 + uTime * 1.3)) * noise(vec2(across * 2.3 - uTime * 0.9, along * 1.9));
-  col += uFoam * smoothstep(0.55, 0.62, sp) * 0.5 * (1.0 - isBack);
+  float spec = pow(max(dot(n, hv), 0.0), 90.0);
+  // tiny sun glints, denser where the sun reflects
+  float gl = noise(vec2(across * 11.0, along * 6.0 + uTime * 2.0)) * noise(vec2(across * 4.0 - uTime * 1.5, along * 3.0));
+  col += uSunCol * smoothstep(0.4, 0.8, spec) * (0.12 + smoothstep(0.4, 0.6, gl) * 0.6) * open;
+  // glossy highlight band high on each face (the painted waves' sheen)
+  float sheen = smoothstep(0.55, 0.8, wall) * smoothstep(1.0, 0.86, wall) * (1.0 - isBack);
+  col += vec3(1.0) * sheen * 0.16 * (0.6 + 0.4 * stripe) * open;
+  col += vec3(1.0) * smoothstep(0.62, 0.7, gl) * 0.55 * near * (1.0 - isBack);
 
   // ---- the tube: darker, greener, moving light bands, daylight at the exit
   if (k > 0.0) {
@@ -137,7 +156,7 @@ void main() {
   // ---- foam: crest curl on both lips, flecks below, wave back near the crest
   float foam = 0.0;
   float edgeN = noise(vec2(along * 0.4 - uTime * 0.7, sg * 3.0)) * 1.4 + noise(vec2(along * 2.3, sg * 7.0 + uTime)) * 0.5;
-  float crestF = smoothstep(uW - 1.6 - edgeN, uW - 0.35, ua);
+  float crestF = smoothstep(uW - 0.7 - edgeN * 0.7, uW - 0.15, ua);
   foam = max(foam, crestF * (1.0 - isBack));
   float backF = smoothstep(uCrest + 3.5 + edgeN * 2.0, uCrest, beyond) * isBack;
   foam = max(foam, backF);
@@ -145,7 +164,7 @@ void main() {
     float fl = noise(vec2(along * 1.9 - uTime * 3.0, ua * 1.4 - uTime * 1.7));
     foam = max(foam, smoothstep(0.72, 0.8, fl) * smoothstep(0.6, 1.0, wall) * 0.85);
   }
-  foam *= 1.0 - smoothstep(0.82, 1.0, k) * 0.75;   // a closed tube keeps only a faint seam
+  foam *= 1.0 - smoothstep(0.7, 0.97, k) * 0.92;   // a closed tube keeps only a faint seam
 
   // ---- the V wake behind the board (12 samples of the rider's last 0.8 s)
   float behind = uRiderS - along;
@@ -166,11 +185,14 @@ void main() {
     float spread = 0.45 + behind * 0.17;
     float sideW = 1.0 + wide * step(0.0, d * wide);              // the outside of a turn opens wider
     float ad = abs(d) / sideW;
-    float bead = 0.55 + 0.45 * smoothstep(0.35, 0.65, noise(vec2(across * 4.0, along * 1.6)));
-    float armW = 0.3 + behind * 0.025;
-    float arm = smoothstep(armW, armW * 0.35, abs(ad - spread)) * bead;
-    float churn = smoothstep(0.55 + behind * 0.05, 0.05, abs(d)) * smoothstep(9.0, 1.0, behind)
-      * (0.55 + 0.45 * noise(vec2(across * 5.0, along * 2.5 - uTime * 4.0)));
+    float bead = 0.3 + 0.7 * smoothstep(0.3, 0.62, noise(vec2(across * 3.2, along * 2.4 - uTime * 2.0)));
+    float armW = 0.16 + behind * 0.018;
+    float arm = smoothstep(armW, armW * 0.25, abs(ad - spread)) * bead;
+    // droplets of foam just outside each arm
+    float drop = smoothstep(0.8, 0.9, noise(vec2(across * 7.0, along * 5.0))) * smoothstep(armW * 3.0, armW, abs(ad - spread - armW * 1.5));
+    arm = max(arm, drop * 0.9);
+    float churn = smoothstep(0.32 + behind * 0.05, 0.05, abs(d)) * smoothstep(6.0, 1.0, behind)
+      * smoothstep(0.25, 0.6, noise(vec2(across * 5.0, along * 2.5 - uTime * 4.0)));
     float w = max(arm, churn) * smoothstep(0.4, 1.1, behind) * smoothstep(uWakeLen, uWakeLen * 0.35, behind) * on;
     vec3 wc = uWakeRainbow > 0.5 ? mix(vec3(1.0), hue(along * 0.04 + uTime * 0.2), 0.75) : uWakeCol;
     col = mix(col, wc, clamp(w, 0.0, 1.0));
@@ -182,7 +204,7 @@ void main() {
     vec3 fc = mix(uFoam, mix(uFoam, uLip, 0.45), sh * 0.6);
     col = mix(col, fc, clamp(foam, 0.0, 1.0));
   }
-  col += uGlowColor * uGlow * (caus * 0.3 + foam * 0.35);
+  col += uGlowColor * uGlow * (caus * near * 0.3 + foam * 0.35);
 
   // the tube wall lets through dark shapes of what it rolled over
   float alpha = mix(1.0, uAlphaTube, smoothstep(0.6, 1.0, k) * (1.0 - isBack));

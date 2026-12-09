@@ -10,7 +10,8 @@
     "typecheck": "tsc -p sim --noEmit && tsc -p sim/old --noEmit && tsc -p meta --noEmit && tsc -p web --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm test && vite build",
-    "handoff": "node tools/handoff.mjs"
+    "handoff": "node tools/handoff.mjs",
+    "levels": "LEVELS_WRITE=1 vitest run sim/test/migrate.test.ts"
   },
   "dependencies": {
     "three": "^0.187.0"
