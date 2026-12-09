@@ -1,0 +1,35 @@
+// Touch steering, pure: hold the left or right side of the play area; with
+// analog touch the steer grows with the distance from the middle (dead zone,
+// then touchMin, full at touchFull / sensitivity). Inside a tube any hold is a
+// full hold. Smoothing keeps small moves precise and big ones instant.
+import { INPUT_DEFAULTS, clamp } from './defaults';
+
+type D = typeof INPUT_DEFAULTS;
+
+/** Steer in [-1, 1] for a finger at `px` on an area starting at `left`, `width` wide. */
+export function touchSteer(
+  px: number, left: number, width: number, analog: boolean, sensitivity: number, inTube: boolean,
+  d: D = INPUT_DEFAULTS,
+): number {
+  if (!(width > 0)) return 0;
+  const r = (px - (left + width / 2)) / width;
+  const a = Math.abs(r);
+  if (a <= d.touchDead) return 0;
+  const sign = r < 0 ? -1 : 1;
+  if (!analog || inTube) return sign;
+  const full = Math.max(d.touchDead + 0.01, d.touchFull / clamp(sensitivity, 0.1, 10));
+  return sign * (d.touchMin + (1 - d.touchMin) * Math.min(1, (a - d.touchDead) / (full - d.touchDead)));
+}
+
+/**
+ * One smoothing step from `cur` toward `target` over `dtMs`. Small changes ease
+ * in with time constant `tauMs`; a change of `snap` or more, a release (target
+ * 0) or a change of side is taken at once.
+ */
+export function smoothSteer(cur: number, target: number, dtMs: number, tauMs: number, snap: number): number {
+  const delta = target - cur;
+  if (target === 0 || cur === 0 || (cur < 0) !== (target < 0)) return target;
+  const k = Math.min(1, Math.max(tauMs > 0 ? dtMs / tauMs : 1, Math.abs(delta) / snap));
+  const v = cur + delta * k;
+  return Math.abs(target - v) < 1e-4 ? target : v;
+}
