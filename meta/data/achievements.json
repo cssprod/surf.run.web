@@ -1,0 +1,25 @@
+{
+  "about": "Twenty achievements, three tiers (docs/economy.md section 8). value = a key of save.stats (see achievementValue in meta/src/achievements.ts). Rewards per tier are in economy.json.",
+  "achievements": [
+    { "id": "dist", "name": "Long Paddle", "desc": "Kilometres surfed", "value": "dist", "tiers": [50000, 300000, 1500000] },
+    { "id": "coins", "name": "Treasure Hunter", "desc": "Coins collected", "value": "coins", "tiers": [2000, 20000, 75000] },
+    { "id": "tricks", "name": "Trickster", "desc": "Tricks landed", "value": "tricks", "tiers": [25, 250, 1500] },
+    { "id": "combo", "name": "On a Roll", "desc": "Best combo", "value": "bestComboMult", "tiers": [2, 3.5, 5] },
+    { "id": "loops", "name": "Tube Rat", "desc": "Tube loops", "value": "loops", "tiers": [5, 50, 300] },
+    { "id": "tube3", "name": "Washing Machine", "desc": "Loops in one tube", "value": "bestTubeLoops", "tiers": [2, 3, 4] },
+    { "id": "sharks", "name": "Shark Dodger", "desc": "Leaping sharks dodged", "value": "dodges", "tiers": [5, 50, 250] },
+    { "id": "ducks", "name": "Limbo", "desc": "Sharks ducked under", "value": "ducks", "tiers": [3, 30, 150] },
+    { "id": "perfect", "name": "Perfect Pop", "desc": "Perfect launches", "value": "perfects", "tiers": [10, 100, 500] },
+    { "id": "near", "name": "Close Call", "desc": "Near misses", "value": "nearMisses", "tiers": [25, 250, 1500] },
+    { "id": "smash", "name": "Crate Crusher", "desc": "Rocket smashes", "value": "smashes", "tiers": [10, 100, 500] },
+    { "id": "gems", "name": "Gem Finder", "desc": "Level gems found", "value": "levelGems", "tiers": [12, 24, 36] },
+    { "id": "stars", "name": "Star Surfer", "desc": "Stars earned", "value": "stars", "tiers": [6, 12, 18] },
+    { "id": "endless", "name": "Endless Summer", "desc": "Metres in one Endless run", "value": "endlessBest", "tiers": [3000, 7000, 14000] },
+    { "id": "daily", "name": "Daily Rider", "desc": "Daily Challenges played", "value": "dailyPlayed", "tiers": [3, 20, 75] },
+    { "id": "medals", "name": "Medal Shelf", "desc": "Gold medals", "value": "goldMedals", "tiers": [1, 10, 40] },
+    { "id": "lips", "name": "Both Sides", "desc": "Runs with a launch off both lips", "value": "bothLipsRuns", "tiers": [1, 20, 100] },
+    { "id": "spin720", "name": "Spin Doctor", "desc": "720s landed", "value": "spins720", "tiers": [1, 10, 50] },
+    { "id": "flips", "name": "Flip Out", "desc": "Backflips landed", "value": "flips", "tiers": [5, 50, 250] },
+    { "id": "hitless", "name": "Flawless", "desc": "A level without a hit: 1 level, all 6, all 6 with three stars", "value": "hitlessScore", "tiers": [1, 6, 7] }
+  ]
+}

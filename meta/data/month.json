@@ -1,0 +1,12 @@
+{
+  "about": "Monthly trophy (docs/economy.md section 7, second wave). Each month has one themed set; sets cycle in this order from launchMonth. Items of a month are sold on the Past Swells shelf from pastAfterMonths (economy.json) on.",
+  "launchMonth": "2027-01",
+  "sets": [
+    { "id": "cove", "name": "Sunset Cove", "deck": "deck.m-cove", "wake": "wake.m-cove", "shorts": "shorts.m-cove" },
+    { "id": "coral", "name": "Coral Shallows", "deck": "deck.m-coral", "wake": "wake.m-coral", "shorts": "shorts.m-coral" },
+    { "id": "night", "name": "Bioluminescent Night", "deck": "deck.m-night", "wake": "wake.m-night", "shorts": "shorts.m-night" },
+    { "id": "storm", "name": "Hurricane Alley", "deck": "deck.m-storm", "wake": "wake.m-storm", "shorts": "shorts.m-storm" },
+    { "id": "arctic", "name": "Arctic Fjord", "deck": "deck.m-arctic", "wake": "wake.m-arctic", "shorts": "shorts.m-arctic" },
+    { "id": "lava", "name": "Lava Tubes", "deck": "deck.m-lava", "wake": "wake.m-lava", "shorts": "shorts.m-lava" }
+  ]
+}

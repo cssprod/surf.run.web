@@ -1,0 +1,196 @@
+{
+  "about": "Every number of the meta-game (docs/economy.md). Starting values; tune in the beta.",
+  "coins": {
+    "coinValueStep": 0.1,
+    "ghostGemCoins": 5
+  },
+  "stars": {
+    "each": {
+      "coins": 100,
+      "gems": 1
+    },
+    "all": {
+      "coins": 200,
+      "gems": 2
+    },
+    "bits": {
+      "flag": 1,
+      "trophy": 2,
+      "gems": 4
+    }
+  },
+  "xp": {
+    "levelUpCoinsPerLevel": 30,
+    "ladder": [
+      {
+        "level": 5,
+        "gems": 3,
+        "title": "Grom"
+      },
+      {
+        "level": 10,
+        "gems": 4,
+        "title": "Ripper"
+      },
+      {
+        "level": 15,
+        "gems": 5,
+        "title": "Charger"
+      },
+      {
+        "level": 20,
+        "gems": 6,
+        "title": "Pro"
+      },
+      {
+        "level": 25,
+        "gems": 7,
+        "title": "Legend"
+      },
+      {
+        "level": 30,
+        "gems": 10,
+        "title": "Kahuna"
+      }
+    ],
+    "legacyXpPerLevel": 1500
+  },
+  "revive": {
+    "freePerDay": 1,
+    "gems": 2,
+    "lifeguard": [
+      {
+        "gems": 1,
+        "freePerDay": 1
+      },
+      {
+        "gems": 1,
+        "freePerDay": 2
+      }
+    ]
+  },
+  "gift": [
+    {
+      "coins": 100,
+      "gems": 0
+    },
+    {
+      "coins": 150,
+      "gems": 0
+    },
+    {
+      "coins": 200,
+      "gems": 0
+    },
+    {
+      "coins": 100,
+      "gems": 1
+    },
+    {
+      "coins": 300,
+      "gems": 0
+    },
+    {
+      "coins": 400,
+      "gems": 0
+    },
+    {
+      "coins": 500,
+      "gems": 3
+    }
+  ],
+  "missions": {
+    "perDay": 3,
+    "coins": 100,
+    "xp": 500,
+    "setBonusCoins": 150,
+    "setBonusGems": 1,
+    "tierMinLevel": [
+      1,
+      5,
+      12
+    ],
+    "freeSwapsPerDay": 1
+  },
+  "challenge": {
+    "medalDist": [
+      2500,
+      6000,
+      12000
+    ],
+    "medalCoins": [
+      100,
+      200,
+      300
+    ],
+    "goldGems": 1,
+    "trickNames": [
+      "Spin",
+      "Rail Grab",
+      "Tail Grab",
+      "Backflip"
+    ]
+  },
+  "month": {
+    "medalPoints": [
+      1,
+      2,
+      3
+    ],
+    "thresholds": [
+      12,
+      30,
+      55
+    ],
+    "rewardCoins": 500,
+    "rewardGems": 5,
+    "shortsPrice": 800,
+    "pastPrices": {
+      "deck": 1200,
+      "wake": 900,
+      "shorts": 800
+    },
+    "pastAfterMonths": 2
+  },
+  "achievements": {
+    "tiers": [
+      {
+        "coins": 50,
+        "gems": 0
+      },
+      {
+        "coins": 150,
+        "gems": 1
+      },
+      {
+        "coins": 400,
+        "gems": 2
+      }
+    ]
+  },
+  "goal": {
+    "starWithin": 0.15,
+    "missionWithin": 0.2,
+    "rivalWithin": 0.1
+  },
+  "leaderboard": {
+    "localOwnRuns": 10,
+    "sharedTopMax": 50,
+    "rowMaxBytes": 300,
+    "plausibleScorePerSecond": 400,
+    "plausibleCoinScore": 10,
+    "plausibleMaxSpeed": 80,
+    "retentionDays": {
+      "daily": 7,
+      "weekly": 35,
+      "allTime": 180
+    },
+    "aroundDefault": 5
+  },
+  "gate": {
+    "aMin": 12,
+    "aMax": 19,
+    "bMin": 3,
+    "bMax": 9
+  }
+}

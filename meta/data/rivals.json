@@ -1,0 +1,7 @@
+{
+  "placeholder": true,
+  "about": "PLACEHOLDER written by WP4 so imports link. It holds no runs on purpose: CPU rivals show only real bot runs, so until tools/rivals.ts (WP7) writes this file from bot runs the boards show the player alone. Schema: RivalTable in meta/src/types.ts.",
+  "rivals": ["Coach Kai", "Mako", "Pearl", "Nalu", "Tiki", "Reef", "Luna", "Bolt", "Shelly"],
+  "boards": {},
+  "practice": []
+}

@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALL_LEVELS } from '../../../levels/index';
+import { ALL_LEVELS } from '../../../levels/legacy/index';
 import { buildEndless, compileLevel, createState, decodeFrames, replayMatches, step, type Replay } from '../src/index';
 
 const dir = path.resolve(__dirname, '../../../handoff/replays');

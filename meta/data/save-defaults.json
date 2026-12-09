@@ -1,0 +1,32 @@
+{
+  "v": 2,
+  "coins": 0,
+  "gems": 0,
+  "xp": 0,
+  "runs": 0,
+  "best": {},
+  "boards": ["longboard"],
+  "board": "longboard",
+  "grab": 0,
+  "cosmetics": { "owned": ["deck.palm", "wake.white", "shorts.hibiscus"], "deck": "deck.palm", "wake": "wake.white", "shorts": "shorts.hibiscus" },
+  "upgrades": {},
+  "headStartOn": true,
+  "daily": {
+    "day": "", "maxDay": "",
+    "missions": [], "swapped": false, "bonusPaid": false,
+    "giftStep": 0, "giftDay": "", "reviveDay": "", "freeRevivesUsed": 0,
+    "challenge": { "utcDay": "", "best": 0, "medal": 0 }
+  },
+  "month": { "id": "", "points": 0, "claimed": 0 },
+  "achievements": {},
+  "stats": {},
+  "profile": { "pid": "", "name": "" },
+  "seen": [],
+  "settings": {
+    "music": 0.7, "sfx": 0.7, "haptics": true, "shake": true, "flashes": true, "reduceMotion": false,
+    "control": "touch", "touchAnalog": true, "sens": 1, "tiltRange": 25, "tiltDead": 2, "tiltInvert": false,
+    "crouchToggle": false, "holdAssist": true, "buttons": "both", "buttonSize": 1,
+    "quality": "auto", "fps": false,
+    "online": "off", "tester": "", "unlockAll": false
+  }
+}

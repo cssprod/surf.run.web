@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ALL_LEVELS, BONUS, CAMPAIGN } from '../levels/index';
+import { ALL_LEVELS, BONUS, CAMPAIGN } from '../levels/legacy/index';
 import {
   BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, buildEndless, compileLevel, createState, quantize, step,
   type Course, type Replay, type Tuning,
@@ -168,7 +168,7 @@ export function build(root: string, opts: { frozen: boolean }): string {
   for (const name of ['tuning', 'tricks', 'boards']) {
     write(`data/${name}.json`, fs.readFileSync(path.join(root, 'sim/old/data', `${name}.json`), 'utf8'));
   }
-  for (const l of ALL_LEVELS) write(`levels/${l.id}.json`, fs.readFileSync(path.join(root, 'levels', `${l.id}.json`), 'utf8'));
+  for (const l of ALL_LEVELS) write(`levels/${l.id}.json`, fs.readFileSync(path.join(root, 'levels', 'legacy', `${l.id}.json`), 'utf8'));
   write('levels/campaign.json', JSON.stringify({
     campaign: CAMPAIGN.map((l) => l.id), bonus: BONUS.map((l) => l.id), endlessPool: ALL_LEVELS.map((l) => l.id),
   }, null, 2) + '\n');

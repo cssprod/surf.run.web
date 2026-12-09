@@ -1,0 +1,160 @@
+// Save version 2 and the pure migration (docs/economy.md section 11).
+// `migrate` writes nothing: the shell's store writes `backup` and the save.
+import { BOARDS } from '../../sim/src/types';
+import defaultsJson from '../data/save-defaults.json';
+import { DEFAULTS, LEVEL_IDS } from './catalog';
+import { migrateXp } from './xp';
+import type { LevelBest, MigrateResult, Save } from './types';
+
+export const SAVE_KEY = 'surfrun.save';
+export const BACKUP_V1_KEY = 'surfrun.save.v1';
+export const BACKUP_BAD_KEY = 'surfrun.save.bad';
+export const SAVE_VERSION = 2;
+
+const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+
+/** A fresh save. `profile.pid` is empty until `ensureProfile` (names.ts) gives it one. */
+export function defaultSave(): Save {
+  return clone(defaultsJson) as unknown as Save;
+}
+
+export function defaultBest(): LevelBest {
+  return { score: 0, dist: 0, done: false, stars: 0, gemMask: 0 };
+}
+
+type Obj = Record<string, unknown>;
+const isObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x);
+const num = (x: unknown, d = 0): number => (typeof x === 'number' && Number.isFinite(x) ? x : d);
+
+/** Allowed values of string settings; anything else falls back to the default. */
+const ENUMS: Record<string, readonly string[]> = {
+  control: ['touch', 'tilt'],
+  buttons: ['both', 'left', 'right'],
+  quality: ['auto', 'high', 'medium', 'low'],
+  online: ['off', 'on'],
+};
+
+/**
+ * Explicit merge: every field of `def` is present in the result with `val`'s
+ * value when it has the same type, else the default. Fields of `val` that
+ * `def` does not know are kept unchanged (a newer patch may have added them).
+ */
+function merge(def: unknown, val: unknown, key = ''): unknown {
+  if (Array.isArray(def)) return Array.isArray(val) ? clone(val) : clone(def);
+  if (isObj(def)) {
+    if (!isObj(val)) return clone(def);
+    const out: Obj = clone(val);
+    for (const k of Object.keys(def)) out[k] = merge(def[k], val[k], k);
+    return out;
+  }
+  if (typeof def === 'number') return num(val, def);
+  if (typeof def === 'string' && typeof val === 'string') {
+    const allowed = ENUMS[key];
+    return allowed && !allowed.includes(val) ? def : val;
+  }
+  return typeof val === typeof def ? val : def;
+}
+
+function numRecord(x: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (isObj(x)) for (const [k, v] of Object.entries(x)) if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+  return out;
+}
+
+const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((s): s is string => typeof s === 'string') : []);
+
+/** Repairs references after a merge: owned lists contain the defaults, equipped ids are owned. */
+function normalize(s: Save): Save {
+  const boardIds = new Set(BOARDS.map((b) => b.id));
+  s.boards = [...new Set([DEFAULTS.board, ...strings(s.boards).filter((b) => boardIds.has(b))])];
+  if (!s.boards.includes(s.board)) s.board = DEFAULTS.board;
+  const owned = new Set([DEFAULTS.deck, DEFAULTS.wake, DEFAULTS.shorts, ...strings(s.cosmetics.owned)]);
+  s.cosmetics.owned = [...owned];
+  if (!owned.has(s.cosmetics.deck) || !s.cosmetics.deck.startsWith('deck.')) s.cosmetics.deck = DEFAULTS.deck;
+  if (!owned.has(s.cosmetics.wake) || !s.cosmetics.wake.startsWith('wake.')) s.cosmetics.wake = DEFAULTS.wake;
+  if (!owned.has(s.cosmetics.shorts) || !s.cosmetics.shorts.startsWith('shorts.')) s.cosmetics.shorts = DEFAULTS.shorts;
+  s.upgrades = numRecord(s.upgrades);
+  s.achievements = numRecord(s.achievements);
+  s.stats = numRecord(s.stats);
+  s.seen = strings(s.seen);
+  const best: Record<string, LevelBest> = {};
+  for (const [id, b] of Object.entries(isObj(s.best) ? s.best : {})) best[id] = merge(defaultBest(), b) as LevelBest;
+  s.best = best;
+  s.daily.missions = (Array.isArray(s.daily.missions) ? s.daily.missions : [])
+    .filter(isObj)
+    .map((m) => merge({ id: '', goal: 1, have: 0, done: false, carried: false }, m) as Save['daily']['missions'][number])
+    .filter((m) => m.id !== '');
+  if (s.legacy !== undefined) {
+    const lb: Record<string, { score: number; dist: number }> = {};
+    if (isObj(s.legacy) && isObj(s.legacy.best)) {
+      for (const [id, b] of Object.entries(s.legacy.best)) if (isObj(b)) lb[id] = { score: num(b.score), dist: num(b.dist) };
+    }
+    if (Object.keys(lb).length) s.legacy = { ...s.legacy, best: lb };
+    else delete s.legacy;
+  }
+  return s;
+}
+
+/** Version 1 (no `v`): today's `{ coins, xp, best, settings: { volume, sens, unlockAll } }`, maybe with boards. */
+function fromV1(o: Obj): Save {
+  const s = defaultSave();
+  s.coins = Math.max(0, Math.floor(num(o.coins)));
+  s.xp = migrateXp(num(o.xp));
+  const keep = new Set([...LEVEL_IDS, 'endless']);
+  const legacy: Record<string, { score: number; dist: number }> = {};
+  if (isObj(o.best)) {
+    for (const [id, b] of Object.entries(o.best)) {
+      if (!keep.has(id) || !isObj(b)) continue; // `custom` and unknown ids are dropped
+      const done = b.done === true;
+      s.best[id] = { ...defaultBest(), dist: Math.max(0, num(b.dist)), done, stars: done && id !== 'endless' ? 1 : 0 };
+      legacy[id] = { score: Math.max(0, num(b.score)), dist: Math.max(0, num(b.dist)) };
+    }
+  }
+  if (Object.keys(legacy).length) s.legacy = { best: legacy };
+  // every kept best is at least one run played: opens Endless and the Daily as for a new player after a run
+  s.runs = Object.keys(s.best).length;
+  if (isObj(o.settings)) {
+    const st = o.settings;
+    if (typeof st.volume === 'number') { s.settings.music = st.volume; s.settings.sfx = st.volume; }
+    if (typeof st.sens === 'number') s.settings.sens = st.sens;
+    if (typeof st.unlockAll === 'boolean') s.settings.unlockAll = st.unlockAll;
+  }
+  s.boards = strings(o.boards);
+  if (typeof o.board === 'string') s.board = o.board;
+  return normalize(s);
+}
+
+/**
+ * Reads the stored text of `surfrun.save` (null when absent). Pure and total.
+ * - null or empty: a fresh save.
+ * - no `v`: version 1, migrated; backup of the old text under `surfrun.save.v1`.
+ * - `v` 2: every missing field defaulted, unknown fields kept.
+ * - `v` above 2: a save from a newer build. Defaults are returned with
+ *   `ask: 'newer'` and the text as backup under `surfrun.save.bad`; the shell
+ *   must not overwrite the stored save unless the player chooses Start fresh.
+ * - anything else (not JSON, not an object, a bad `v`): defaults and the text under `surfrun.save.bad`.
+ */
+export function migrate(raw: string | null): MigrateResult {
+  if (raw === null || raw.trim() === '') return { save: defaultSave() };
+  let o: unknown;
+  try { o = JSON.parse(raw); } catch { o = undefined; }
+  const bad: MigrateResult = { save: defaultSave(), backup: { key: BACKUP_BAD_KEY, raw } };
+  if (!isObj(o)) return bad;
+  if (o.v === undefined || o.v === 1) {
+    try { return { save: fromV1(o), backup: { key: BACKUP_V1_KEY, raw } }; } catch { return bad; }
+  }
+  if (typeof o.v !== 'number' || !Number.isInteger(o.v) || o.v < 1) return bad;
+  if (o.v > SAVE_VERSION) return { ...bad, ask: 'newer' };
+  try {
+    const s = merge(defaultsJson, o) as Save;
+    s.v = 2;
+    return { save: normalize(s) };
+  } catch {
+    return bad;
+  }
+}
+
+/** The text to store under `surfrun.save`. */
+export function serialize(save: Save): string {
+  return JSON.stringify(save);
+}

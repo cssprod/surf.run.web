@@ -1,0 +1,50 @@
+{
+  "about": "Shop catalogue (docs/economy.md section 3). Boards come from sim/data/boards.json and the sim upgrades from sim/data/upgrades.json; only their shop text is here. up.coin and up.lifeguard are meta-only and defined here alone. Price 0 with an unlock = earned only.",
+  "defaults": { "board": "longboard", "deck": "deck.palm", "wake": "wake.white", "shorts": "shorts.hibiscus" },
+  "upgradeText": {
+    "up.magnet": { "desc": "Magnet lasts 9, 10, 11, 12, 13 seconds." },
+    "up.rocket": { "desc": "Rocket lasts 3.3, 3.6, 3.9, 4.2, 4.5 seconds." },
+    "up.hover": { "desc": "Hover lasts 7, 8, 9, 10, 11 seconds." },
+    "up.wax": { "desc": "Level 1 starts with a shield, level 2 carries two, level 3 starts with two." },
+    "up.headstart": { "desc": "Endless only, switchable: start about 1, 2 or 3 km in, at that speed, on a short rocket." }
+  },
+  "metaUpgrades": [
+    { "id": "up.coin", "name": "Coin Value", "desc": "Each level adds 10% to the coins a run pays into your wallet.", "prices": [300, 600, 1200, 2400, 4500] },
+    { "id": "up.lifeguard", "name": "Lifeguard", "desc": "Level 1: a paid revive costs 1 gem. Level 2: two free revives a day.", "prices": [1500, 3500] }
+  ],
+  "upgradeOrder": ["up.magnet", "up.rocket", "up.hover", "up.coin", "up.wax", "up.headstart", "up.lifeguard"],
+  "cosmetics": [
+    { "id": "deck.palm", "kind": "deck", "name": "Palm", "desc": "Yellow with a cream stripe and a green palm.", "price": {} },
+    { "id": "deck.hibiscus", "kind": "deck", "name": "Hibiscus", "desc": "Red flowers on white.", "price": { "coins": 400 } },
+    { "id": "deck.stripe", "kind": "deck", "name": "Stripe", "desc": "One bold racing stripe.", "price": { "coins": 400 } },
+    { "id": "deck.lime", "kind": "deck", "name": "Lime", "desc": "Bright lime green.", "price": { "coins": 400 } },
+    { "id": "deck.sunset", "kind": "deck", "name": "Sunset", "desc": "Orange to purple.", "price": { "coins": 400 } },
+    { "id": "deck.sharkbite", "kind": "deck", "name": "Shark Bite", "desc": "A bite out of the tail.", "price": { "coins": 1200 } },
+    { "id": "deck.lightning", "kind": "deck", "name": "Lightning", "desc": "A yellow bolt on navy.", "price": { "coins": 1200 } },
+    { "id": "deck.lava", "kind": "deck", "name": "Lava", "desc": "Glowing cracks.", "price": { "gems": 15 } },
+    { "id": "deck.rainbow", "kind": "deck", "name": "Rainbow", "desc": "Every colour.", "price": { "gems": 25 } },
+    { "id": "deck.gold", "kind": "deck", "name": "Gold", "desc": "Earned with 18 stars.", "price": {}, "unlock": { "stars": 18 } },
+    { "id": "deck.kahuna", "kind": "deck", "name": "Kahuna", "desc": "Earned at level 30.", "price": {}, "unlock": { "level": 30 } },
+
+    { "id": "wake.white", "kind": "wake", "name": "White Water", "desc": "Classic white spray.", "price": {} },
+    { "id": "wake.aqua", "kind": "wake", "name": "Aqua", "desc": "Blue-green spray.", "price": { "coins": 300 } },
+    { "id": "wake.pink", "kind": "wake", "name": "Pink", "desc": "Pink spray.", "price": { "coins": 300 } },
+    { "id": "wake.gold", "kind": "wake", "name": "Gold", "desc": "Golden spray.", "price": { "coins": 300 } },
+    { "id": "wake.lime", "kind": "wake", "name": "Lime", "desc": "Lime spray.", "price": { "coins": 300 } },
+    { "id": "wake.violet", "kind": "wake", "name": "Violet", "desc": "Deep violet spray.", "price": { "coins": 800 } },
+    { "id": "wake.glitter", "kind": "wake", "name": "Glitter", "desc": "Sparkling spray.", "price": { "coins": 800 } },
+    { "id": "wake.rainbow", "kind": "wake", "name": "Rainbow", "desc": "A rainbow trail.", "price": { "gems": 20 } },
+    { "id": "wake.ember", "kind": "wake", "name": "Ember", "desc": "Earned at level 14.", "price": {}, "unlock": { "level": 14 } },
+
+    { "id": "shorts.hibiscus", "kind": "shorts", "name": "Hibiscus", "desc": "Orange with hibiscus flowers.", "price": {} },
+    { "id": "shorts.bluewave", "kind": "shorts", "name": "Blue Wave", "desc": "Blue waves.", "price": { "coins": 300 } },
+    { "id": "shorts.greenpalm", "kind": "shorts", "name": "Green Palm", "desc": "Green palms.", "price": { "coins": 300 } },
+    { "id": "shorts.redstripe", "kind": "shorts", "name": "Red Stripe", "desc": "Red stripes.", "price": { "coins": 300 } },
+    { "id": "shorts.purplestar", "kind": "shorts", "name": "Purple Star", "desc": "Purple with stars.", "price": { "coins": 300 } },
+    { "id": "shorts.sharktooth", "kind": "shorts", "name": "Shark Tooth", "desc": "Shark-tooth pattern.", "price": { "coins": 800 } },
+    { "id": "shorts.nightglow", "kind": "shorts", "name": "Night Glow", "desc": "Glows in the dark.", "price": { "coins": 800 } },
+    { "id": "shorts.golden", "kind": "shorts", "name": "Golden", "desc": "Shiny gold.", "price": { "gems": 15 } },
+    { "id": "shorts.storm", "kind": "shorts", "name": "Storm", "desc": "Earned at level 7.", "price": {}, "unlock": { "level": 7 } },
+    { "id": "shorts.aurora", "kind": "shorts", "name": "Aurora", "desc": "Earned at level 22.", "price": {}, "unlock": { "level": 22 } }
+  ]
+}

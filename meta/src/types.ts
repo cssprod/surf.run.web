@@ -58,6 +58,8 @@ export type CatalogKind = 'board' | 'deck' | 'wake' | 'shorts' | 'upgrade';
 export interface CatalogEntry {
   id: string; kind: CatalogKind; name: string; desc: string;
   price: { coins?: number; gems?: number };
+  /** upgrades only (added by WP4): coin price of level 1, 2, ...; `price` is the next level's */
+  prices?: number[];
   unlock?: { level?: number; stars?: number; achievement?: string };
 }
 
@@ -98,4 +100,69 @@ export interface PaymentProvider {
   available(): boolean;
   products(): Product[];
   purchase(id: string): Promise<PurchaseResult>;
+}
+
+// ---------------------------------------------------------------- added by WP4
+
+/** The two day strings of "now" (economy 7): local day for gift, missions and free revive; UTC day for the Daily course. */
+export interface Days { local: string; utc: string }
+
+/** One real bot run of a CPU rival (written by tools/rivals.ts into meta/data/rivals.json). */
+export interface RivalRun {
+  name: string; score: number; dist: number; seconds: number; coins: number; surfboard: string;
+  /** path of the rival's replay, level and all-time Endless boards only */
+  replay?: string;
+}
+/** meta/data/rivals.json. */
+export interface RivalTable {
+  /** true only in the placeholder shipped before tools/rivals.ts has run */
+  placeholder?: boolean;
+  rivals: string[];
+  /** board key (`level:<id>`, `endless`) -> rows */
+  boards: Record<string, RivalRun[]>;
+  /** seven practice-course tables, Monday first, used by `daily:*` and `endless:<week>` boards */
+  practice: RivalRun[][];
+}
+
+/** Synchronous key-value storage the shell passes in (localStorage in the browser, a Map in tests). */
+export interface KeyValueStore {
+  get(key: string): string | null;
+  set(key: string, value: string): void;
+  remove(key: string): void;
+  keys(): string[];
+}
+
+/** The one line the results screen shows under the numbers (economy 10). */
+export interface NextGoal {
+  kind: 'item' | 'star' | 'mission' | 'rival' | 'trick' | 'best';
+  text: string;
+  /** item id, mission id, rival name or trick name */
+  ref?: string;
+}
+
+/** Everything settleRun changed, for the results screen (economy 10). */
+export interface SettleReport {
+  /** false for `custom` runs and nothing else changed */
+  paid: boolean;
+  /** the local day is before save.daily.maxDay: daily sources paid nothing */
+  clockBack: boolean;
+  coinsRun: number; coinsGhost: number; coinsBonus: number;
+  /** wallet change from every source of this settle */
+  coins: number; gems: number;
+  newLevelGems: number[];
+  /** star bits newly earned (1 flag, 2 trophy, 4 gems) */
+  stars: number;
+  xp: number; levelBefore: number; levelAfter: number;
+  levelUps: { level: number; coins: number; gems: number; title?: string }[];
+  tricksUnlocked: string[];
+  newBestScore: boolean; newBestDist: boolean;
+  missions: { id: string; coins: number; xp: number }[];
+  missionBonus: boolean;
+  medal: { medal: number; before: number; coins: number; gems: number } | null;
+  achievements: { id: string; tier: number; coins: number; gems: number }[];
+  /** earned-only and monthly cosmetics granted */
+  items: string[];
+  /** level ids and 'endless' / 'daily' opened by this run */
+  unlocked: string[];
+  nextGoal: NextGoal | null;
 }

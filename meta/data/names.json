@@ -1,0 +1,7 @@
+{
+  "about": "Surf names: adjective + sea animal + two digits (docs/economy.md section 9). Fixed word lists, no typed text.",
+  "adjectives": ["Sunny", "Salty", "Breezy", "Lucky", "Speedy", "Happy", "Brave", "Mellow", "Zippy", "Bouncy", "Sandy", "Swift", "Jolly", "Clever", "Shiny", "Wavy", "Cosmic", "Golden", "Misty", "Stormy"],
+  "animals": ["Otter", "Dolphin", "Turtle", "Seal", "Puffin", "Crab", "Starfish", "Manta", "Orca", "Octopus", "Seahorse", "Pelican", "Walrus", "Narwhal", "Lobster", "Penguin", "Stingray", "Clownfish", "Urchin", "Marlin"],
+  "digitsMin": 10,
+  "digitsMax": 99
+}

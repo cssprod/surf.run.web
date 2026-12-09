@@ -1,0 +1,22 @@
+{
+  "about": "Daily missions (docs/economy.md section 7). One per group a local day, goal by tier (player level 1-4, 5-11, 12+). stat = a key of runStats(); op sum adds over runs, max keeps the best single run. needs: tube, leap, endless, daily, star, level:<id>. Text: {n} is the goal.",
+  "missions": [
+    { "id": "coins-total", "group": "collect", "text": "Collect {n} coins", "stat": "coins", "op": "sum", "goals": [300, 600, 1000], "needs": [] },
+    { "id": "coins-run", "group": "collect", "text": "Collect {n} coins in one run", "stat": "coins", "op": "max", "goals": [100, 170, 240], "needs": [] },
+    { "id": "gems", "group": "collect", "text": "Pick up {n} gems", "stat": "gems", "op": "sum", "goals": [2, 3, 4], "needs": [] },
+
+    { "id": "tricks", "group": "skill", "text": "Land {n} tricks", "stat": "tricks", "op": "sum", "goals": [5, 12, 20], "needs": [] },
+    { "id": "loops", "group": "skill", "text": "Loop tubes {n} times", "stat": "loops", "op": "sum", "goals": [2, 5, 8], "needs": ["tube"] },
+    { "id": "perfects", "group": "skill", "text": "{n} perfect launches", "stat": "perfects", "op": "sum", "goals": [2, 5, 10], "needs": [] },
+    { "id": "dodges", "group": "skill", "text": "Dodge {n} leaping sharks", "stat": "dodges", "op": "sum", "goals": [1, 3, 6], "needs": ["leap"] },
+    { "id": "combo", "group": "skill", "text": "Reach combo x{n}", "stat": "comboMult", "op": "max", "goals": [1.5, 2.5, 4], "needs": [] },
+    { "id": "lips", "group": "skill", "text": "Launch off both lips in one run", "stat": "bothLips", "op": "max", "goals": [1, 1, 1], "needs": [] },
+    { "id": "near", "group": "skill", "text": "{n} near misses", "stat": "nearMisses", "op": "sum", "goals": [5, 12, 25], "needs": [] },
+
+    { "id": "distance", "group": "journey", "text": "Surf {km} km", "stat": "dist", "op": "sum", "goals": [10000, 20000, 35000], "needs": [] },
+    { "id": "endless", "group": "journey", "text": "Reach {n} m in Endless", "stat": "endlessDist", "op": "max", "goals": [2500, 5000, 9000], "needs": ["endless"] },
+    { "id": "star", "group": "journey", "text": "Earn a star", "stat": "newStars", "op": "sum", "goals": [1, 1, 1], "needs": ["star"] },
+    { "id": "hitless", "group": "journey", "text": "Finish a level without a hit", "stat": "hitlessLevel", "op": "max", "goals": [1, 1, 1], "needs": [] },
+    { "id": "daily", "group": "journey", "text": "Play the Daily Challenge", "stat": "daily", "op": "max", "goals": [1, 1, 1], "needs": ["daily"] }
+  ]
+}

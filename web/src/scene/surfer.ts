@@ -1,2 +1,896 @@
-// Placeholder: re-exports the current surfer until the new one is written here.
-export * from '../view/surfer';
+// The surfer and his board for the Tube Rider-style view (docs/ART_DIRECTION.md,
+// "The surfer"). The same boy as before: messy brown hair, orange hibiscus
+// shorts, bead necklace, wristbands, yellow palm board (the owner's painted
+// deck). He is now an articulated rig: pelvis, torso and head are a small
+// hierarchy, arms and legs are placed each frame by two-bone IK in the board's
+// frame, so feet stay planted and hands can grab the rails.
+//
+// Frame: origin on the water under the middle of the board; +Y the water's
+// normal; the nose points down -Z (the direction of travel); the camera sees
+// the +Z side (his back). Metres, life size (the view may scale `root`).
+//
+// pose(o) is called once per frame with a reused SurferPose. It blends
+// smoothly between key poses and allocates nothing. setLoadout() rebuilds a
+// few geometries and is for menus and run start only.
+import * as THREE from 'three';
+import { MAT_GLOW, ball, box, cone, cyl, limb, merge, part, torus } from '../view/build';
+import { artMaterial } from '../view/sprites';
+
+// The old helpers stay reachable through this module (the placeholder re-exported them).
+export { surferBody, surfboard } from '../view/surfer';
+
+// ---------------------------------------------------------------- catalogue
+
+/** Board shapes by `sim/data/boards.json` id: deck length and width in metres, fins, tail. */
+export interface BoardShape { len: number; w: number; fins: 1 | 2 | 3; swallow: boolean }
+export const BOARD_SHAPES: Record<string, BoardShape> = {
+  longboard: { len: 2.06, w: 2.06 * (230 / 768), fins: 1, swallow: false },
+  shortboard: { len: 1.74, w: 0.5, fins: 3, swallow: false },
+  fish: { len: 1.62, w: 0.6, fins: 2, swallow: true },
+  twinfin: { len: 1.8, w: 0.55, fins: 2, swallow: false },
+  gun: { len: 2.3, w: 0.5, fins: 1, swallow: false },
+  trickster: { len: 1.64, w: 0.57, fins: 3, swallow: false },
+};
+
+/** Deck designs by catalogue id (`deck.*`, docs/economy.md 3.2). `rail` colours the board's body. */
+export interface DeckDesign { name: string; rail: number }
+export const DECKS: Record<string, DeckDesign> = {
+  'deck.palm': { name: 'Palm (the owner\'s art)', rail: 0xffd21f },
+  'deck.hibiscus': { name: 'Hibiscus', rail: 0xff4f93 },
+  'deck.stripe': { name: 'Stripe', rail: 0x1d3f8f },
+  'deck.lime': { name: 'Lime', rail: 0x7ccc1c },
+  'deck.sunset': { name: 'Sunset', rail: 0xff6a3d },
+  'deck.sharkbite': { name: 'Shark Bite', rail: 0x6f86a6 },
+  'deck.lightning': { name: 'Lightning', rail: 0x1a2350 },
+  'deck.lava': { name: 'Lava', rail: 0x2a1a16 },
+  'deck.rainbow': { name: 'Rainbow', rail: 0xffffff },
+  'deck.gold': { name: 'Gold', rail: 0xd9a514 },
+  'deck.kahuna': { name: 'Big Kahuna', rail: 0x8a5426 },
+};
+
+/** Wake and spray colours (`wake.*`). The wake itself is drawn by the scene; it reads `Surfer.wake`. */
+export interface WakeStyle { color: number; sparkle: boolean; rainbow: boolean }
+export const WAKES: Record<string, WakeStyle> = {
+  'wake.white': { color: 0xffffff, sparkle: false, rainbow: false },
+  'wake.aqua': { color: 0x6ff6ff, sparkle: false, rainbow: false },
+  'wake.pink': { color: 0xff8ad0, sparkle: false, rainbow: false },
+  'wake.gold': { color: 0xffd84a, sparkle: false, rainbow: false },
+  'wake.lime': { color: 0xc4ff5a, sparkle: false, rainbow: false },
+  'wake.violet': { color: 0xb48bff, sparkle: false, rainbow: false },
+  'wake.glitter': { color: 0xfff6d8, sparkle: true, rainbow: false },
+  'wake.rainbow': { color: 0xffffff, sparkle: false, rainbow: true },
+  'wake.ember': { color: 0xff8a3a, sparkle: true, rainbow: false },
+};
+
+/** Shorts (`shorts.*`): cloth, hems and waistband, printed flowers and their centres. */
+export interface ShortsStyle { main: number; hem: number; print: number; dot: number }
+export const SHORTS: Record<string, ShortsStyle> = {
+  'shorts.hibiscus': { main: 0xf47a1c, hem: 0xe2600f, print: 0xffe6bd, dot: 0xf47a1c },
+  'shorts.bluewave': { main: 0x2f7fe8, hem: 0x1d5cb8, print: 0xe8f6ff, dot: 0x8fd0ff },
+  'shorts.greenpalm': { main: 0x2fae52, hem: 0x1f7f3a, print: 0xfff2a0, dot: 0x2fae52 },
+  'shorts.redstripe': { main: 0xe3312f, hem: 0xffffff, print: 0xffffff, dot: 0xe3312f },
+  'shorts.purplestar': { main: 0x7d3fd8, hem: 0x5a28a8, print: 0xffe14a, dot: 0xffb800 },
+  'shorts.sharktooth': { main: 0x60748f, hem: 0x3f4f66, print: 0xffffff, dot: 0xe8edf3 },
+  'shorts.nightglow': { main: 0x1c2552, hem: 0x111833, print: 0x5ff6e0, dot: 0xb6fff3 },
+  'shorts.golden': { main: 0xe8b51c, hem: 0xc28d08, print: 0xfff6d2, dot: 0xe8b51c },
+  'shorts.storm': { main: 0x3c4450, hem: 0x262c35, print: 0xffe03a, dot: 0xffe03a },
+  'shorts.aurora': { main: 0x19b8a2, hem: 0x0f8577, print: 0xff8ae0, dot: 0xc9a2ff },
+};
+
+export interface Loadout {
+  /** board id from sim/data/boards.json (`longboard` ...). A `deck.*` id here is taken as the deck. */
+  board?: string;
+  /** board design, `deck.palm` ... (prefix optional) */
+  deck?: string;
+  /** wake colour, `wake.white` ... (prefix optional) */
+  wake?: string;
+  /** shorts, `shorts.hibiscus` ... (prefix optional) */
+  shorts?: string;
+}
+const withPrefix = (p: string, id: string | undefined, table: Record<string, unknown>, def: string): string => {
+  if (!id) return def;
+  const k = id.startsWith(p + '.') ? id : `${p}.${id}`;
+  return k in table ? k : def;
+};
+
+// ---------------------------------------------------------------- pose input
+
+/**
+ * What the view tells the surfer each frame. The first eleven fields are the
+ * old contract and stay required; everything after them is optional and makes
+ * the pose richer when given. Angles in radians, times in seconds.
+ */
+export interface SurferPose {
+  /** mode == 'air' */ air: boolean;
+  /** mode == 'wiped' */ wiped: boolean;
+  /** sim spin and flip, radians (spin about the board's normal, flip nose-up) */ spin: number; flip: number;
+  /** -1..1 sideways lean, + = toward +X; used when `lean` is absent */ carve: number;
+  /** in the air with grabTicks > 0 */ grab: boolean;
+  /** stumbling (soft hit): flails while true */ stun: boolean;
+  /** hover power-up (foilT > 0): strut under the board */ foil: boolean;
+  /** rocket (nitroT > 0): flame at the tail */ boost: boolean;
+  /** magnet (magnetT > 0): ring */ magnet: boolean;
+  /** clock in seconds; differences drive the blending */ time: number;
+  /** -1..1 sideways lean (steer or vx / steerSpeed); overrides `carve` */ lean?: number;
+  /** CROUCH held while riding: carve stance */ crouch?: boolean;
+  /** the timed duck is running (duckT > 0): deep tuck, inside hand in the water */ duck?: boolean;
+  /** launch kind in the air: 'hop' is the small jump; 'lip' | 'ramp' | 'vent' are big airs */ launch?: string;
+  /** height above the water and vertical speed (m, m/s): absorbs before landing, keeps the shadow on the water */ h?: number; vh?: number;
+  /** equipped grab, 1-based index into tricks.json grabs (1 Rail Grab ... 7 Superhero) */ grabIndex?: number;
+  /** a wax shield is carried (shield > 0): bubble */ shield?: boolean;
+  /** safety time (invulnT > 0 after a stumble, a revive or a tube exit): blinks */ blink?: boolean;
+}
+
+// ---------------------------------------------------------------- colours
+
+const SKIN = 0xdf8f55;
+const SKIN_DARK = 0xc9753f;
+const HAIR = 0x6b3216;
+const HAIR_LIGHT = 0x8f4a22;
+const BEAD = 0x4a2412;
+const BAND = 0x6a5a22;
+
+type V3 = [number, number, number];
+
+/** A five-petal flower lying on a surface whose outward direction is n. */
+function flower(p: THREE.BufferGeometry[], at: V3, n: V3, r: number, petal: number, dot: number): void {
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...n).normalize());
+  const e = new THREE.Euler().setFromQuaternion(q);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + 0.3;
+    const v = new THREE.Vector3(Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62, 0).applyQuaternion(q);
+    p.push(part(ball(1, 6), petal, { scale: [r * 0.52, r * 0.52, r * 0.2], rot: [e.x, e.y, e.z], at: [at[0] + v.x, at[1] + v.y, at[2] + v.z] }));
+  }
+  p.push(part(ball(r * 0.24, 5), dot, { at: [at[0] + n[0] * r * 0.18, at[1] + n[1] * r * 0.18, at[2] + n[2] * r * 0.18] }));
+}
+
+// ---------------------------------------------------------------- body parts
+// Limbs are built along +Y from 0 (the joint nearer the body) to their length.
+
+const THIGH = 0.4;
+const SHIN = 0.38;
+const UPPER = 0.28;
+const FORE = 0.26;
+/** pelvis-local hip joints, torso-local shoulders */
+const HIP_X = 0.1, HIP_Y = -0.04;
+const SH_X = 0.215, SH_Y = 0.41;
+/** deck top inside `lift`; ankles stand this high */
+const DECK_Y = 0.045;
+const ANKLE_Y = DECK_Y + 0.065;
+
+function thighGeo(s: ShortsStyle, side: number): THREE.BufferGeometry {
+  const p: THREE.BufferGeometry[] = [];
+  p.push(limb([0, 0, 0], [0, THIGH * 0.8, 0], 0.13, s.main));
+  p.push(part(torus(0.128, 0.024, 12), s.hem, { rot: [Math.PI / 2, 0, 0], at: [0, THIGH * 0.8, 0] }));
+  p.push(limb([0, THIGH * 0.7, 0], [0, THIGH, 0], 0.085, SKIN));
+  if (s.main === 0xe3312f) {
+    // red stripe: a white band down the outside
+    p.push(part(box(0.04, THIGH * 0.75, 0.05), 0xffffff, { at: [side * 0.125, THIGH * 0.4, 0] }));
+  } else {
+    flower(p, [side * 0.12, 0.12, 0.05], [side, 0, 0.4], 0.065, s.print, s.dot);
+    flower(p, [-side * 0.03, 0.2, 0.125], [-side * 0.2, 0, 1], 0.06, s.print, s.dot);
+    flower(p, [0.02, 0.24, -0.125], [0, 0, -1], 0.06, s.print, s.dot);
+  }
+  return merge(p);
+}
+const shinGeo = (): THREE.BufferGeometry => merge([limb([0, 0, 0], [0, SHIN, 0], 0.075, SKIN)]);
+function footGeo(): THREE.BufferGeometry {
+  return merge([part(ball(1, 8), SKIN_DARK, { scale: [0.08, 0.05, 0.145], at: [0, -0.035, -0.05] })]);
+}
+const upperGeo = (): THREE.BufferGeometry => merge([limb([0, 0, 0], [0, UPPER, 0], 0.066, SKIN)]);
+function foreGeo(): THREE.BufferGeometry {
+  return merge([
+    limb([0, 0, 0], [0, FORE, 0], 0.057, SKIN),
+    part(torus(0.06, 0.021, 10), BAND, { rot: [Math.PI / 2, 0, 0], at: [0, FORE * 0.82, 0] }),
+    part(ball(1, 8), SKIN_DARK, { scale: [0.068, 0.085, 0.06], at: [0, FORE + 0.06, 0] }),
+  ]);
+}
+function pelvisGeo(s: ShortsStyle): THREE.BufferGeometry {
+  const p: THREE.BufferGeometry[] = [];
+  p.push(part(ball(1, 12), s.main, { scale: [0.225, 0.18, 0.2], at: [0, 0.02, 0.01] }));
+  p.push(part(torus(0.18, 0.032, 14), s.hem, { rot: [Math.PI / 2, 0, 0], scale: [1.12, 1, 1], at: [0, 0.15, 0.0] }));
+  if (s.main === 0xe3312f) {
+    p.push(part(box(0.04, 0.2, 0.04), 0xffffff, { at: [0.215, 0.02, 0] }));
+    p.push(part(box(0.04, 0.2, 0.04), 0xffffff, { at: [-0.215, 0.02, 0] }));
+  } else {
+    // the print, mostly on the back (+Z, what the camera sees) and the sides
+    flower(p, [-0.09, 0.05, 0.19], [-0.3, 0.1, 1], 0.075, s.print, s.dot);
+    flower(p, [0.11, -0.03, 0.18], [0.4, 0, 1], 0.065, s.print, s.dot);
+    flower(p, [-0.205, 0.02, 0.02], [-1, 0.1, 0.2], 0.07, s.print, s.dot);
+    flower(p, [0.21, 0.04, -0.02], [1, 0.1, 0], 0.07, s.print, s.dot);
+  }
+  return merge(p);
+}
+function torsoGeo(): THREE.BufferGeometry {
+  const p: THREE.BufferGeometry[] = [];
+  p.push(limb([0, 0.08, 0.0], [0, 0.32, 0.0], 0.16, SKIN));
+  p.push(part(ball(1, 12), SKIN, { scale: [0.255, 0.14, 0.16], at: [0, 0.4, 0] }));
+  p.push(part(ball(0.078, 8), SKIN, { at: [SH_X, SH_Y, 0] }));
+  p.push(part(ball(0.078, 8), SKIN, { at: [-SH_X, SH_Y, 0] }));
+  // a shallow spine groove and shoulder blades so the back reads in the light
+  p.push(part(box(0.018, 0.22, 0.02), SKIN_DARK, { at: [0, 0.27, 0.158] }));
+  for (const s of [1, -1]) p.push(part(ball(1, 8), SKIN, { scale: [0.08, 0.085, 0.03], at: [s * 0.1, 0.36, 0.145] }));
+  // neck and bead necklace
+  p.push(limb([0, 0.44, 0], [0, 0.56, -0.01], 0.072, SKIN));
+  for (let i = 0; i < 15; i++) {
+    const a = (i / 15) * Math.PI * 2;
+    p.push(part(ball(0.027, 5), i % 5 === 0 ? 0xf2e2c0 : BEAD, { at: [Math.cos(a) * 0.115, 0.485 - 0.045 * Math.sin(a), Math.sin(a) * 0.11 - 0.005] }));
+  }
+  return merge(p);
+}
+function headGeo(): THREE.BufferGeometry {
+  const p: THREE.BufferGeometry[] = [];
+  const c: V3 = [0, 0.14, 0];
+  p.push(part(ball(0.215, 14), SKIN, { at: c }));
+  p.push(part(ball(0.055, 6), SKIN_DARK, { at: [-0.21, 0.12, 0.01] }));
+  p.push(part(ball(0.055, 6), SKIN_DARK, { at: [0.21, 0.12, 0.01] }));
+  // a face for spins and the shop preview
+  p.push(part(ball(0.034, 6), 0x2a1a12, { at: [-0.075, 0.17, -0.195] }));
+  p.push(part(ball(0.034, 6), 0x2a1a12, { at: [0.075, 0.17, -0.195] }));
+  p.push(part(torus(0.06, 0.014, 8), 0x9a3b2a, { rot: [0, 0, Math.PI], scale: [1, 0.7, 1], at: [0, 0.075, -0.2] }));
+  // the big tousled mop (the old model's hair, about the head centre)
+  p.push(part(ball(1, 12), HAIR, { scale: [0.27, 0.225, 0.275], at: [0, c[1] + 0.1, 0.035] }));
+  p.push(part(ball(1, 10), HAIR, { scale: [0.23, 0.17, 0.14], at: [0, c[1] - 0.02, 0.19] }));
+  const r = (i: number): number => Math.sin(i * 12.9898) * 0.5 + 0.5;
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + r(i) * 0.3;
+    const up = 0.25 + 0.75 * r(i + 40);
+    const rad = 0.24 * Math.cos(up * 1.25);
+    const x = Math.cos(a) * rad, z = Math.sin(a) * rad * 1.05;
+    p.push(part(cone(0.135, 0.2 + 0.07 * r(i + 9), 6), i % 3 ? HAIR : HAIR_LIGHT, {
+      rot: [Math.sin(a) * (1.25 - up * 0.8) + 0.15, 0, -Math.cos(a) * (1.25 - up * 0.8)],
+      at: [x, c[1] + 0.09 + 0.15 * up, 0.035 + z],
+    }));
+  }
+  return merge(p);
+}
+
+// ---------------------------------------------------------------- the board
+
+function boardGeo(shape: BoardShape, rail: number): THREE.BufferGeometry {
+  const p: THREE.BufferGeometry[] = [];
+  const hl = shape.len / 2;
+  const tailCut = shape.swallow ? 0.08 : 0;
+  p.push(part(ball(1, 18), rail, { scale: [shape.w * 0.49, 0.04, hl * 0.98 - tailCut], at: [0, 0, -tailCut] }));
+  const dark = new THREE.Color(rail).multiplyScalar(0.7).getHex();
+  const fin = (x: number, z: number, h: number): void => {
+    p.push(part(cone(0.075, h, 5), dark, { rot: [Math.PI, 0, 0], scale: [0.35, 1, 1], at: [x, -h / 2 - 0.02, z] }));
+  };
+  const tz = hl - 0.2;
+  if (shape.fins === 1) fin(0, tz, 0.22);
+  if (shape.fins === 2) { fin(-shape.w * 0.3, tz - 0.05, 0.17); fin(shape.w * 0.3, tz - 0.05, 0.17); }
+  if (shape.fins === 3) { fin(0, tz, 0.15); fin(-shape.w * 0.3, tz - 0.12, 0.15); fin(shape.w * 0.3, tz - 0.12, 0.15); }
+  return merge(p);
+}
+
+// Deck pictures. Longboard + palm is the owner's painted board, as it was.
+// Every other combination is painted once into a canvas that uses the board
+// art's outline as its mask (and draws the art itself for the palm design), so
+// the owner's deck keeps its shape and look on every board.
+const DECK_W_PX = 231, DECK_H_PX = 768;
+let maskImg: HTMLImageElement | null = null;
+const deckTextures = new Map<string, THREE.CanvasTexture>();
+const pendingDecks: Array<() => void> = [];
+
+function onMask(f: () => void): void {
+  if (!maskImg) {
+    maskImg = new Image();
+    maskImg.onload = () => { for (const g of pendingDecks.splice(0)) g(); };
+    maskImg.src = './art/board.webp';
+  }
+  if (maskImg.complete && maskImg.naturalWidth) f();
+  else pendingDecks.push(f);
+}
+
+function drawDesign(g: CanvasRenderingContext2D, id: string, W: number, H: number): void {
+  const rect = (c: string, x: number, y: number, w: number, h: number): void => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const flowerAt = (x: number, y: number, r: number, petal: string, dot: string): void => {
+    g.fillStyle = petal;
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      g.beginPath(); g.ellipse(x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, r * 0.55, r * 0.4, a, 0, Math.PI * 2); g.fill();
+    }
+    g.fillStyle = dot; g.beginPath(); g.arc(x, y, r * 0.25, 0, Math.PI * 2); g.fill();
+  };
+  const bolt = (cx: number, y0: number, y1: number, w: number, c: string): void => {
+    const h = y1 - y0;
+    g.fillStyle = c; g.beginPath();
+    g.moveTo(cx + w * 0.4, y0); g.lineTo(cx - w * 0.5, y0 + h * 0.55); g.lineTo(cx + w * 0.05, y0 + h * 0.5);
+    g.lineTo(cx - w * 0.4, y1); g.lineTo(cx + w * 0.5, y0 + h * 0.42); g.lineTo(cx - w * 0.05, y0 + h * 0.47);
+    g.closePath(); g.fill();
+  };
+  const grad = (stops: string[]): CanvasGradient => {
+    const gr = g.createLinearGradient(0, 0, 0, H);
+    stops.forEach((c, i) => gr.addColorStop(i / (stops.length - 1), c));
+    return gr;
+  };
+  switch (id) {
+    case 'deck.hibiscus':
+      rect('#ff4f93', 0, 0, W, H);
+      rect('#ffffff', W * 0.46, 0, W * 0.08, H);
+      [[0.3, 0.18, 34], [0.72, 0.32, 40], [0.28, 0.52, 44], [0.7, 0.7, 36], [0.36, 0.86, 30]].forEach(([x, y, r]) => flowerAt(x! * W, y! * H, r!, '#fff3f8', '#ffd21f'));
+      break;
+    case 'deck.stripe':
+      rect('#ffffff', 0, 0, W, H);
+      rect('#e3312f', W * 0.3, 0, W * 0.1, H); rect('#1d3f8f', W * 0.45, 0, W * 0.1, H); rect('#e3312f', W * 0.6, 0, W * 0.1, H);
+      break;
+    case 'deck.lime':
+      rect('#a6e22e', 0, 0, W, H);
+      rect('#2f7f1f', W * 0.47, 0, W * 0.06, H);
+      rect('#e9ffb0', 0, H * 0.2, W, 10); rect('#e9ffb0', 0, H * 0.8, W, 10);
+      break;
+    case 'deck.sunset':
+      g.fillStyle = grad(['#ffd23f', '#ff7a2a', '#ff4f7a', '#7a3fd8']); g.fillRect(0, 0, W, H);
+      g.fillStyle = '#fff2a0'; g.beginPath(); g.arc(W / 2, H * 0.78, W * 0.26, 0, Math.PI * 2); g.fill();
+      for (let i = 0; i < 4; i++) rect('#7a3fd8', 0, H * 0.78 + i * 18, W, 6);
+      break;
+    case 'deck.sharkbite': {
+      rect('#7d97b8', 0, 0, W, H);
+      rect('#eef3f8', W * 0.38, 0, W * 0.24, H);
+      g.fillStyle = '#1a2440';
+      for (let i = 0; i < 6; i++) {           // the bite: a row of tooth marks on the right rail
+        const y = H * 0.36 + i * 26;
+        g.beginPath(); g.moveTo(W, y); g.lineTo(W * 0.78, y + 13); g.lineTo(W, y + 26); g.closePath(); g.fill();
+      }
+      break;
+    }
+    case 'deck.lightning':
+      rect('#1a2350', 0, 0, W, H);
+      bolt(W / 2, H * 0.06, H * 0.94, W * 0.7, '#ffd21f');
+      bolt(W / 2, H * 0.12, H * 0.88, W * 0.35, '#fff6c0');
+      break;
+    case 'deck.lava': {
+      rect('#2a1a16', 0, 0, W, H);
+      g.strokeStyle = '#ff7a1a'; g.lineWidth = 7; g.lineCap = 'round';
+      let x = W * 0.5;
+      g.beginPath(); g.moveTo(x, 0);
+      for (let y = 40; y <= H; y += 48) { x = W * (0.35 + 0.3 * (Math.sin(y * 0.05) * 0.5 + 0.5)); g.lineTo(x, y); }
+      g.stroke();
+      g.lineWidth = 4;
+      for (let i = 0; i < 7; i++) {
+        const y = 80 + i * 95, s = i % 2 ? 1 : -1;
+        g.beginPath(); g.moveTo(W * 0.5, y); g.lineTo(W * (0.5 + s * 0.3), y + 30); g.lineTo(W * (0.5 + s * 0.42), y + 70); g.stroke();
+      }
+      g.strokeStyle = '#ffd23f'; g.lineWidth = 2; g.stroke();
+      break;
+    }
+    case 'deck.rainbow': {
+      const c = ['#ff3b3b', '#ff9a1f', '#ffe14a', '#4fd36a', '#2f9bff', '#8a4fff'];
+      c.forEach((col, i) => rect(col, 0, (H / c.length) * i, W, H / c.length + 1));
+      break;
+    }
+    case 'deck.gold': {
+      g.fillStyle = grad(['#fff0a0', '#e8b51c', '#b8860b', '#e8b51c', '#fff0a0']); g.fillRect(0, 0, W, H);
+      g.fillStyle = 'rgba(255,255,255,0.45)';
+      for (let i = 0; i < 4; i++) { g.save(); g.translate(0, 120 + i * 180); g.rotate(-0.5); g.fillRect(-W, 0, W * 3, 16); g.restore(); }
+      break;
+    }
+    case 'deck.kahuna': {
+      rect('#a86a34', 0, 0, W, H);
+      for (let y = 0; y < H; y += 22) rect(y % 44 ? '#94592a' : '#b87a40', 0, y, W, 11);
+      for (let i = 0; i < 5; i++) {
+        const y = 120 + i * 120;
+        g.fillStyle = '#19b8a2'; g.beginPath(); g.moveTo(W / 2, y); g.lineTo(W * 0.78, y + 50); g.lineTo(W * 0.22, y + 50); g.closePath(); g.fill();
+        g.fillStyle = '#f2e2c0'; g.beginPath(); g.arc(W / 2, y + 34, 9, 0, Math.PI * 2); g.fill();
+      }
+      break;
+    }
+    default:
+      rect('#ffd21f', 0, 0, W, H);
+  }
+}
+
+function deckTexture(deck: string, swallow: boolean): THREE.CanvasTexture {
+  const key = `${deck}|${swallow ? 1 : 0}`;
+  let t = deckTextures.get(key);
+  if (t) return t;
+  const cv = document.createElement('canvas');
+  cv.width = DECK_W_PX; cv.height = DECK_H_PX;
+  t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  deckTextures.set(key, t);
+  const tex = t;
+  onMask(() => {
+    const g = cv.getContext('2d')!;
+    const W = DECK_W_PX, H = DECK_H_PX;
+    g.clearRect(0, 0, W, H);
+    if (deck === 'deck.palm') {
+      g.drawImage(maskImg!, 0, 0, W, H);
+    } else {
+      // a cream rim like the painted board, then the design inset inside it
+      g.fillStyle = deck === 'deck.lava' || deck === 'deck.lightning' ? '#ffb020' : '#fff4dc';
+      g.fillRect(0, 0, W, H);
+      const inner = document.createElement('canvas');
+      inner.width = W; inner.height = H;
+      const ig = inner.getContext('2d')!;
+      drawDesign(ig, deck, W, H);
+      ig.globalCompositeOperation = 'destination-in';
+      ig.drawImage(maskImg!, W * 0.05, H * 0.018, W * 0.9, H * 0.964);
+      g.drawImage(inner, 0, 0);
+      g.globalCompositeOperation = 'destination-in';
+      g.drawImage(maskImg!, 0, 0, W, H);
+      g.globalCompositeOperation = 'source-over';
+    }
+    if (swallow) {
+      g.globalCompositeOperation = 'destination-out';
+      g.beginPath(); g.moveTo(W * 0.5, H * 0.9); g.lineTo(W * 0.2, H + 2); g.lineTo(W * 0.8, H + 2); g.closePath(); g.fill();
+      g.globalCompositeOperation = 'source-over';
+    }
+    tex.needsUpdate = true;
+  });
+  return t;
+}
+
+// ---------------------------------------------------------------- effects
+
+/** Soap-bubble material: clear in the middle, coloured rim with a little iridescence. Shared. */
+export const BUBBLE_MAT = new THREE.ShaderMaterial({
+  uniforms: { uColor: { value: new THREE.Color(0x39d5ff) }, uAlpha: { value: 1 } },
+  vertexShader: `varying vec3 vN; varying vec3 vV;
+    void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform vec3 uColor; uniform float uAlpha; varying vec3 vN; varying vec3 vV;
+    void main() {
+      vec3 n = normalize(vN);
+      float f = 1.0 - abs(dot(n, normalize(vV)));
+      vec3 iri = 0.22 * vec3(sin(n.x * 7.0), sin(n.y * 7.0 + 2.1), sin(n.z * 7.0 + 4.2));
+      vec3 c = mix(uColor + iri * f, vec3(1.0), pow(f, 5.0) * 0.7);
+      gl_FragColor = vec4(c, (0.07 + 0.85 * pow(f, 2.4)) * uAlpha);
+    }`,
+  transparent: true,
+  depthWrite: false,
+});
+
+// ---------------------------------------------------------------- key poses
+
+// Pose vector layout (board frame, metres and radians).
+const HIP = 0;      // pelvis centre x, y, z
+const PROLL = 3;    // pelvis roll
+const PITCH = 4;    // torso: + leans back toward the camera, - bends forward
+const ROLL = 5;
+const YAW = 6;
+const HEAD = 7;     // head pitch, + looks up
+const HL = 8;       // left wrist in the torso's frame
+const HR = 11;      // right wrist in the torso's frame
+const AWL = 14;     // left hand anchor weight, then its point in the board frame
+const AL = 15;
+const AWR = 18;
+const AR = 19;
+const FL = 22;      // ankles in the board frame
+const FR = 25;
+const KNEE = 28;    // how far the knees point outward
+const N = 29;
+
+interface PoseSpec {
+  hip?: V3; pelvisRoll?: number; pitch?: number; roll?: number; yaw?: number; head?: number;
+  handL?: V3; handR?: V3; anchorL?: V3; anchorR?: V3; footL?: V3; footR?: V3; knee?: number;
+}
+const FOOT_L: V3 = [-0.17, ANKLE_Y, -0.3];
+const FOOT_R: V3 = [0.17, ANKLE_Y, 0.3];
+function pose(o: PoseSpec): Float32Array {
+  const a = new Float32Array(N);
+  const v = (i: number, x: V3): void => { a[i] = x[0]; a[i + 1] = x[1]; a[i + 2] = x[2]; };
+  v(HIP, o.hip ?? [0, 0.66, 0.03]);
+  a[PROLL] = o.pelvisRoll ?? 0; a[PITCH] = o.pitch ?? -0.32; a[ROLL] = o.roll ?? 0; a[YAW] = o.yaw ?? 0; a[HEAD] = o.head ?? 0.25;
+  v(HL, o.handL ?? [-0.66, 0.26, -0.1]);
+  v(HR, o.handR ?? [0.66, 0.24, -0.04]);
+  a[AWL] = o.anchorL ? 1 : 0; v(AL, o.anchorL ?? [-0.3, DECK_Y + 0.05, -0.1]);
+  a[AWR] = o.anchorR ? 1 : 0; v(AR, o.anchorR ?? [0.3, DECK_Y + 0.05, 0.1]);
+  v(FL, o.footL ?? FOOT_L); v(FR, o.footR ?? FOOT_R);
+  a[KNEE] = o.knee ?? 0.45;
+  return a;
+}
+
+const RAIL_Y = DECK_Y + 0.04;
+const P = {
+  /** low surf stance, knees bent, arms out (the reference image) */
+  ride: pose({}),
+  /** CROUCH held: low but head up, arms low and wide */
+  carve: pose({ hip: [0, 0.5, 0.06], pitch: -0.62, head: 0.55, handL: [-0.6, 0.12, -0.22], handR: [0.62, 0.1, -0.1], knee: 0.6 }),
+  /** the duck: deep tuck, head down below the nose line; the inside hand trails (anchor set per side at run time) */
+  duck: pose({ hip: [0, 0.36, 0.12], pitch: -1.2, head: 0.75, handL: [-0.35, 0.05, -0.35], handR: [0.35, 0.05, -0.35], knee: 0.7 }),
+  /** landing absorb */
+  land: pose({ hip: [0, 0.44, 0.08], pitch: -0.75, head: 0.55, handL: [-0.62, 0.05, -0.2], handR: [0.62, 0.05, -0.15], knee: 0.65 }),
+  /** compressed at the moment of a launch */
+  pop: pose({ hip: [0, 0.42, 0.06], pitch: -0.85, head: 0.6, handL: [-0.45, -0.05, 0.15], handR: [0.45, -0.05, 0.2], knee: 0.6 }),
+  /** extended in a big air, arms up and wide (also the styled hold after a spin) */
+  ext: pose({ hip: [0, 0.76, 0.02], pitch: -0.12, head: 0.15, handL: [-0.6, 0.66, 0.02], handR: [0.6, 0.66, 0.02], knee: 0.35 }),
+  /** knees up for the hop */
+  hop: pose({ hip: [0, 0.5, 0.04], pitch: -0.45, head: 0.35, handL: [-0.62, 0.45, -0.05], handR: [0.62, 0.45, -0.05], knee: 0.5 }),
+  /** absorbing before touchdown */
+  tuck: pose({ hip: [0, 0.48, 0.05], pitch: -0.6, head: 0.45, handL: [-0.58, 0.2, -0.25], handR: [0.58, 0.2, -0.2], knee: 0.6 }),
+  /** spinning: arms wrapped, compact */
+  spin: pose({ hip: [0, 0.6, 0.03], pitch: -0.3, head: 0.2, handL: [0.05, 0.34, -0.26], handR: [-0.05, 0.3, -0.24], knee: 0.45 }),
+  /** backflip: tight tuck, both hands on the rails */
+  flip: pose({ hip: [0, 0.38, 0.05], pitch: -0.95, head: 0.5, anchorL: [-0.3, RAIL_Y, -0.05], anchorR: [0.3, RAIL_Y, 0.05], knee: 0.7 }),
+  /** stumble base (the arms flail on top of it) */
+  flail: pose({ hip: [0, 0.7, 0.0], pitch: 0.18, head: -0.1, handL: [-0.5, 0.75, 0.2], handR: [0.55, 0.65, -0.2], knee: 0.4 }),
+  /** wipeout: thrown back, limbs out */
+  wipe: pose({ hip: [0, 0.78, 0.05], pitch: 0.55, head: -0.3, handL: [-0.55, 0.7, 0.25], handR: [0.6, 0.72, 0.2], knee: 0.2 }),
+};
+/** grabs by 1-based index (tricks.json order) */
+const GRABS: Float32Array[] = [
+  P.ext,
+  // 1 Rail Grab: back hand on the toe rail, front arm up
+  pose({ hip: [0, 0.42, 0.06], pitch: -0.95, head: 0.65, roll: 0.15, handL: [-0.62, 0.6, 0.05], anchorR: [0.31, RAIL_Y, 0.05], knee: 0.75 }),
+  // 2 Tail Grab: back hand on the tail, front arm forward
+  pose({ hip: [0, 0.44, 0.12], pitch: -0.7, head: 0.55, yaw: 0.35, handL: [-0.4, 0.55, -0.45], anchorR: [0.1, RAIL_Y, 0.85], knee: 0.65 }),
+  // 3 Stalefish: back hand behind the back leg to the heel rail
+  pose({ hip: [0, 0.44, 0.04], pitch: -0.85, head: 0.6, yaw: -0.3, handL: [-0.55, 0.62, -0.1], anchorR: [-0.3, RAIL_Y, 0.36], knee: 0.6 }),
+  // 4 Indy: back hand between the feet on the toe rail, body twisted, front arm high
+  pose({ hip: [0, 0.46, 0.04], pitch: -0.85, head: 0.6, yaw: 0.45, handL: [-0.3, 0.85, 0.0], anchorR: [0.31, RAIL_Y, 0.0], knee: 0.7 }),
+  // 5 Method: front hand on the heel rail, back arched, back arm flung out
+  pose({ hip: [0, 0.5, 0.0], pitch: -0.35, roll: -0.35, head: 0.35, handR: [0.7, 0.55, 0.25], anchorL: [-0.31, RAIL_Y, -0.05], knee: 0.8 }),
+  // 6 Rocket Air: both hands on the nose, legs long
+  pose({ hip: [0, 0.6, 0.22], pitch: -1.05, head: 0.8, anchorL: [-0.12, RAIL_Y, -0.82], anchorR: [0.12, RAIL_Y, -0.82], knee: 0.3 }),
+  // 7 Superhero: feet off the board, flying flat behind it, one hand on the rail, one arm forward
+  pose({
+    hip: [0, 0.62, 0.55], pitch: -1.35, head: 1.0, handR: [0.18, 0.9, -0.05], anchorL: [-0.3, RAIL_Y, -0.35],
+    footL: [-0.15, 0.4, 1.05], footR: [0.15, 0.48, 1.1], knee: 0.1,
+  }),
+];
+
+// ---------------------------------------------------------------- the rig
+
+const UP = new THREE.Vector3(0, 1, 0);
+const PIVOT = 0.75;   // spins and flips turn about the rider's middle
+
+export class Surfer {
+  /** placed and tilted onto the water by the view */
+  readonly root = new THREE.Group();
+  /** banks with the lean; tumbles in a wipeout */
+  readonly rig = new THREE.Group();
+  /** blob shadow, a child of root; kept on the water when `h` is given */
+  readonly shadow: THREE.Mesh;
+  /** equipped wake (read by the scene's wake and spray) */
+  readonly wake: WakeStyle = { ...WAKES['wake.white']! };
+  /** current loadout ids, prefixed */
+  readonly loadout = { board: 'longboard', deck: 'deck.palm', wake: 'wake.white', shorts: 'shorts.hibiscus' };
+
+  private mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  private pivot = new THREE.Group();
+  private lift = new THREE.Group();
+  private body = new THREE.Group();
+  private pelvis = new THREE.Group();
+  private torso = new THREE.Group();
+  private head = new THREE.Group();
+  private board: THREE.Mesh;
+  private deck: THREE.Mesh;
+  private deckMat: THREE.MeshBasicMaterial;
+  private pelvisMesh: THREE.Mesh;
+  private thighL: THREE.Mesh; private thighR: THREE.Mesh;
+  private shinL: THREE.Mesh; private shinR: THREE.Mesh;
+  private footL: THREE.Mesh; private footR: THREE.Mesh;
+  private upperL: THREE.Mesh; private upperR: THREE.Mesh;
+  private foreL: THREE.Mesh; private foreR: THREE.Mesh;
+  private strut: THREE.Group;
+  private flame: THREE.Mesh;
+  private ring: THREE.Mesh;
+  private bubble: THREE.Group;
+
+  // blending state
+  private cur = new Float32Array(N);
+  private tgt = new Float32Array(N);
+  private lean = 0;
+  private last = -1;
+  private wasAir = false; private wasWiped = false; private wasDuck = false; private wasStun = false;
+  private airAt = -9; private landAt = -9; private wipeAt = -9; private stunAt = -9;
+  private duckSide = -1;
+  private prevSpin = 0; private prevFlip = 0;
+  private prevH = 0;
+  private wsum = 0;
+  /** add a key pose to the target with weight w (bound once, so pose() allocates nothing) */
+  private add = (p: Float32Array, w: number): void => {
+    if (w <= 0) return;
+    const T = this.tgt;
+    for (let i = 0; i < N; i++) T[i] += p[i]! * w;
+    this.wsum += w;
+  };
+  private deckArt: THREE.Texture | null;
+  // scratch
+  private m = new THREE.Matrix4();
+  private a = new THREE.Vector3(); private b = new THREE.Vector3(); private c = new THREE.Vector3();
+  private d = new THREE.Vector3(); private e = new THREE.Vector3(); private pole = new THREE.Vector3();
+
+  constructor() {
+    const mat = this.mat;
+    const shorts = SHORTS['shorts.hibiscus']!;
+    const shape = BOARD_SHAPES.longboard!;
+    this.board = new THREE.Mesh(boardGeo(shape, DECKS['deck.palm']!.rail), mat);
+    this.deckMat = artMaterial('board');
+    this.deckArt = this.deckMat.map;
+    this.deck = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.deckMat);
+    this.deck.position.y = DECK_Y;
+    this.deck.scale.set(shape.w, 1, shape.len);
+
+    this.pelvisMesh = new THREE.Mesh(pelvisGeo(shorts), mat);
+    this.thighL = new THREE.Mesh(thighGeo(shorts, -1), mat);
+    this.thighR = new THREE.Mesh(thighGeo(shorts, 1), mat);
+    const shin = shinGeo(), foot = footGeo(), upper = upperGeo(), fore = foreGeo();
+    this.shinL = new THREE.Mesh(shin, mat); this.shinR = new THREE.Mesh(shin, mat);
+    this.footL = new THREE.Mesh(foot, mat); this.footR = new THREE.Mesh(foot, mat);
+    this.upperL = new THREE.Mesh(upper, mat); this.upperR = new THREE.Mesh(upper, mat);
+    this.foreL = new THREE.Mesh(fore, mat); this.foreR = new THREE.Mesh(fore, mat);
+    this.footL.rotation.y = 0.15; this.footR.rotation.y = -0.25;
+
+    const headMesh = new THREE.Mesh(headGeo(), mat);
+    this.head.position.set(0, 0.58, -0.02);
+    this.head.add(headMesh);
+    this.torso.add(new THREE.Mesh(torsoGeo(), mat), this.head);
+    this.torso.rotation.order = 'YXZ';
+    this.pelvis.add(this.pelvisMesh, this.torso);
+    this.body.add(this.pelvis, this.thighL, this.thighR, this.shinL, this.shinR, this.footL, this.footR,
+      this.upperL, this.upperR, this.foreL, this.foreR);
+
+    // power-up effects
+    const BLUE = 0x2f6bff;
+    this.strut = new THREE.Group();
+    this.strut.add(new THREE.Mesh(merge([
+      part(box(0.06, 0.5, 0.18), BLUE, { at: [0, -0.27, 0.35] }),
+      part(ball(1, 12), BLUE, { scale: [0.06, 0.06, 0.32], at: [0, -0.52, 0.3] }),
+      part(ball(1, 12), 0x8fb4ff, { scale: [0.42, 0.03, 0.13], rot: [0, 0, 0], at: [0, -0.52, 0.18] }),
+      part(ball(1, 10), 0x1a3a9a, { scale: [0.2, 0.025, 0.08], at: [0, -0.52, 0.56] }),
+    ]), mat), new THREE.Mesh(merge([
+      part(torus(0.55, 0.04, 24), 0x9ec0ff, { rot: [Math.PI / 2, 0, 0], scale: [1, 1.6, 1], at: [0, -0.56, 0.2] }),
+      part(torus(0.32, 0.03, 20), 0xffffff, { rot: [Math.PI / 2, 0, 0], scale: [1, 1.6, 1], at: [0, -0.56, 0.2] }),
+    ]), MAT_GLOW));
+    this.flame = new THREE.Mesh(merge([
+      part(cyl(0.11, 0.13, 0.22, 10), 0x3a3f4a, { rot: [Math.PI / 2, 0, 0], at: [0, 0.12, 0.95] }),
+      part(cone(0.2, 0.9, 10), 0xff7a1f, { rot: [Math.PI / 2, 0, 0], at: [0, 0.12, 1.5] }),
+      part(cone(0.12, 0.62, 10), 0xffe14a, { rot: [Math.PI / 2, 0, 0], at: [0, 0.12, 1.36] }),
+      part(cone(0.06, 0.35, 8), 0xffffff, { rot: [Math.PI / 2, 0, 0], at: [0, 0.12, 1.22] }),
+    ]), MAT_GLOW);
+    this.ring = new THREE.Mesh(merge([
+      part(torus(0.8, 0.04, 28), 0xff2f6b, { rot: [Math.PI / 2, 0, 0], at: [0, 0, 0] }),
+      part(torus(0.8, 0.015, 28), 0xffffff, { rot: [Math.PI / 2, 0, 0], at: [0, 0.05, 0] }),
+      ...[0, 1, 2, 3].map((i) => part(ball(0.07, 8), 0xffd0de, { at: [Math.cos(i * Math.PI / 2) * 0.8, 0, Math.sin(i * Math.PI / 2) * 0.8] })),
+    ]), MAT_GLOW);
+    this.ring.position.y = 0.75;
+    this.bubble = new THREE.Group();
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), BUBBLE_MAT);
+    shell.scale.set(0.95, 1.05, 1.25);
+    shell.renderOrder = 2;
+    const glint = new THREE.Mesh(merge([
+      part(ball(1, 10), 0xffffff, { scale: [0.16, 0.07, 0.03], rot: [0, 0, 0.7], at: [-0.5, 0.62, 1.03] }),
+      part(ball(0.05, 8), 0xffffff, { at: [-0.3, 0.8, 0.95] }),
+    ]), MAT_GLOW);
+    this.bubble.add(shell, glint);
+    this.bubble.position.set(0, 0.85, 0.05);
+
+    this.lift.position.y = 0.06;
+    this.lift.add(this.board, this.deck, this.body, this.strut, this.flame, this.ring, this.bubble);
+    this.pivot.position.y = PIVOT;
+    this.pivot.rotation.order = 'YXZ';
+    this.lift.position.y -= PIVOT;
+    this.pivot.add(this.lift);
+    this.rig.add(this.pivot);
+
+    this.shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x06305a, transparent: true, opacity: 0.28, depthWrite: false }),
+    );
+    this.shadow.position.y = 0.02;
+    this.shadow.scale.set(0.45, 1, 1.1);
+    this.root.add(this.shadow, this.rig);
+    this.root.rotation.order = 'ZYX';
+
+    this.setLoadout({});
+    this.cur.set(P.ride);
+    this.apply(0);
+  }
+
+  /** Board shape, deck design, wake colour and shorts. Unknown ids fall back to the defaults. */
+  setLoadout(l: Loadout): void {
+    let board = l.board ?? this.loadout.board;
+    let deckId = l.deck;
+    if (board.startsWith('deck.')) { deckId = deckId ?? board; board = this.loadout.board; }
+    if (!(board in BOARD_SHAPES)) board = 'longboard';
+    const deck = withPrefix('deck', deckId ?? this.loadout.deck, DECKS, 'deck.palm');
+    const wake = withPrefix('wake', l.wake ?? this.loadout.wake, WAKES, 'wake.white');
+    const shorts = withPrefix('shorts', l.shorts ?? this.loadout.shorts, SHORTS, 'shorts.hibiscus');
+    const shape = BOARD_SHAPES[board]!;
+
+    if (board !== this.loadout.board || deck !== this.loadout.deck || !this.board.geometry.userData.built) {
+      this.board.geometry.dispose();
+      this.board.geometry = boardGeo(shape, DECKS[deck]!.rail);
+      this.board.geometry.userData.built = true;
+      this.deck.scale.set(shape.w, 1, shape.len);
+      // longboard + palm: the owner's painted board exactly as it was
+      this.deckMat.map = board === 'longboard' && deck === 'deck.palm' ? this.deckArt : deckTexture(deck, shape.swallow);
+      this.deckMat.needsUpdate = true;
+      this.flame.position.z = shape.len / 2 - 1.03;
+    }
+    if (shorts !== this.loadout.shorts || !this.pelvisMesh.geometry.userData.built) {
+      const s = SHORTS[shorts]!;
+      for (const [mesh, g] of [[this.pelvisMesh, pelvisGeo(s)], [this.thighL, thighGeo(s, -1)], [this.thighR, thighGeo(s, 1)]] as const) {
+        mesh.geometry.dispose();
+        mesh.geometry = g;
+        g.userData.built = true;
+      }
+    }
+    Object.assign(this.wake, WAKES[wake]!);
+    this.loadout.board = board; this.loadout.deck = deck; this.loadout.wake = wake; this.loadout.shorts = shorts;
+  }
+
+  /** Pose from sim values; call once per frame with a reused object. */
+  pose(o: SurferPose): void {
+    const t = o.time;
+    const dt = this.last < 0 ? 0 : Math.min(0.1, Math.max(0, t - this.last));
+    this.last = t;
+    const leanIn = Math.max(-1, Math.min(1, o.lean ?? o.carve));
+    this.lean += (leanIn - this.lean) * (dt ? 1 - Math.exp(-9 * dt) : 1);
+    const lean = this.lean;
+    const duck = !!o.duck && !o.air && !o.wiped;
+    const h = o.h ?? 0;
+    const vh = o.vh ?? (dt > 0 ? (h - this.prevH) / dt : 0);
+
+    // events, from changes in the flags
+    if (o.air && !this.wasAir) this.airAt = t;
+    if (!o.air && this.wasAir && !o.wiped) this.landAt = t;
+    if (o.wiped && !this.wasWiped) this.wipeAt = t;
+    if (o.stun && !this.wasStun) this.stunAt = t;
+    if (duck && !this.wasDuck) this.duckSide = lean > 0.05 ? 1 : lean < -0.05 ? -1 : this.duckSide;
+    const spinning = o.air && Math.abs(o.spin - this.prevSpin) > 1e-5;
+    const flipping = o.air && (Math.abs(o.flip - this.prevFlip) > 1e-5 || Math.abs(Math.sin(o.flip / 2)) > 0.05);
+
+    // target pose: a weighted mix of key poses
+    const T = this.tgt;
+    T.fill(0);
+    this.wsum = 0;
+    const add = this.add;
+    let rate = 14;
+    if (o.wiped) {
+      add(P.wipe, 1); rate = 7;
+    } else if (o.air) {
+      const ta = t - this.airAt;
+      const hop = o.launch === 'hop';
+      if (ta < (hop ? 0.07 : 0.11)) { add(P.pop, 1); rate = 30; }
+      else if (o.grab && !hop) { add(GRABS[Math.max(1, Math.min(7, o.grabIndex ?? 1))]!, 1); rate = 16; }
+      else if (flipping && !hop) add(P.flip, 1);
+      else if (spinning) add(P.spin, 1);
+      else if (vh < 0 && h < (hop ? 0.5 : 1.3)) add(P.tuck, 1);
+      else add(hop ? P.hop : P.ext, 1);
+    } else {
+      if (duck) { add(P.duck, 1); rate = 18; }
+      else if (o.crouch) add(P.carve, 1);
+      else add(P.ride, 1);
+      const tl = t - this.landAt;
+      if (tl < 0.35) add(P.land, 2.5 * (1 - tl / 0.35));
+    }
+    if (o.stun && !o.wiped) add(P.flail, 0.8);
+    for (let i = 0; i < N; i++) T[i] = T[i]! / this.wsum;
+
+    // additive layers
+    if (!o.air && !o.wiped) {
+      // lean into the turn, counter-rotate the shoulders, drop the inside hand
+      T[HIP] += lean * 0.07;
+      T[ROLL] += -lean * 0.28;
+      T[PROLL] += -lean * 0.1;
+      T[YAW] += -lean * 0.22;
+      T[HL + 1] += lean > 0 ? lean * 0.2 : lean * 0.25;
+      T[HR + 1] += lean > 0 ? -lean * 0.25 : -lean * 0.2;
+      // ride bounce
+      T[HIP + 1] += Math.sin(t * 5.2) * 0.012;
+      if (duck) {
+        // the inside hand trails in the water
+        const s = this.duckSide;
+        const ai = s > 0 ? AWR : AWL, ap = s > 0 ? AR : AL;
+        T[ai] = 1; T[ap] = s * 0.5; T[ap + 1] = -0.07; T[ap + 2] = 0.22;
+      }
+    }
+    if (o.stun && !o.wiped) {
+      // windmilling arms and a wobble
+      const ts = (t - this.stunAt) * 13;
+      T[HL] += -0.1; T[HL + 1] += Math.sin(ts) * 0.32; T[HL + 2] += Math.cos(ts) * 0.32;
+      T[HR + 1] += Math.sin(ts + 2.4) * 0.32; T[HR + 2] += Math.cos(ts + 2.4) * 0.32;
+      T[ROLL] += Math.sin(ts * 0.55) * 0.25;
+      T[HIP] += Math.sin(ts * 0.55) * 0.05;
+    }
+
+    const k = dt ? 1 - Math.exp(-rate * dt) : 1;
+    const C = this.cur;
+    for (let i = 0; i < N; i++) C[i] = C[i]! + (T[i]! - C[i]!) * k;
+
+    // whole-rig motion
+    const bank = o.air || o.wiped ? 0 : -lean * (o.crouch || duck ? 0.42 : 0.3);
+    this.rig.rotation.z += (bank - this.rig.rotation.z) * (dt ? 1 - Math.exp(-10 * dt) : 1);
+    if (o.wiped) {
+      const tw = t - this.wipeAt;
+      const fall = Math.min(1, tw / 0.9);
+      this.pivot.rotation.set(-fall * 2.6 - Math.max(0, tw - 0.9) * 0.4, 0.3 * fall, 0.9 * Math.sin(fall * 2.2));
+      this.rig.position.y = -0.85 * fall * fall;
+    } else {
+      this.pivot.rotation.set(o.air ? o.flip : 0, o.air ? o.spin : 0, 0);
+      this.rig.position.y = 0;
+    }
+    // landing squash: a quick, springy compression
+    const tl = t - this.landAt;
+    const sq = !o.air && !o.wiped && tl < 0.3 ? Math.sin(Math.PI * (tl / 0.3)) * 0.14 : 0;
+    this.body.scale.set(1 + sq * 0.45, 1 - sq, 1 + sq * 0.45);
+
+    this.apply(t);
+
+    // effects
+    this.rig.visible = !o.blink || Math.floor(t * 12) % 2 === 0;
+    this.strut.visible = o.foil;
+    this.flame.visible = o.boost;
+    if (o.boost) this.flame.scale.set(1 + Math.sin(t * 31) * 0.1, 1 + Math.sin(t * 37) * 0.1, 1 + Math.sin(t * 40) * 0.18);
+    this.ring.visible = o.magnet;
+    if (o.magnet) { this.ring.scale.setScalar(1 + Math.sin(t * 8) * 0.1); this.ring.rotation.y = t * 2.5; }
+    this.bubble.visible = !!o.shield && !o.wiped;
+    if (this.bubble.visible) {
+      const w = Math.sin(t * 6) * 0.03;
+      this.bubble.scale.set(1 + w, 1 - w, 1 + w);
+      this.bubble.rotation.y = -this.pivot.rotation.y;   // the glint stays toward the camera through spins
+    }
+    // the shadow stays on the water and shrinks with height
+    const s = this.root.scale.y || 1;
+    const hs = Math.max(0.3, 1 - h * 0.12);
+    this.shadow.position.y = 0.02 - h / s;
+    this.shadow.scale.set(0.45 * hs, 1, 1.1 * hs);
+    this.shadow.visible = !o.wiped;
+
+    this.wasAir = o.air; this.wasWiped = o.wiped; this.wasDuck = duck; this.wasStun = o.stun;
+    this.prevSpin = o.spin; this.prevFlip = o.flip; this.prevH = h;
+  }
+
+  /** Place pelvis, torso, head and the IK limbs from the current pose vector. */
+  private apply(t: number): void {
+    const C = this.cur;
+    this.pelvis.position.set(C[HIP]!, C[HIP + 1]!, C[HIP + 2]!);
+    this.pelvis.rotation.set(0, 0, C[PROLL]!);
+    this.torso.rotation.set(C[PITCH]!, C[YAW]!, C[ROLL]!);
+    this.head.rotation.set(C[HEAD]! + Math.sin(t * 2.1) * 0.02, 0, 0);
+    this.pelvis.updateMatrix();
+    this.torso.updateMatrix();
+    const pm = this.pelvis.matrix;
+    const tm = this.m.multiplyMatrices(pm, this.torso.matrix);
+    const kn = C[KNEE]!;
+
+    // legs: hip joint (pelvis frame) to ankle (board frame); knees forward and out
+    for (let side = -1; side <= 1; side += 2) {
+      const f = side < 0 ? FL : FR;
+      this.a.set(side * HIP_X, HIP_Y, 0).applyMatrix4(pm);
+      this.b.set(C[f]!, C[f + 1]!, C[f + 2]!);
+      this.pole.set(side * kn, 0.15, -1);
+      this.ik(this.a, this.b, THIGH, SHIN, side < 0 ? this.thighL : this.thighR, side < 0 ? this.shinL : this.shinR);
+      (side < 0 ? this.footL : this.footR).position.copy(this.b);
+    }
+    // arms: shoulder (torso frame) to wrist; the wrist is pulled to its anchor by the anchor weight
+    for (let side = -1; side <= 1; side += 2) {
+      const hI = side < 0 ? HL : HR, wI = side < 0 ? AWL : AWR, aI = side < 0 ? AL : AR;
+      this.a.set(side * SH_X, SH_Y, 0).applyMatrix4(tm);
+      this.b.set(C[hI]!, C[hI + 1]!, C[hI + 2]!).applyMatrix4(tm);
+      const w = Math.max(0, Math.min(1, C[wI]!));
+      if (w > 0) this.b.lerp(this.c.set(C[aI]!, C[aI + 1]!, C[aI + 2]!), w);
+      this.pole.set(side * 0.5, -0.7, 0.6);
+      this.ik(this.a, this.b, UPPER, FORE, side < 0 ? this.upperL : this.upperR, side < 0 ? this.foreL : this.foreR);
+    }
+  }
+
+  /**
+   * Two-bone IK from root a to target b (both in the body frame) with the bend
+   * toward this.pole. Places limb meshes built along +Y. If the target is out
+   * of reach the second bone stretches (up to 25%) so hands and feet stay put.
+   */
+  private ik(a: THREE.Vector3, b: THREE.Vector3, l1: number, l2: number, m1: THREE.Object3D, m2: THREE.Object3D): void {
+    const dir = this.d.subVectors(b, a);
+    let dist = dir.length();
+    if (dist < 1e-5) { dir.set(0, -1, 0); dist = 1e-5; } else dir.divideScalar(dist);
+    const reach = Math.max(Math.abs(l1 - l2) + 1e-3, Math.min(dist, l1 + l2 - 1e-3));
+    const along = (l1 * l1 - l2 * l2 + reach * reach) / (2 * reach);
+    const up = Math.sqrt(Math.max(0, l1 * l1 - along * along));
+    const p = this.pole;
+    p.addScaledVector(dir, -p.dot(dir));
+    if (p.lengthSq() < 1e-8) p.set(0, 0, -1).addScaledVector(dir, -dir.z);
+    p.normalize();
+    const knee = this.e.copy(a).addScaledVector(dir, along).addScaledVector(p, up);
+    m1.position.copy(a);
+    m1.quaternion.setFromUnitVectors(UP, this.c.subVectors(knee, a).normalize());
+    m2.position.copy(knee);
+    const seg = this.c.subVectors(b, knee);
+    const len = seg.length();
+    m2.quaternion.setFromUnitVectors(UP, seg.divideScalar(len || 1));
+    m2.scale.y = Math.min(1.25, Math.max(0.5, len / l2));
+  }
+}
