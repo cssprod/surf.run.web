@@ -109,20 +109,24 @@ void main() {
   col = mix(col, uLip, smoothstep(0.4, 1.0, wall) * 0.75 * open);
   // face streaks running along the wave (the painted ridges of the reference)
   float wob = noise(vec2(along * 0.03, ua * 0.12)) * 3.0 + noise(vec2(along * 0.11, ua * 0.5)) * 0.8;
-  float stripe = sin(ua * 2.6 + wob - uTime * 0.6);
+  float stripe = sin(ua * 3.1 + wob - uTime * 0.6);
   float face = smoothstep(0.04, 0.3, wall) * (1.0 - isBack);
-  col = mix(col, uLip * 1.12, smoothstep(0.55, 0.95, stripe) * 0.26 * face);
-  col = mix(col, uDeep, smoothstep(-0.55, -0.95, stripe) * 0.16 * face);
+  col = mix(col, uLip * 1.14, smoothstep(0.35, 0.95, stripe) * 0.42 * face);
+  col = mix(col, uDeep, smoothstep(-0.35, -0.95, stripe) * 0.3 * face);
+  // a thin bright edge on each ridge, as painted
+  col += vec3(1.0) * smoothstep(0.93, 1.0, stripe) * 0.1 * face * (1.0 - k);
 
   // ---- caustic net and sparkle on the floor and low faces (faded with distance: no shimmer far away)
   float low = 1.0 - smoothstep(0.3, 0.9, wall);
   float near = 1.0 - smoothstep(30.0, 85.0, vDepth);
   vec2 cp = vec2(across * 0.62, along * 0.5);
-  cp += (vec2(noise(cp * 0.6 + uTime * 0.12), noise(cp * 0.6 + 7.3 - uTime * 0.1)) - 0.5) * 1.6;
+  cp += (vec2(noise(cp * 0.45 + uTime * 0.12), noise(cp * 0.45 + 7.3 - uTime * 0.1)) - 0.5) * 2.6;
+  cp += (vec2(noise(cp * 1.7 - uTime * 0.2), noise(cp * 1.7 + 3.1 + uTime * 0.17)) - 0.5) * 0.5;
   float caus = 0.0, caus2 = 0.0;
   if (near > 0.0) {
-    caus = 1.0 - smoothstep(0.0, 0.075, voro(cp, uTime * 1.1));
-    if (uDetail > 0.5) caus2 = 1.0 - smoothstep(0.0, 0.08, voro(cp * 1.9 + 3.7, uTime * 1.4 + 2.0));
+    caus = 1.0 - smoothstep(0.0, 0.13, voro(cp, uTime * 1.1));
+    caus *= caus;
+    if (uDetail > 0.5) caus2 = 1.0 - smoothstep(0.0, 0.12, voro(cp * 1.9 + 3.7, uTime * 1.4 + 2.0));
   }
   // patches: the net comes and goes across the floor instead of tiling it evenly
   float cpatch = 0.35 + 0.65 * smoothstep(0.3, 0.7, noise(vec2(across * 0.09, along * 0.05) + uTime * 0.03));
@@ -193,15 +197,25 @@ void main() {
     float spread = 0.45 + behind * 0.17;
     float sideW = 1.0 + wide * step(0.0, d * wide);              // the outside of a turn opens wider
     float ad = abs(d) / sideW;
-    float bead = 0.3 + 0.7 * smoothstep(0.3, 0.62, noise(vec2(across * 3.2, along * 2.4 - uTime * 2.0)));
-    float armW = 0.16 + behind * 0.018;
-    float arm = smoothstep(armW, armW * 0.25, abs(ad - spread)) * bead;
-    // droplets of foam just outside each arm
-    float drop = smoothstep(0.8, 0.9, noise(vec2(across * 7.0, along * 5.0))) * smoothstep(armW * 3.0, armW, abs(ad - spread - armW * 1.5));
-    arm = max(arm, drop * 0.9);
-    float churn = smoothstep(0.32 + behind * 0.05, 0.05, abs(d)) * smoothstep(6.0, 1.0, behind)
-      * smoothstep(0.25, 0.6, noise(vec2(across * 5.0, along * 2.5 - uTime * 4.0)));
-    float w = max(arm, churn) * smoothstep(0.4, 1.1, behind) * smoothstep(uWakeLen, uWakeLen * 0.35, behind) * on;
+    // Lumpy froth: big clumps broken up by small bubbles, drifting back with the water.
+    vec2 fp = vec2(across * 2.1, along * 1.25 - uTime * 1.6);
+    float clump = noise(fp) * 0.65 + noise(fp * 2.7 + 4.1) * 0.35;
+    float bubbles = noise(vec2(across * 9.0, along * 6.5 - uTime * 3.0));
+    float fade = smoothstep(uWakeLen, uWakeLen * 0.2, behind);
+    // the two arms: wide soft bands whose edges are eaten by the clumps
+    float armW = 0.22 + behind * 0.04;
+    float armBand = smoothstep(armW, 0.0, abs(ad - spread));
+    float arm = smoothstep(0.7 - armBand * 0.42, 0.84 - armBand * 0.42, clump) * armBand;
+    arm = max(arm, armBand * armBand * smoothstep(0.55, 0.8, bubbles) * 0.8);
+    // loose flecks thrown outside each arm
+    float drop = smoothstep(0.82, 0.9, bubbles) * smoothstep(armW * 2.6, armW * 0.8, abs(ad - spread - armW)) * 0.8;
+    arm = max(arm, drop);
+    // churned white water between the arms, thick at the tail of the board and thinning out
+    float inside = smoothstep(spread + armW * 0.4, spread * 0.3, ad);
+    float churn = inside * smoothstep(5.0, 0.6, behind) * smoothstep(0.5, 0.74, clump + clamp(1.0 - behind / 5.0, 0.0, 1.0) * 0.3) * 0.9;
+    // a pale stirred trail that lingers after the foam has gone
+    float trail = inside * 0.13 * smoothstep(0.3, 0.7, clump);
+    float w = max(max(arm, churn) * (0.35 + 0.65 * fade * fade), trail) * smoothstep(0.4, 1.3, behind) * fade * on;
     vec3 wc = uWakeRainbow > 0.5 ? mix(vec3(1.0), hue(along * 0.04 + uTime * 0.2), 0.75) : uWakeCol;
     col = mix(col, wc, clamp(w, 0.0, 1.0));
     col += uGlowColor * uGlow * w;
