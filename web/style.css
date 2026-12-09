@@ -126,8 +126,9 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
 .powerpad .duck { width: 30px; height: 30px; stroke: var(--white); stroke-width: 3.4; filter: drop-shadow(0 2px 0 var(--outline)); }
 .powerpad .lbl { font: 900 14px/1.05 var(--display); letter-spacing: .03em; text-align: center; color: var(--white);
   -webkit-text-stroke: 3.5px var(--outline); paint-order: stroke fill; }
-.powerpad .a, #hud.air .powerpad .g { display: none; }
-#hud.air .powerpad .a { display: block; }
+/* label: HOLD / SWIPE UP; GO! once the charge is full; none in the air (the pad does nothing there) */
+.powerpad .a, .powerpad.full .g, #hud.air .powerpad .lbl { display: none; }
+.powerpad.full .a { display: block; font-size: 20px; }
 #hud.air .powerpad { filter: saturate(.6) brightness(.9); }
 .powerpad.down { transform: translateY(4px) scale(.98); }
 .powerpad.full { box-shadow: inset 0 0 0 2.5px var(--sun-hi), 0 0 0 3px var(--outline), 0 6px 0 0 var(--sun-edge), 0 6px 0 3px var(--outline),
