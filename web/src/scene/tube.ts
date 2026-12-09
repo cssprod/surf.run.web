@@ -14,7 +14,7 @@ export const TUBE_TUNING = {
   /** look this far ahead for a tube to light */
   ahead: 260,
   /** drips per second inside a tube */
-  drips: 26,
+  drips: 5,
   /** mist puffs per second near the exit */
   mist: 40,
   ringColor: 0xfff4d0,
@@ -99,11 +99,11 @@ export class TubeFx {
     const W = path.W;
     while (this.dripAcc >= 1) {
       this.dripAcc -= 1;
-      let x = riderX + W + (this.rnd() - 0.5) * 10;
+      let x = riderX + W + (this.rnd() - 0.5) * W * 1.2;
       if (x > W) x -= 2 * W;
       const ds = 6 + this.rnd() * 40;
       const q = path.place(s + ds, x, 0.1, this.p);
-      spray.emit(q.x, q.y, q.z, 0, -1, 0, 0.07 + this.rnd() * 0.05, 1.2, 0xd8fff6, 1, -0.3);
+      spray.emit(q.x, q.y, q.z, q.nx * 4, q.ny * 4, q.nz * 4, 0.05 + this.rnd() * 0.04, 1.0, 0xd8fff6, 1, -0.3);
     }
     // mist at the exit
     if (this.exitS - s < 70) {

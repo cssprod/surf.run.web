@@ -193,7 +193,9 @@ interface Course { id: string; endless: boolean; length: number; segs: Seg[]; it
   (the shipped chunks have 280 m and at least 140 m; the editor shows the
   error instead of saving).
 - `sub = true` for every `rock`, `coral`, `kelp`, `ice`, `surfer`, `jetski`
-  and `jelly` with `close0 <= s < close1` in its own segment.
+  and `jelly` with `close0 <= s <= close1` in its own segment. The exit is
+  included: a hazard exactly on `close1` is touched (6.9) on the same tick the
+  exit grace is set (6.10), so the grace could not cover it.
 - Defaults: chunk `waveSpeed` is the tuning key `waveSpeed` (12), `radius` is
   `refRadius`, gust `push` `gustPush` (6) and `len` `gustLen` (40 authored),
   berg `bergPush` (12) and `bergLen` (4 authored), sign + if absent.
@@ -673,7 +675,8 @@ Level id, name, order, `sky`, `water`, `dark`; chunk ids, `length`,
 0 (absent) on `coral-closeout` and `night-close`.
 
 What the conversion changes in effect, stated plainly: the 17 legacy hazards
-and 2 pushes that lie inside the five tube spans stay in the files but are
+and 2 pushes that lie inside the five tube spans (plus the rock exactly on the
+`lava-close` exit) stay in the files but are
 `sub` (harmless, drawn outside the tube wall), because a hazard on the inside
 of a tube that must be looped cannot be made fair (section 10.5).
 
@@ -858,9 +861,12 @@ hazard is given, some loop from some entry point runs into it. So:
 - pushes are off wherever `k > 0` (6.1);
 - the legacy coin line of each span lies on the loop path (rule 5b), so the
   gold shows the way instead of pointing at the seam;
-- leaving a tube gives `tubeExitGrace` of safety (6.10), which covers the
-  legacy hazards that sit right at an exit (`lava-close` rock at 180, exactly
-  on the exit; the buoy 20 m after the Coral Shallows tube).
+- leaving a tube gives `tubeExitGrace` of safety (6.10) against hazards just
+  past an exit. A hazard exactly on the exit (`lava-close` rock at 180) is
+  `sub` (4.2), because it is touched before the grace is set on that tick. The
+  buoy 20 authored m after the Coral Shallows tube is 1.26 s past the exit at
+  cruise, just outside the 1.2 s grace: it is in sight and must be steered
+  round.
 A tube is therefore one clear question, "did you go round?", told three
 seconds ahead by the warning chip, the loop ring and the coin spiral.
 

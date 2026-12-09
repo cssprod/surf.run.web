@@ -166,6 +166,7 @@
     {"id":"storm-squall","length":200,"waveSpeed":13,"items":[
       {"t":"gust","s":30,"x":-0.144,"push":6.667,"len":50},
       {"t":"dollar","s":30,"x":-0.269},
+      {"t":"rock","s":32,"x":-0.95,"add":true},
       {"t":"dollar","s":33.5,"x":-0.269,"add":true},
       {"t":"dollar","s":37,"x":-0.269},
       {"t":"kelp","s":40,"x":-0.108},
@@ -271,6 +272,7 @@
       {"t":"coral","s":173,"x":0}
     ]},
     {"id":"storm-close","length":220,"waveSpeed":13.5,"closeOut":[95,180],"tubeLoops":1,"items":[
+      {"t":"rock","s":15,"x":0.95,"add":true},
       {"t":"dollar","s":20,"x":-0.187},
       {"t":"dollar","s":23.5,"x":-0.194,"add":true},
       {"t":"dollar","s":27,"x":-0.201},

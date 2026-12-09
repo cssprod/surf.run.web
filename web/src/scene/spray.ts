@@ -38,7 +38,7 @@ varying vec4 vColor;
 varying float vDepth;
 void main() {
   float r = length(vCorner);
-  float a = smoothstep(1.0, 0.55, r) * vColor.a * smoothstep(1.2, 4.0, vDepth);
+  float a = smoothstep(1.0, 0.25, r) * 0.9 * vColor.a * smoothstep(1.2, 4.0, vDepth);
   if (a < 0.01) discard;
   // a soft blue shade on the lower side, like the painted foam
   vec3 c = mix(vColor.rgb, vColor.rgb * vec3(0.78, 0.9, 1.0), smoothstep(-0.2, -0.9, vCorner.y) * 0.6);

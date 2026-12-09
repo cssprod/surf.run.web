@@ -8,7 +8,7 @@ import type {
 } from './types';
 import { DEFAULT_TUNING } from './types';
 
-/** Ids that become `sub` (harmless) inside a tube span (sim-spec 4.2). */
+/** Ids that become `sub` (harmless) inside a tube span, exit included (sim-spec 4.2). */
 const SUB_IDS = new Set(['rock', 'coral', 'kelp', 'ice', 'surfer', 'jetski', 'jelly']);
 /** Most pearls a level may number (`gemMask` is 32-bit; sim-spec 4.2). */
 const MAX_GEMS = 30;
@@ -109,7 +109,7 @@ function lay(laid: Laid[], t: Tuning): { segs: Seg[]; items: CItem[]; length: nu
       items.push({
         t: it.t, s, x: sg * it.x * W, air: !!it.air, h: it.h ?? 0, text: it.text ?? '',
         push: sg * push, len: len * ls, leap: !!it.leap, gem,
-        sub: close0 >= 0 && SUB_IDS.has(it.t) && s >= close0 && s < close1,
+        sub: close0 >= 0 && SUB_IDS.has(it.t) && s >= close0 && s <= close1,
       });
     }
     D = s1;

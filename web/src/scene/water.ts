@@ -11,6 +11,9 @@ import { newPlaced, type ChannelPath, type Placed } from './profile';
 import type { Theme } from '../view/themes';
 import { WAKE_N } from './wake';
 
+/** How many sub items (rolled over by a tube) can show through the wall at once. */
+export const GHOST_N = 6;
+
 /** View-only constants of the water. */
 export const WATER_TUNING = {
   /** columns across the rideable strip (-W..W) */
@@ -54,6 +57,7 @@ uniform vec3 uSunDir;
 uniform float uFogNear, uFogFar, uTime, uGlow, uA, uW, uCrest, uDetail, uAlphaTube;
 uniform float uRiderS, uWakeLen, uWakeRainbow, uExitS, uEnterS;
 uniform vec4 uWake[${WAKE_N}];
+uniform vec4 uGhost[${GHOST_N}];   // sub items seen through the tube wall: s, x, radius, on
 varying vec4 vData;
 varying vec3 vWorld;
 varying vec3 vNormal;
@@ -100,7 +104,9 @@ void main() {
 
   // ---- base colour: even floor, face brightening and clearing toward the lip
   vec3 col = mix(uFloor, uWall, smoothstep(0.0, 0.35, wall));
-  col = mix(col, uLip, smoothstep(0.35, 1.0, wall) * 0.9 * open);
+  // a deeper band low in the curve of each wave, then clearing toward the lip
+  col = mix(col, uDeep, smoothstep(0.02, 0.25, wall) * smoothstep(0.75, 0.3, wall) * 0.3);
+  col = mix(col, uLip, smoothstep(0.4, 1.0, wall) * 0.75 * open);
   // face streaks running along the wave (the painted ridges of the reference)
   float wob = noise(vec2(along * 0.03, ua * 0.12)) * 3.0 + noise(vec2(along * 0.11, ua * 0.5)) * 0.8;
   float stripe = sin(ua * 2.6 + wob - uTime * 0.6);
@@ -118,8 +124,10 @@ void main() {
     caus = 1.0 - smoothstep(0.0, 0.075, voro(cp, uTime * 1.1));
     if (uDetail > 0.5) caus2 = 1.0 - smoothstep(0.0, 0.08, voro(cp * 1.9 + 3.7, uTime * 1.4 + 2.0));
   }
-  float cw = low * (1.0 - isBack) * (1.0 - 0.5 * k) * near;
-  col = mix(col, mix(uLip, vec3(1.0), 0.35), clamp(caus * 0.26 + caus2 * 0.14, 0.0, 1.0) * cw);
+  // patches: the net comes and goes across the floor instead of tiling it evenly
+  float cpatch = 0.35 + 0.65 * smoothstep(0.3, 0.7, noise(vec2(across * 0.09, along * 0.05) + uTime * 0.03));
+  float cw = low * (1.0 - isBack) * (1.0 - 0.5 * k) * near * cpatch;
+  col = mix(col, mix(uLip, vec3(1.0), 0.35), clamp(caus * 0.24 + caus2 * 0.12, 0.0, 1.0) * cw);
   // far away the net averages out into a slightly lighter floor
   col = mix(col, uLip, 0.12 * low * (1.0 - near) * (1.0 - isBack));
 
@@ -132,7 +140,7 @@ void main() {
   n = normalize(n + vec3(r1 - 0.5, 0.0, r2 - 0.5) * 0.22);
   float ndv = max(dot(n, v), 0.0);
   float fres = pow(1.0 - ndv, 3.0);
-  col = mix(col, uSky, fres * 0.3 * open * (1.0 - isBack * 0.5));
+  col = mix(col, uSky, fres * 0.14 * open * (1.0 - isBack * 0.5));
   vec3 hv = normalize(uSunDir + v);
   float spec = pow(max(dot(n, hv), 0.0), 90.0);
   // tiny sun glints, denser where the sun reflects
@@ -140,8 +148,8 @@ void main() {
   col += uSunCol * smoothstep(0.4, 0.8, spec) * (0.12 + smoothstep(0.4, 0.6, gl) * 0.6) * open;
   // glossy highlight band high on each face (the painted waves' sheen)
   float sheen = smoothstep(0.55, 0.8, wall) * smoothstep(1.0, 0.86, wall) * (1.0 - isBack);
-  col += vec3(1.0) * sheen * 0.16 * (0.6 + 0.4 * stripe) * open;
-  col += vec3(1.0) * smoothstep(0.62, 0.7, gl) * 0.55 * near * (1.0 - isBack);
+  col += vec3(1.0) * sheen * 0.1 * (0.5 + 0.5 * stripe) * open;
+  col += vec3(1.0) * smoothstep(0.65, 0.72, gl) * 0.55 * near * (1.0 - isBack);
 
   // ---- the tube: darker, greener, moving light bands, daylight at the exit
   if (k > 0.0) {
@@ -204,10 +212,18 @@ void main() {
     vec3 fc = mix(uFoam, mix(uFoam, uLip, 0.45), sh * 0.6);
     col = mix(col, fc, clamp(foam, 0.0, 1.0));
   }
-  col += uGlowColor * uGlow * (caus * near * 0.3 + foam * 0.35);
+  col += uGlowColor * uGlow * (caus * near * cpatch * 0.12 + foam * 0.35);
 
   // the tube wall lets through dark shapes of what it rolled over
-  float alpha = mix(1.0, uAlphaTube, smoothstep(0.6, 1.0, k) * (1.0 - isBack));
+  float thin = 0.0;
+  for (int i = 0; i < ${GHOST_N}; i++) {
+    vec4 g = uGhost[i];
+    float dx = across - g.y;
+    if (abs(dx) > uW) dx -= sign(dx) * 2.0 * uW;
+    float d = length(vec2(dx, (along - g.x) * 0.6));
+    thin = max(thin, g.w * smoothstep(g.z, g.z * 0.35, d));
+  }
+  float alpha = mix(1.0, uAlphaTube, thin * smoothstep(0.5, 0.9, k) * (1.0 - isBack));
   gl_FragColor = vec4(mix(col, uFogColor, fog), alpha);
   #include <colorspace_fragment>
 }`;
@@ -215,6 +231,8 @@ void main() {
 export function waterMaterial(): THREE.ShaderMaterial {
   const wake: THREE.Vector4[] = [];
   for (let i = 0; i < WAKE_N; i++) wake.push(new THREE.Vector4(-1e6, 0, 0, 0));
+  const ghosts: THREE.Vector4[] = [];
+  for (let i = 0; i < GHOST_N; i++) ghosts.push(new THREE.Vector4(0, 0, 1, 0));
   return new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
     uniforms: {
@@ -224,9 +242,10 @@ export function waterMaterial(): THREE.ShaderMaterial {
       uGlowColor: { value: new THREE.Color() }, uWakeCol: { value: new THREE.Color(0xffffff) },
       uSunDir: { value: new THREE.Vector3(0, 1, 0) },
       uGlow: { value: 0 }, uFogNear: { value: 60 }, uFogFar: { value: 220 }, uTime: { value: 0 },
-      uA: { value: 5.5 }, uW: { value: 17 }, uCrest: { value: 2 }, uDetail: { value: 1 }, uAlphaTube: { value: 0.86 },
+      uA: { value: 5.5 }, uW: { value: 17 }, uCrest: { value: 2 }, uDetail: { value: 1 }, uAlphaTube: { value: 0.42 },
       uRiderS: { value: 0 }, uWakeLen: { value: 18 }, uWakeRainbow: { value: 0 }, uExitS: { value: -1e6 }, uEnterS: { value: -1e6 },
       uWake: { value: wake },
+      uGhost: { value: ghosts },
     },
   });
 }

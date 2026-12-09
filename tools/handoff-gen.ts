@@ -8,7 +8,7 @@ import {
   type Course, type Replay, type Tuning,
 } from '../sim/old/src/index';
 import { ITEM_STYLE, hex } from '../web/src/items';
-import { hold, idle, jumper, linerBot, tricksterBot, type Bot } from './bots';
+import { hold, idle, jumper, linerBot, tricksterBot, type Bot } from './old/bots';
 
 const MAX_TICKS = 60 * 200;
 // fixed lines chosen so the set includes an ice hit and a crash with a crossing rider

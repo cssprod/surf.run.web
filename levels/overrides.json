@@ -1,1 +1,19 @@
-{}
+{
+  "coral-kelp": { "add": [
+    { "t": "coral", "s": 18, "x": 0.95 },
+    { "t": "coral", "s": 52, "x": -0.95 }
+  ] },
+  "night-reef": { "add": [
+    { "t": "coral", "s": 55, "x": 0.95 },
+    { "t": "coral", "s": 55, "x": 0.646 }
+  ] },
+  "night-close": { "add": [ { "t": "coral", "s": 40, "x": -0.95 } ] },
+  "storm-squall": { "add": [ { "t": "rock", "s": 32, "x": -0.95 } ] },
+  "storm-close": { "add": [ { "t": "rock", "s": 15, "x": 0.95 } ] },
+  "arctic-berg": { "add": [ { "t": "rock", "s": 69, "x": 0.95 } ] },
+  "arctic-drift": { "add": [ { "t": "rock", "s": 70, "x": -0.95 } ] },
+  "lava-narrow": { "add": [
+    { "t": "rock", "s": 134, "x": 0.95 },
+    { "t": "rock", "s": 181, "x": -0.95 }
+  ] }
+}

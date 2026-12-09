@@ -85,13 +85,14 @@ describe('4.2 compile', () => {
     expect([c.items[1]!.push, c.items[1]!.len]).toEqual([-3, 2 * LS]);
     expect(c.items[2]).toMatchObject({ text: 'carve', air: false, h: 0, leap: false, gem: -1, sub: false });
   });
-  it('tube span: world close0/close1, tubeLoops, and sub hazards inside the span only', () => {
+  it('tube span: world close0/close1, tubeLoops, and sub hazards inside the span and on its exit only', () => {
     const c = one([
       { t: 'rock', s: 39, x: 0 }, { t: 'rock', s: 40, x: 0 }, { t: 'jelly', s: 100, x: 0 }, { t: 'dollar', s: 100, x: 0 },
-      { t: 'gust', s: 100, x: 0 }, { t: 'rock', s: 160, x: 0 },
+      { t: 'gust', s: 100, x: 0 }, { t: 'rock', s: 160, x: 0 }, { t: 'rock', s: 161, x: 0 },
     ], { closeOut: [40, 160], tubeLoops: 1 });
     expect([c.segs[0]!.close0, c.segs[0]!.close1, c.segs[0]!.tubeLoops]).toEqual([140, 560, 1]);
-    expect(c.items.map((i) => `${i.t}:${i.sub}`)).toEqual(['rock:false', 'rock:true', 'jelly:true', 'dollar:false', 'gust:false', 'rock:false']);
+    // a hazard exactly on the exit is passed on the tick the exit grace is set, after items (6.9 before 6.10): it is sub
+    expect(c.items.map((i) => `${i.t}:${i.sub}`)).toEqual(['rock:false', 'rock:true', 'jelly:true', 'dollar:false', 'gust:false', 'rock:true', 'rock:false']);
     expect(one([], { closeOut: [40] }).segs[0]!.close0).toBe(-1); // closeOut counts only with two numbers
   });
   it('tube room is enforced: 80 world m before and after the span', () => {

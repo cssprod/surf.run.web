@@ -27,13 +27,13 @@ import { tintArt } from '../view/sprites';
 import { themeOf, type Theme } from '../view/themes';
 import { CameraRig } from './camera';
 import { ChannelPath, newPlaced } from './profile';
-import { PROPS } from './props';
+import { PROPS, leapPose, propKey } from './props';
 import { Quality, type QualitySetting } from './quality';
 import { Spray } from './spray';
 import { Surfer, type SurferPose } from './surfer';
 import { TubeFx } from './tube';
 import { Wake } from './wake';
-import { ChannelMesh, WATER_TUNING, blendWater, waterMaterial } from './water';
+import { ChannelMesh, GHOST_N, WATER_TUNING, blendWater, waterMaterial } from './water';
 
 /** View-only constants of the scene (no gameplay numbers here). */
 export const SCENE_TUNING = {
@@ -58,6 +58,8 @@ export const SCENE_TUNING = {
   airDefault: 2.4,
   /** sub hazards (rolled over by a tube) sit this far outside the wall */
   subDepth: 1.3,
+  /** radius (m) of the clearer patch of tube wall over each of them */
+  ghostWindow: 2.6,
   /** foil hover height */
   foilHover: 0.45,
   /** light shafts over gems and ramps, seen from this far */
@@ -141,7 +143,7 @@ export class Scene {
   private rider = new THREE.Group();
   private pools = new Map<string, Pool>();
   private poolList: Pool[] = [];
-  private shafts: THREE.Mesh[] = [];
+  private shafts: THREE.Object3D[] = [];
   private shadows: THREE.Mesh[] = [];
   private pose: SurferPose = {
     air: false, wiped: false, spin: 0, flip: 0, carve: 0, grab: false, stun: false, foil: false, boost: false, magnet: false, time: 0,
@@ -159,6 +161,7 @@ export class Scene {
   private wasAir = false;
   private seed = 7;
   private acc = { rooster: 0, fan: 0, lip: 0 };
+  private leap = { item: -1, tick: 0, x0: 0, x1: 0, aimed: false };
   private p = newPlaced();
   private q = newPlaced();
   private tmpC = new THREE.Color();
@@ -194,30 +197,28 @@ export class Scene {
       this.shadows.push(m);
       this.scene.add(m);
     }
-    const shaftGeo = new THREE.CylinderGeometry(1.1, 1.6, 34, 18, 1, true).translate(0, 17, 0);
-    const shaftMat = new THREE.MeshBasicMaterial({
-      map: shaftTexture(), color: 0xfff3b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide, fog: false,
-    });
     for (let i = 0; i < SCENE_TUNING.shafts; i++) {
-      const m = new THREE.Mesh(shaftGeo, shaftMat);
+      const gem = i % 2 === 0;
+      const b = PROPS[gem ? 'beam.gem' : 'beam'];
+      const m = b ? b() : this.fallbackShaft();
       m.visible = false;
-      m.renderOrder = 4;
+      m.userData.gem = gem;
       this.shafts.push(m);
       this.scene.add(m);
     }
-
-    // item pools: every model is built once here and recycled
-    for (const type of Object.keys(PROPS)) {
-      const build = PROPS[type];
-      if (!build) continue;
-      const kind = ITEM_STYLE[type]?.kind ?? (type === 'ramp' ? 'event' : 'hazard');
+    // item pools: every model is built once here and recycled (keys: propKey of the item)
+    for (const key of Object.keys(PROPS)) {
+      const build = PROPS[key];
+      if (!build || NOT_ITEMS.has(key)) continue;
+      const id = key === 'leap' ? 'jetski' : key.startsWith('sub.') ? 'sub' : key;
+      const kind = id === 'sub' ? 'ghost' : ITEM_STYLE[id]?.kind ?? (id === 'ramp' ? 'event' : 'hazard');
       const proto = build();
       let base = 1;
       if (kind === 'coin' || kind === 'power') base = SCENE_TUNING.pickupScale;
-      if (type === 'jetski' || type === 'surfer') base = SCENE_TUNING.craftScale;
+      if (id === 'jetski' || id === 'surfer') base = SCENE_TUNING.craftScale;
+      const n = key === 'leap' ? 4 : SCENE_TUNING.pool;
       const list: THREE.Object3D[] = [];
-      for (let i = 0; i < SCENE_TUNING.pool; i++) {
+      for (let i = 0; i < n; i++) {
         const m = i === 0 ? proto : proto.clone();
         m.rotation.order = 'ZYX';
         m.scale.setScalar(base);
@@ -226,7 +227,7 @@ export class Scene {
         this.scene.add(m);
       }
       const pool: Pool = { items: list, used: 0, kind, base };
-      this.pools.set(type, pool);
+      this.pools.set(key, pool);
       this.poolList.push(pool);
     }
     this.applyQuality();
@@ -297,6 +298,7 @@ export class Scene {
 
   reset(): void {
     this.first = 0;
+    this.leap.item = -1;
     this.lastTick = -1;
     this.cam.reset();
     this.wake.reset();
@@ -324,6 +326,18 @@ export class Scene {
     this.sun.color.lerp(this.tmpC.setHex(th.sun), k);
     this.sun.intensity += (th.sunPower - this.sun.intensity) * k;
     tintArt(this.tmpC.setHex(th.artTint ?? 0xffffff), k);
+  }
+
+  private fallbackShaft(): THREE.Object3D {
+    const m = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.1, 1.6, 34, 18, 1, true).translate(0, 17, 0),
+      new THREE.MeshBasicMaterial({
+        map: shaftTexture(), color: 0xfff3b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide, fog: false,
+      }),
+    );
+    m.renderOrder = 4;
+    return m;
   }
 
   private rnd(): number {
@@ -534,12 +548,21 @@ export class Scene {
     while (this.first < c.items.length && c.items[this.first]!.s < st.s - T.behind) this.first++;
     const pools = this.poolList;
     for (let k = 0; k < pools.length; k++) pools[k]!.used = 0;
-    let shaftN = 0, shadowN = 0;
+    // remember the armed leap so its arc and splash finish after the sim lets go of it
+    if (st.leapItem >= 0 && st.leapItem !== this.leap.item) {
+      const it = c.items[st.leapItem]!;
+      this.leap.item = st.leapItem; this.leap.tick = st.leapTick;
+      this.leap.x0 = this.ix(it, st.leapTick, t); this.leap.x1 = st.leapX1; this.leap.aimed = st.leapAimed;
+    }
+    for (let n = 0; n < this.shafts.length; n++) this.shafts[n]!.visible = false;
+    let shaftN = 0, shadowN = 0, ghostN = 0;
+    const ghosts = this.water.uniforms.uGhost!.value as THREE.Vector4[];
     for (let i = this.first; i < c.items.length; i++) {
       const it = c.items[i]!;
       const dist = it.s - st.s;
       if (dist > T.sight) break;
-      const pool = this.pools.get(it.t);
+      const key = propKey(it.t, it.leap, it.sub);
+      const pool = this.pools.get(key);
       if (!pool) continue;
       const pickup = pool.kind === 'coin' || pool.kind === 'power';
       if (pickup && taken.has(i)) continue;
@@ -547,16 +570,26 @@ export class Scene {
       const m = pool.items[pool.used++]!;
       let x = this.ix(it, st.tick, t);
       let h = 0;
-      let leapU = -1;
       if (it.air) h = it.h > 0 ? it.h : T.airDefault;
       else if (pickup) h = T.pickupFloat;
-      if (it.sub) h = -T.subDepth;
-      if (it.t === 'jetski' && st.leapItem === i) {
-        // the leap: from the fin at leapTick to leapX1, head-high as the rider arrives (armed 1 s ahead)
-        const x0 = this.ix(it, st.leapTick, t);
-        leapU = Math.min(1, Math.max(0, (st.tick - st.leapTick) / t.tickHz));
-        x = x0 + (st.leapX1 - x0) * leapU;
-        h = 2.0 * Math.sin(leapU * Math.PI * 0.5);
+      if (it.sub) {
+        h = -T.subDepth;
+        if (ghostN < GHOST_N && dist > -T.behind) ghosts[ghostN++]!.set(it.s, x, T.ghostWindow, 1);
+      }
+      // leaping shark: before the jump the fin turns toward the rider; then the arc (props.leapPose)
+      let phase = -2, dx = 0, aimed = false;
+      if (key === 'leap') {
+        if (this.leap.item === i) {
+          x = this.leap.x0;
+          dx = this.leap.x1 - this.leap.x0;
+          aimed = this.leap.aimed;
+          phase = (st.tick - this.leap.tick) / (2 * t.tickHz);
+        } else {
+          const tArm = dist / Math.max(1, st.v) - t.sharkLeapLead;
+          phase = -Math.min(1, Math.max(0, tArm));
+          aimed = Math.abs(st.x) <= t.floorHalf + t.sharkLeapReach;
+          dx = st.x - x;
+        }
       }
       const bob = ((m.userData.bob as number | undefined) ?? 0) * Math.sin(this.time * 3 + i);
       const p = path.place(it.s, x, h + bob, this.p);
@@ -568,21 +601,24 @@ export class Scene {
       if (spin) ry += this.time * spin + i;
       const sway = m.userData.sway as number | undefined;
       if (sway) ry += Math.sin(this.time * sway + i) * 0.7;
-      if (leapU >= 0) ry += (st.leapX1 > x ? -1 : 1) * 0.9;
       m.rotation.set(0, ry, tilt);
-      m.userData.leapU = leapU;
-      m.userData.sub = it.sub;
+      if (key === 'leap') leapPose(m, phase, dx, aimed, this.time);
       let sc = pool.base;
       if (pool.kind === 'hazard') sc *= 1 + (T.farHazardScale - 1) * smooth(T.farFrom, T.farTo, dist);
       m.scale.setScalar(sc);
       // light shaft over gems and ramps
-      if ((it.t === 'pearl' || it.t === 'ramp') && dist > T.shaftFrom && dist < T.shaftTo && shaftN < this.shafts.length) {
-        const sh = this.shafts[shaftN++]!;
-        const g = path.place(it.s, x, 0, this.q);
-        sh.position.set(g.x, g.y, g.z);
-        sh.visible = true;
-        (sh.material as THREE.MeshBasicMaterial).opacity = 1;
-        sh.scale.setScalar(0.8 + 0.2 * Math.sin(this.time * 2 + i));
+      const gem = it.t === 'pearl';
+      if ((gem || it.t === 'ramp') && dist > T.shaftFrom && dist < T.shaftTo) {
+        for (let n = 0; n < this.shafts.length; n++) {
+          const sh = this.shafts[n]!;
+          if (sh.visible || (sh.userData.gem as boolean) !== gem) continue;
+          const g = path.place(it.s, x, 0, this.q);
+          sh.position.set(g.x, g.y, g.z);
+          sh.rotation.set(0, -g.yaw, g.tilt);
+          sh.visible = true;
+          shaftN++;
+          break;
+        }
       }
       // blob shadow under things off the water
       if (h > 0.3 && !it.sub && shadowN < this.shadows.length && dist < 90) {
@@ -599,9 +635,12 @@ export class Scene {
       const { items, used } = pools[k]!;
       for (let n = used; n < items.length && items[n]!.visible; n++) items[n]!.visible = false;
     }
-    for (let n = shaftN; n < this.shafts.length; n++) this.shafts[n]!.visible = false;
+    void shaftN;
+    for (let n = ghostN; n < GHOST_N; n++) ghosts[n]!.w = 0;
     for (let n = shadowN; n < this.shadows.length; n++) this.shadows[n]!.visible = false;
   }
 }
 
 const NONE_HITS: readonly number[] = [];
+/** PROPS keys that are not level items */
+const NOT_ITEMS = new Set(['beam', 'beam.gem', 'tubemark']);

@@ -156,7 +156,7 @@
     ]},
     {"id":"coral-kelp","length":170,"waveSpeed":12,"items":[
       {"t":"foil","s":15,"x":-0.251},
-      {"t":"jetski","s":16.333,"x":0.323,"leap":false,"add":true},
+      {"t":"coral","s":18,"x":0.95,"add":true},
       {"t":"dollar","s":30,"x":-0.029},
       {"t":"coral","s":35,"x":-0.029},
       {"t":"dollar","s":35,"x":-0.029},
@@ -165,6 +165,7 @@
       {"t":"dollar","s":45,"x":-0.029},
       {"t":"coral","s":50,"x":-0.029},
       {"t":"dollar","s":50,"x":-0.029},
+      {"t":"coral","s":52,"x":-0.95,"add":true},
       {"t":"dollar","s":55,"x":-0.029},
       {"t":"coral","s":57,"x":-0.029},
       {"t":"dollar","s":60,"x":-0.029},
@@ -221,6 +222,7 @@
     ]},
     {"id":"coral-air","length":190,"waveSpeed":12.5,"items":[
       {"t":"dollar","s":10,"x":0.215},
+      {"t":"jetski","s":10.333,"x":-0.323,"leap":false,"add":true},
       {"t":"dollar","s":13,"x":0.248,"add":true},
       {"t":"dollar","s":16,"x":0.28},
       {"t":"dollar","s":19,"x":0.336,"add":true},
