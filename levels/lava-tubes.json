@@ -47,7 +47,8 @@
     ]},
     {"id":"lava-narrow","length":200,"waveSpeed":15,"radius":3,"items":[
       {"t":"dollar","s":15,"x":0.402},
-      {"t":"dollar","s":16,"x":0,"add":true},
+      {"t":"dollar","s":16,"x":0.118,"add":true},
+      {"t":"jetski","s":17.333,"x":-0.323,"leap":false,"add":true},
       {"t":"dollar","s":17.5,"x":0.318,"add":true},
       {"t":"dollar","s":20,"x":0.233},
       {"t":"dollar","s":22.5,"x":0.176,"add":true},
@@ -154,7 +155,6 @@
     {"id":"lava-chain","length":200,"waveSpeed":15,"radius":3.4,"items":[
       {"t":"rock","s":20,"x":-0.305},
       {"t":"vent","s":30,"x":-0.108},
-      {"t":"jetski","s":33.333,"x":0.235,"leap":false,"add":true},
       {"t":"dollar","s":35,"x":-0.108,"air":true},
       {"t":"dollar","s":40,"x":-0.108,"air":true},
       {"t":"dollar","s":45,"x":-0.108,"air":true},

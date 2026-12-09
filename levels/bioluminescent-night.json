@@ -178,11 +178,11 @@
       {"t":"coral","s":196.25,"x":-0.445,"add":true},
       {"t":"coral","s":196.25,"x":-0.58,"add":true},
       {"t":"coral","s":196.25,"x":-0.716,"add":true},
-      {"t":"coral","s":196.25,"x":-0.851,"add":true},
-      {"t":"jetski","s":199.667,"x":0.235,"leap":false,"add":true}
+      {"t":"coral","s":196.25,"x":-0.851,"add":true}
     ]},
     {"id":"night-swarm","length":190,"waveSpeed":12.5,"items":[
       {"t":"dollar","s":8,"x":0.251},
+      {"t":"jetski","s":10.667,"x":-0.323,"leap":false,"add":true},
       {"t":"dollar","s":11.5,"x":0.287,"add":true},
       {"t":"dollar","s":15,"x":0.323},
       {"t":"dollar","s":18.5,"x":0.43,"add":true},

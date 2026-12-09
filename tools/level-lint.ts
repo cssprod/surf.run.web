@@ -394,6 +394,7 @@ export function lintLevel(level: LevelData, legacy: LegacyLevel, plan: LintPlan,
             if (q && q.h >= t.airPickMinH && Math.abs(q.x - c.xm) <= t.airPickHalfWidth) got++;
           }
           if (got < 4) fail('ramp', r, `${name} pop ${pop} at ${mul} x cruise collects ${got} of 5 air coins`);
+          if (name === 'plain' && pop === 1 && mul === 1 && got < 5) fail('air', r, `a straight ramp launch collects ${got} of 5 air coins`);
         }
       }
     }

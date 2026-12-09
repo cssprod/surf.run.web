@@ -418,15 +418,37 @@ class LevelBuild {
     ];
   }
 
+  /** A plain fin at the wall foot away from the nearest coins: its sweep (sim-spec 7.2) keeps 1.5 m off every original coin within 1 s, and 1.6 s off launchers. */
+  finX(w: number): number | null {
+    const g = this.g;
+    const v = g.cruiseW(w);
+    const p = g.at(w);
+    const x = r3(-this.sideNear(p.ci, p.s) * this.seam);
+    const [lo, hi] = hazardRange({ t: 'jetski', x }, this.t);
+    for (const q of this.nodes) {
+      if (!(PICKUPS.has(q.it.t) || POWERUPS.has(q.it.t)) || q.it.air || q.li < 0) continue;
+      if (Math.abs(this.w(q) - w) > v) continue;
+      if (this.xm(q) >= lo - this.t.hitHalfWidth - 0.5 && this.xm(q) <= hi + this.t.hitHalfWidth + 0.5) return null;
+    }
+    if (this.launchW().some((l) => Math.abs(l - w) < 1.6 * v)) return null;
+    return x;
+  }
+
   sharks(): void {
     const g = this.g;
+    const quiet = (w: number, sec: number): boolean => {
+      const v = g.cruiseW(w);
+      return !this.nodes.some((q) => HAZARDS.has(q.it.t) && !this.sub(q) && Math.abs(this.w(q) - w) <= v * sec);
+    };
     if (this.L.id === 'sunset-cove') {
-      // a plain fin in cove-stall, one prompted leaping shark in cove-finish (10.3)
+      // a plain fin in cove-stall, one prompted leaping shark in cove-finish with nothing else for 2 s either side (10.3)
       const stall = this.L.chunks.findIndex((c) => c.id === 'cove-stall');
-      const sd = this.sideNear(stall, 45);
-      this.add(g.ws(stall, 45), { t: 'jetski', x: r3(-sd * this.slot(2)), leap: false }, 'fin');
+      const fw = this.search(g.ws(stall, 45), (w) => g.at(w).ci === stall && quiet(w, 0.8) && this.finX(w) !== null);
+      if (fw === null) throw new Error('sunset-cove: no place for the plain fin');
+      this.add(fw, { t: 'jetski', x: this.finX(fw)!, leap: false }, 'fin');
       const fin = this.L.chunks.findIndex((c) => c.id === 'cove-finish');
-      const w = g.ws(fin, 70);
+      const w = this.search(g.ws(fin, 70), (w) => g.at(w).ci === fin && w <= this.lastW() && quiet(w, 2), g.ws(fin, 0), this.lastW());
+      if (w === null) throw new Error('sunset-cove: no place for the leaping shark');
       this.add(w, { t: 'jetski', x: 0, leap: true }, 'shark');
       this.add(w - 2 * g.cruiseW(w), { t: 'prompt', x: 0, text: 'shark' }, 'prompt');
       this.sharkW.push(w);
@@ -441,14 +463,14 @@ class LevelBuild {
         const v = g.cruiseW(w);
         const p = g.at(w);
         if (p.s < 10 || w > this.lastW() || g.nearSpan(w) || g.nearSpan(w - 1.6 * v) || g.nearSpan(w + 1.6 * v)) return false;
-        if (this.nodes.some((q) => HAZARDS.has(q.it.t) && !this.sub(q) && Math.abs(this.w(q) - w) <= v * (leap ? 1.0 : 0.8))) return false;
-        if (leap && this.launchW().some((l) => Math.abs(l - w) < 1.6 * v)) return false;
-        if (leap && this.sharkW.some((l) => Math.abs(l - w) < 1.6 * v)) return false;
+        if (!quiet(w, leap ? 1.0 : 0.8)) return false;
+        if (!leap) return this.finX(w) !== null;
+        if (this.launchW().some((l) => Math.abs(l - w) < 1.6 * v)) return false;
+        if (this.sharkW.some((l) => Math.abs(l - w) < 1.6 * v)) return false;
         return true;
       });
       if (w === null) throw new Error(`${this.L.id}: no place for added shark ${k}`);
-      const p = g.at(w);
-      const x = leap ? 0 : r3(-this.sideNear(p.ci, p.s) * this.slot(2));
+      const x = leap ? 0 : this.finX(w)!;
       this.add(w, { t: 'jetski', x, leap }, leap ? 'shark' : 'fin');
       if (leap) this.sharkW.push(w);
     }
@@ -828,6 +850,7 @@ export function levelText(d: LevelData): string {
 }
 
 export function exceptionsText(e: readonly ExceptionEntry[]): string {
+  if (!e.length) return '[]\n';
   return `[\n${e.map((x) => '  ' + JSON.stringify(x)).join(',\n')}\n]\n`;
 }
 

@@ -156,7 +156,7 @@
     ]},
     {"id":"coral-kelp","length":170,"waveSpeed":12,"items":[
       {"t":"foil","s":15,"x":-0.251},
-      {"t":"jetski","s":23.333,"x":0.235,"leap":false,"add":true},
+      {"t":"jetski","s":16.333,"x":0.323,"leap":false,"add":true},
       {"t":"dollar","s":30,"x":-0.029},
       {"t":"coral","s":35,"x":-0.029},
       {"t":"dollar","s":35,"x":-0.029},

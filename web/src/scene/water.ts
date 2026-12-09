@@ -391,7 +391,8 @@ export class ChannelMesh {
     let maxK = 0;
     const pos = this.pos, nrm = this.nrm, dat = this.dat;
     for (let b = 0; b < T.bands.length; b++) {
-      const [to, step] = T.bands[b]!;
+      const band = T.bands[b]!;
+      const to = band[0], step = band[1];
       // world-snapped rows in [s + from, s + to)
       let rs = Math.ceil((s + from) / step) * step;
       if (b === 0) rs = Math.floor((s + from) / step) * step;

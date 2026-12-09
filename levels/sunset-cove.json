@@ -219,7 +219,7 @@
       {"t":"dollar","s":35,"x":0.072,"add":true},
       {"t":"dollar","s":40,"x":0.072},
       {"t":"dollar","s":45,"x":0.072,"add":true},
-      {"t":"jetski","s":45,"x":-0.235,"leap":false,"add":true},
+      {"t":"jetski","s":45,"x":-0.323,"leap":false,"add":true},
       {"t":"dollar","s":50,"x":0.072},
       {"t":"dollar","s":55,"x":0.072,"add":true},
       {"t":"dollar","s":60,"x":0.072},
