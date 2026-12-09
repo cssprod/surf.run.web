@@ -27,7 +27,7 @@ export interface Rival {
   horizon: number;
   /** tricks in big airs (with armed launches) */
   tricks: boolean;
-  /** a lapse on average every this many ticks */
+  /** a lapse on average every this many ticks at 35 m/s (more often when faster, see PlanOpts.lapse) */
   lapseEvery: number;
   /** lapse length in ticks */
   lapseLen: number;
@@ -37,15 +37,15 @@ export interface Rival {
 
 /** In the order of meta/data/rivals.json's `rivals` (the placeholder's order). */
 export const RIVALS: Rival[] = [
-  { name: 'Coach Kai', board: 'gun', horizon: 96, tricks: true, lapseEvery: 3600, lapseLen: 14 },
-  { name: 'Mako', board: 'shortboard', horizon: 80, tricks: true, lapseEvery: 2400, lapseLen: 16 },
-  { name: 'Pearl', board: 'fish', horizon: 88, tricks: false, lapseEvery: 3000, lapseLen: 14, gem: 2000 },
-  { name: 'Nalu', board: 'twinfin', horizon: 72, tricks: true, lapseEvery: 2000, lapseLen: 18 },
-  { name: 'Tiki', board: 'longboard', horizon: 64, tricks: false, lapseEvery: 1800, lapseLen: 18 },
-  { name: 'Reef', board: 'fish', horizon: 56, tricks: false, lapseEvery: 1500, lapseLen: 20 },
-  { name: 'Luna', board: 'trickster', horizon: 72, tricks: true, lapseEvery: 1600, lapseLen: 20 },
-  { name: 'Bolt', board: 'shortboard', horizon: 48, tricks: false, lapseEvery: 1200, lapseLen: 22 },
-  { name: 'Shelly', board: 'longboard', horizon: 48, tricks: false, lapseEvery: 900, lapseLen: 24 },
+  { name: 'Coach Kai', board: 'gun', horizon: 96, tricks: true, lapseEvery: 1000, lapseLen: 36 },
+  { name: 'Mako', board: 'shortboard', horizon: 96, tricks: true, lapseEvery: 800, lapseLen: 40 },
+  { name: 'Pearl', board: 'fish', horizon: 80, tricks: false, lapseEvery: 420, lapseLen: 40, gem: 2000 },
+  { name: 'Nalu', board: 'twinfin', horizon: 88, tricks: true, lapseEvery: 650, lapseLen: 40 },
+  { name: 'Tiki', board: 'longboard', horizon: 72, tricks: false, lapseEvery: 350, lapseLen: 40 },
+  { name: 'Reef', board: 'fish', horizon: 64, tricks: false, lapseEvery: 280, lapseLen: 42 },
+  { name: 'Luna', board: 'trickster', horizon: 80, tricks: true, lapseEvery: 500, lapseLen: 40 },
+  { name: 'Bolt', board: 'shortboard', horizon: 56, tricks: false, lapseEvery: 220, lapseLen: 44 },
+  { name: 'Shelly', board: 'longboard', horizon: 48, tricks: false, lapseEvery: 160, lapseLen: 45 },
 ];
 
 const TRICK_AIRS: AirMode[] = ['spin', 'spingrab', 'grab', 'flip', 'spin'];
