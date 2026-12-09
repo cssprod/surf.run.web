@@ -7,7 +7,9 @@
 //
 // Frame: origin on the water under the middle of the board; +Y the water's
 // normal; the nose points down -Z (the direction of travel); the camera sees
-// the +Z side (his back). Metres, life size (the view may scale `root`).
+// the +Z side. He rides a regular-foot surf stance (see "key poses"): body
+// sideways facing the toe rail (+X), so the camera sees his back three-quarter
+// and the side of the stance. Metres, life size (the view may scale `root`).
 //
 // pose(o) is called once per frame with a reused SurferPose. It blends
 // smoothly between key poses and allocates nothing. setLoadout() rebuilds a
@@ -154,6 +156,8 @@ const SH_X = 0.215, SH_Y = 0.41;
 /** deck top inside `lift`; ankles stand this high */
 const DECK_Y = 0.045;
 const ANKLE_Y = DECK_Y + 0.065;
+/** knees stay at least this high (deck plus the shin's radius and a margin) */
+const KNEE_MIN_Y = DECK_Y + 0.12;
 
 function thighGeo(s: ShortsStyle, side: number): THREE.BufferGeometry {
   const p: THREE.BufferGeometry[] = [];
@@ -439,90 +443,125 @@ export const BUBBLE_MAT = new THREE.ShaderMaterial({
 });
 
 // ---------------------------------------------------------------- key poses
+//
+// The stance (the logo): a regular-foot surf stance, body SIDEWAYS on the
+// board. Left foot forward over the front third, right foot back over the
+// fins, both across the stringer about 0.72 m apart; he faces the toe rail
+// (+X), so +lean is toe-side and -lean heel-side. Hips are turned 30 degrees
+// and the chest 45 degrees toward the nose, knees well bent with the back
+// knee tucked in toward the front one, chest hinged forward over the toes,
+// head turned to look down the line, front arm reaching forward and low,
+// back arm out behind and a little higher. From the game camera (behind and
+// above) that shows his back three-quarter and the side of the stance.
+//
+// Frames used below: the pelvis yaws about +Y by PYAW (-1.05 turns his front,
+// local -Z, to face +X rotated 30 degrees toward the nose; local -X, his left,
+// then points to the nose), then pitches (PPITCH, - hinges forward over the
+// toes) and rolls (PROLL). The torso sits on the pelvis (YAW, PITCH, ROLL,
+// order YXZ); hands are in the torso's frame (-Z his chest's front, -X his
+// left), anchors and ankles in the board's frame. LOOK is the head's heading
+// in the board's frame (0 = straight down the line at the nose).
 
 // Pose vector layout (board frame, metres and radians).
 const HIP = 0;      // pelvis centre x, y, z
-const PROLL = 3;    // pelvis roll
-const PITCH = 4;    // torso: + leans back toward the camera, - bends forward
-const ROLL = 5;
-const YAW = 6;
+const PROLL = 3;    // pelvis roll about his front-back axis (+ drops the front hip)
+const PITCH = 4;    // torso: + leans back, - bends forward over the toes
+const ROLL = 5;     // torso roll, + bends toward the nose (his left)
+const YAW = 6;      // torso twist on the pelvis, + opens the chest toward the nose
 const HEAD = 7;     // head pitch, + looks up
-const HL = 8;       // left wrist in the torso's frame
-const HR = 11;      // right wrist in the torso's frame
+const HL = 8;       // left (front) wrist in the torso's frame
+const HR = 11;      // right (back) wrist in the torso's frame
 const AWL = 14;     // left hand anchor weight, then its point in the board frame
 const AL = 15;
 const AWR = 18;
 const AR = 19;
 const FL = 22;      // ankles in the board frame
 const FR = 25;
-const KNEE = 28;    // how far the knees point outward
-const N = 29;
+const KNEE = 28;    // how far the back knee tucks in toward the front knee
+const PYAW = 29;    // pelvis heading
+const PPITCH = 30;  // pelvis hinge
+const LOOK = 31;    // head heading in the board frame
+const N = 32;
 
 interface PoseSpec {
-  hip?: V3; pelvisRoll?: number; pitch?: number; roll?: number; yaw?: number; head?: number;
+  hip?: V3; pelvisRoll?: number; pelvisYaw?: number; pelvisPitch?: number;
+  pitch?: number; roll?: number; yaw?: number; head?: number; look?: number;
   handL?: V3; handR?: V3; anchorL?: V3; anchorR?: V3; footL?: V3; footR?: V3; knee?: number;
 }
-const FOOT_L: V3 = [-0.17, ANKLE_Y, -0.3];
-const FOOT_R: V3 = [0.17, ANKLE_Y, 0.3];
+/** regular stance: front (left) foot over the front third, back (right) foot over the fins */
+const FOOT_L: V3 = [0.0, ANKLE_Y, -0.3];
+const FOOT_R: V3 = [0.03, ANKLE_Y, 0.42];
+const STANCE_YAW = -1.05;
 function pose(o: PoseSpec): Float32Array {
   const a = new Float32Array(N);
   const v = (i: number, x: V3): void => { a[i] = x[0]; a[i + 1] = x[1]; a[i + 2] = x[2]; };
-  v(HIP, o.hip ?? [0, 0.66, 0.03]);
-  a[PROLL] = o.pelvisRoll ?? 0; a[PITCH] = o.pitch ?? -0.32; a[ROLL] = o.roll ?? 0; a[YAW] = o.yaw ?? 0; a[HEAD] = o.head ?? 0.25;
-  v(HL, o.handL ?? [-0.66, 0.26, -0.1]);
-  v(HR, o.handR ?? [0.66, 0.24, -0.04]);
+  v(HIP, o.hip ?? [-0.05, 0.6, 0.06]);
+  a[PROLL] = o.pelvisRoll ?? 0.04; a[PYAW] = o.pelvisYaw ?? STANCE_YAW; a[PPITCH] = o.pelvisPitch ?? -0.14;
+  a[PITCH] = o.pitch ?? -0.48; a[ROLL] = o.roll ?? 0.06; a[YAW] = o.yaw ?? 0.2;
+  a[HEAD] = o.head ?? 0.32; a[LOOK] = o.look ?? -0.22;
+  v(HL, o.handL ?? [-0.45, 0.15, -0.34]);
+  v(HR, o.handR ?? [0.6, 0.24, 0.14]);
   a[AWL] = o.anchorL ? 1 : 0; v(AL, o.anchorL ?? [-0.3, DECK_Y + 0.05, -0.1]);
   a[AWR] = o.anchorR ? 1 : 0; v(AR, o.anchorR ?? [0.3, DECK_Y + 0.05, 0.1]);
   v(FL, o.footL ?? FOOT_L); v(FR, o.footR ?? FOOT_R);
-  a[KNEE] = o.knee ?? 0.45;
+  a[KNEE] = o.knee ?? 0.35;
   return a;
 }
 
 const RAIL_Y = DECK_Y + 0.04;
 const P = {
-  /** low surf stance, knees bent, arms out (the reference image) */
+  /** the surf stance of the logo: sideways, crouched, coiled, front arm low and forward */
   ride: pose({}),
-  /** CROUCH held: low but head up, arms low and wide */
-  carve: pose({ hip: [0, 0.5, 0.06], pitch: -0.62, head: 0.55, handL: [-0.6, 0.12, -0.22], handR: [0.62, 0.1, -0.1], knee: 0.6 }),
-  /** the duck: deep tuck, head down below the nose line; the inside hand trails (anchor set per side at run time) */
-  duck: pose({ hip: [0, 0.36, 0.12], pitch: -1.2, head: 0.75, handL: [-0.35, 0.05, -0.35], handR: [0.35, 0.05, -0.35], knee: 0.7 }),
+  /** CROUCH held: lower and more coiled, hands low */
+  carve: pose({ hip: [-0.04, 0.5, 0.07], pelvisPitch: -0.18, pitch: -0.5, head: 0.5, handL: [-0.38, 0.04, -0.46], handR: [0.55, 0.16, 0.24], knee: 0.45 }),
+  /** the duck: deep tuck over the board; the inside hand trails (anchor set per side at run time) */
+  duck: pose({ hip: [-0.02, 0.42, 0.07], pelvisPitch: -0.25, pitch: -0.92, head: 0.75, handL: [-0.3, 0.3, -0.42], handR: [0.34, 0.06, -0.24], knee: 0.5 }),
   /** landing absorb */
-  land: pose({ hip: [0, 0.44, 0.08], pitch: -0.75, head: 0.55, handL: [-0.62, 0.05, -0.2], handR: [0.62, 0.05, -0.15], knee: 0.65 }),
-  /** compressed at the moment of a launch */
-  pop: pose({ hip: [0, 0.42, 0.06], pitch: -0.85, head: 0.6, handL: [-0.45, -0.05, 0.15], handR: [0.45, -0.05, 0.2], knee: 0.6 }),
-  /** extended in a big air, arms up and wide (also the styled hold after a spin) */
-  ext: pose({ hip: [0, 0.76, 0.02], pitch: -0.12, head: 0.15, handL: [-0.6, 0.66, 0.02], handR: [0.6, 0.66, 0.02], knee: 0.35 }),
+  land: pose({ hip: [-0.04, 0.45, 0.07], pelvisPitch: -0.22, pitch: -0.68, head: 0.55, handL: [-0.5, 0.06, -0.38], handR: [0.6, 0.16, 0.18], knee: 0.45 }),
+  /** compressed at the moment of a launch, arms swung down and back */
+  pop: pose({ hip: [-0.03, 0.43, 0.07], pelvisPitch: -0.25, pitch: -0.78, head: 0.6, handL: [-0.32, -0.02, -0.08], handR: [0.4, -0.02, 0.28], knee: 0.45 }),
+  /** a big air: knees drawn up, board under the feet, arms out for balance */
+  ext: pose({ hip: [-0.04, 0.52, 0.06], pelvisPitch: -0.18, pitch: -0.38, head: 0.35, handL: [-0.55, 0.5, -0.34], handR: [0.62, 0.55, 0.26], knee: 0.35 }),
   /** knees up for the hop */
-  hop: pose({ hip: [0, 0.5, 0.04], pitch: -0.45, head: 0.35, handL: [-0.62, 0.45, -0.05], handR: [0.62, 0.45, -0.05], knee: 0.5 }),
+  hop: pose({ hip: [-0.04, 0.47, 0.06], pelvisPitch: -0.2, pitch: -0.5, head: 0.42, handL: [-0.5, 0.3, -0.38], handR: [0.56, 0.38, 0.22], knee: 0.4 }),
   /** absorbing before touchdown */
-  tuck: pose({ hip: [0, 0.48, 0.05], pitch: -0.6, head: 0.45, handL: [-0.58, 0.2, -0.25], handR: [0.58, 0.2, -0.2], knee: 0.6 }),
-  /** spinning: arms wrapped, compact */
-  spin: pose({ hip: [0, 0.6, 0.03], pitch: -0.3, head: 0.2, handL: [0.05, 0.34, -0.26], handR: [-0.05, 0.3, -0.24], knee: 0.45 }),
-  /** backflip: tight tuck, both hands on the rails */
-  flip: pose({ hip: [0, 0.38, 0.05], pitch: -0.95, head: 0.5, anchorL: [-0.3, RAIL_Y, -0.05], anchorR: [0.3, RAIL_Y, 0.05], knee: 0.7 }),
+  tuck: pose({ hip: [-0.04, 0.5, 0.06], pelvisPitch: -0.2, pitch: -0.6, head: 0.48, handL: [-0.46, 0.1, -0.42], handR: [0.56, 0.22, 0.2], knee: 0.42 }),
+  /** spinning: compact, arms wrapped in front of the chest (the wind-up is added per direction) */
+  spin: pose({ hip: [-0.04, 0.52, 0.06], pitch: -0.36, head: 0.32, handL: [-0.04, 0.24, -0.3], handR: [0.04, 0.2, -0.28], knee: 0.4 }),
+  /** backflip (flip > 0, nose up): tight tuck on the toe rail, shoulders thrown toward the tail */
+  flipBack: pose({
+    hip: [-0.02, 0.4, 0.08], pelvisPitch: -0.3, pitch: -0.85, roll: -0.35, head: 0.65, look: 0.1,
+    anchorL: [0.3, RAIL_Y, -0.12], anchorR: [0.3, RAIL_Y, 0.22], knee: 0.4,
+  }),
+  /** front flip (flip < 0, nose down): tight tuck, chin down, shoulders over the nose */
+  flipFront: pose({
+    hip: [-0.02, 0.4, 0.02], pelvisPitch: -0.32, pitch: -1.05, roll: 0.35, head: 0.2, look: -0.4,
+    anchorL: [0.3, RAIL_Y, -0.2], anchorR: [0.3, RAIL_Y, 0.16], knee: 0.4,
+  }),
   /** stumble base (the arms flail on top of it) */
-  flail: pose({ hip: [0, 0.7, 0.0], pitch: 0.18, head: -0.1, handL: [-0.5, 0.75, 0.2], handR: [0.55, 0.65, -0.2], knee: 0.4 }),
+  flail: pose({ hip: [-0.04, 0.66, 0.05], pelvisPitch: 0, pitch: 0.12, head: -0.05, handL: [-0.5, 0.7, -0.15], handR: [0.55, 0.66, 0.22], knee: 0.3 }),
   /** wipeout: thrown back, limbs out */
-  wipe: pose({ hip: [0, 0.78, 0.05], pitch: 0.55, head: -0.3, handL: [-0.55, 0.7, 0.25], handR: [0.6, 0.72, 0.2], knee: 0.2 }),
+  wipe: pose({ hip: [-0.02, 0.72, 0.05], pelvisYaw: -0.8, pelvisPitch: 0.1, pitch: 0.5, head: -0.3, handL: [-0.55, 0.7, 0.0], handR: [0.6, 0.72, 0.2], knee: 0.15 }),
 };
 /** grabs by 1-based index (tricks.json order) */
 const GRABS: Float32Array[] = [
   P.ext,
-  // 1 Rail Grab: back hand on the toe rail, front arm up
-  pose({ hip: [0, 0.42, 0.06], pitch: -0.95, head: 0.65, roll: 0.15, handL: [-0.62, 0.6, 0.05], anchorR: [0.31, RAIL_Y, 0.05], knee: 0.75 }),
+  // 1 Rail Grab: back hand on the toe rail between the feet, front arm out forward
+  pose({ hip: [-0.02, 0.42, 0.07], pelvisPitch: -0.25, pitch: -0.85, head: 0.62, handL: [-0.5, 0.55, -0.32], anchorR: [0.31, RAIL_Y, 0.14], knee: 0.4 }),
   // 2 Tail Grab: back hand on the tail, front arm forward
-  pose({ hip: [0, 0.44, 0.12], pitch: -0.7, head: 0.55, yaw: 0.35, handL: [-0.4, 0.55, -0.45], anchorR: [0.1, RAIL_Y, 0.85], knee: 0.65 }),
+  pose({ hip: [-0.03, 0.44, 0.1], pelvisPitch: -0.22, pitch: -0.7, roll: -0.3, yaw: 0.1, head: 0.55, handL: [-0.55, 0.45, -0.36], anchorR: [0.08, RAIL_Y, 0.86], knee: 0.4 }),
   // 3 Stalefish: back hand behind the back leg to the heel rail
-  pose({ hip: [0, 0.44, 0.04], pitch: -0.85, head: 0.6, yaw: -0.3, handL: [-0.55, 0.62, -0.1], anchorR: [-0.3, RAIL_Y, 0.36], knee: 0.6 }),
-  // 4 Indy: back hand between the feet on the toe rail, body twisted, front arm high
-  pose({ hip: [0, 0.46, 0.04], pitch: -0.85, head: 0.6, yaw: 0.45, handL: [-0.3, 0.85, 0.0], anchorR: [0.31, RAIL_Y, 0.0], knee: 0.7 }),
+  pose({ hip: [-0.05, 0.44, 0.05], pelvisPitch: -0.15, pitch: -0.6, yaw: 0.0, roll: -0.15, head: 0.55, handL: [-0.5, 0.55, -0.32], anchorR: [-0.31, RAIL_Y, 0.24], knee: 0.4 }),
+  // 4 Indy: back hand between the feet on the toe rail, chest open, front arm high
+  pose({ hip: [-0.02, 0.44, 0.05], pelvisPitch: -0.25, pitch: -0.8, yaw: 0.45, head: 0.62, handL: [-0.32, 0.82, -0.22], anchorR: [0.31, RAIL_Y, 0.04], knee: 0.45 }),
   // 5 Method: front hand on the heel rail, back arched, back arm flung out
-  pose({ hip: [0, 0.5, 0.0], pitch: -0.35, roll: -0.35, head: 0.35, handR: [0.7, 0.55, 0.25], anchorL: [-0.31, RAIL_Y, -0.05], knee: 0.8 }),
-  // 6 Rocket Air: both hands on the nose, legs long
-  pose({ hip: [0, 0.6, 0.22], pitch: -1.05, head: 0.8, anchorL: [-0.12, RAIL_Y, -0.82], anchorR: [0.12, RAIL_Y, -0.82], knee: 0.3 }),
+  pose({ hip: [-0.05, 0.5, 0.03], pelvisPitch: -0.05, pitch: -0.3, roll: -0.2, yaw: 0.05, head: 0.4, handR: [0.66, 0.58, 0.36], anchorL: [-0.31, RAIL_Y, -0.02], knee: 0.5 }),
+  // 6 Rocket Air: both hands on the nose, legs long, shoulders over the nose
+  pose({ hip: [-0.02, 0.62, 0.18], pelvisYaw: -0.9, pelvisPitch: -0.2, pitch: -0.85, roll: 0.45, head: 0.7, look: -0.1, anchorL: [-0.11, RAIL_Y, -0.82], anchorR: [0.11, RAIL_Y, -0.82], knee: 0.1 }),
   // 7 Superhero: feet off the board, flying flat behind it, one hand on the rail, one arm forward
   pose({
-    hip: [0, 0.62, 0.55], pitch: -1.35, head: 1.0, handR: [0.18, 0.9, -0.05], anchorL: [-0.3, RAIL_Y, -0.35],
+    hip: [0, 0.62, 0.55], pelvisYaw: 0, pelvisPitch: 0, pelvisRoll: 0, pitch: -1.35, roll: 0, yaw: 0, head: 1.0, look: 0,
+    handR: [0.18, 0.9, -0.05], anchorL: [-0.3, RAIL_Y, -0.35],
     footL: [-0.15, 0.4, 1.05], footR: [0.15, 0.48, 1.1], knee: 0.1,
   }),
 ];
@@ -574,6 +613,8 @@ export class Surfer {
   private airAt = -9; private landAt = -9; private wipeAt = -9; private stunAt = -9;
   private duckSide = -1;
   private prevSpin = 0; private prevFlip = 0;
+  /** last direction of spin and flip (+1 / -1), for the wind-up and the flip pose */
+  private spinDir = 1; private flipDir = 1;
   private prevH = 0;
   private wsum = 0;
   /** add a key pose to the target with weight w (bound once, so pose() allocates nothing) */
@@ -609,10 +650,10 @@ export class Surfer {
     this.footL = new THREE.Mesh(foot, mat); this.footR = new THREE.Mesh(foot, mat);
     this.upperL = new THREE.Mesh(upper, mat); this.upperR = new THREE.Mesh(upper, mat);
     this.foreL = new THREE.Mesh(fore, mat); this.foreR = new THREE.Mesh(fore, mat);
-    this.footL.rotation.y = 0.15; this.footR.rotation.y = -0.25;
-
     const headMesh = new THREE.Mesh(headGeo(), mat);
     this.head.position.set(0, 0.58, -0.02);
+    this.head.rotation.order = 'YXZ';
+    this.pelvis.rotation.order = 'YXZ';
     this.head.add(headMesh);
     this.torso.add(new THREE.Mesh(torsoGeo(), mat), this.head);
     this.torso.rotation.order = 'YXZ';
@@ -728,8 +769,12 @@ export class Surfer {
     if (o.wiped && !this.wasWiped) this.wipeAt = t;
     if (o.stun && !this.wasStun) this.stunAt = t;
     if (duck && !this.wasDuck) this.duckSide = lean > 0.05 ? 1 : lean < -0.05 ? -1 : this.duckSide;
-    const spinning = o.air && Math.abs(o.spin - this.prevSpin) > 1e-5;
-    const flipping = o.air && (Math.abs(o.flip - this.prevFlip) > 1e-5 || Math.abs(Math.sin(o.flip / 2)) > 0.05);
+    const dSpin = o.spin - this.prevSpin, dFlip = o.flip - this.prevFlip;
+    const spinning = o.air && Math.abs(dSpin) > 1e-5;
+    const flipping = o.air && (Math.abs(dFlip) > 1e-5 || Math.abs(Math.sin(o.flip / 2)) > 0.05);
+    if (spinning) this.spinDir = dSpin > 0 ? 1 : -1;
+    if (o.air && Math.abs(dFlip) > 1e-5) this.flipDir = dFlip > 0 ? 1 : -1;
+    else if (!o.air) this.flipDir = 1;
 
     // target pose: a weighted mix of key poses
     const T = this.tgt;
@@ -744,7 +789,7 @@ export class Surfer {
       const hop = o.launch === 'hop';
       if (ta < (hop ? 0.07 : 0.11)) { add(P.pop, 1); rate = 30; }
       else if (o.grab && !hop) { add(GRABS[Math.max(1, Math.min(7, o.grabIndex ?? 1))]!, 1); rate = 16; }
-      else if (flipping && !hop) add(P.flip, 1);
+      else if (flipping && !hop) add(this.flipDir > 0 ? P.flipBack : P.flipFront, 1);
       else if (spinning) add(P.spin, 1);
       else if (vh < 0 && h < (hop ? 0.5 : 1.3)) add(P.tuck, 1);
       else add(hop ? P.hop : P.ext, 1);
@@ -760,21 +805,30 @@ export class Surfer {
 
     // additive layers
     if (!o.air && !o.wiped) {
-      // lean into the turn, counter-rotate the shoulders, drop the inside hand
-      this.inc(HIP, lean * 0.07);
-      this.inc(ROLL, -lean * 0.16);
-      this.inc(PROLL, -lean * 0.1);
-      this.inc(YAW, -lean * 0.2);
-      this.inc(HL + 1, lean > 0 ? lean * 0.2 : lean * 0.25);
-      this.inc(HR + 1, lean > 0 ? -lean * 0.25 : -lean * 0.2);
+      // He faces the toe rail (+X), so the two sides of a turn look different.
+      // Toe-side (lean > 0): hips and chest hinge over the toes and the back
+      // hand reaches down toward the water. Heel-side (lean < 0): he sits back
+      // over his heels, chest up, both arms forward over the toes.
+      const toe = lean > 0 ? lean : 0, heel = lean < 0 ? -lean : 0;
+      this.inc(HIP, 0.07 * toe - 0.1 * heel);
+      this.inc(HIP + 1, -0.05 * toe - 0.07 * heel);
+      this.inc(PPITCH, -0.08 * toe + 0.12 * heel);
+      this.inc(PITCH, -0.08 * toe + 0.32 * heel);
+      this.inc(HEAD, 0.22 * toe - 0.12 * heel);
+      this.inc(YAW, 0.1 * heel);
+      this.inc(HL, 0.12 * heel); this.inc(HL + 1, -0.06 * toe + 0.12 * heel); this.inc(HL + 2, -0.16 * heel);
+      this.inc(HR, -0.2 * toe - 0.36 * heel); this.inc(HR + 1, -0.36 * toe + 0.04 * heel); this.inc(HR + 2, -0.34 * toe - 0.42 * heel);
       // ride bounce
       this.inc(HIP + 1, Math.sin(t * 5.2) * 0.012);
       if (duck) {
-        // the inside hand trails in the water
+        // the back hand trails in the water on the inside of the turn
         const s = this.duckSide;
-        const ai = s > 0 ? AWR : AWL, ap = s > 0 ? AR : AL;
-        T[ai] = 1; T[ap] = s * 0.5; T[ap + 1] = -0.07; T[ap + 2] = 0.22;
+        T[AWR] = 1; T[AR] = s * 0.46; T[AR + 1] = -0.06; T[AR + 2] = s > 0 ? 0.1 : 0.3;
       }
+    } else if (o.air && spinning && !o.grab) {
+      // wind the shoulders and the eyes into the spin; both directions read
+      this.inc(YAW, this.spinDir * 0.4);
+      this.inc(LOOK, this.spinDir * 0.5);
     }
     if (o.stun && !o.wiped) {
       // windmilling arms and a wobble
@@ -836,32 +890,46 @@ export class Surfer {
   private apply(t: number): void {
     const C = this.cur;
     this.pelvis.position.set(C[HIP]!, C[HIP + 1]!, C[HIP + 2]!);
-    this.pelvis.rotation.set(0, 0, C[PROLL]!);
+    const pyaw = C[PYAW]!;
+    this.pelvis.rotation.set(C[PPITCH]!, pyaw, C[PROLL]!);
     this.torso.rotation.set(C[PITCH]!, C[YAW]!, C[ROLL]!);
-    this.head.rotation.set(C[HEAD]! + Math.sin(t * 2.1) * 0.02, 0, 0);
+    // the head keeps its heading in the board's frame (looking down the line) whatever the body does
+    this.head.rotation.set(C[HEAD]! + Math.sin(t * 2.1) * 0.02, C[LOOK]! - pyaw - C[YAW]!, 0);
     this.pelvis.updateMatrix();
     this.torso.updateMatrix();
     const pm = this.pelvis.matrix;
     const tm = this.m.multiplyMatrices(pm, this.torso.matrix);
     const kn = C[KNEE]!;
 
-    // legs: hip joint (pelvis frame) to ankle (board frame); knees forward and out
+    // legs: hip joint (pelvis frame) to ankle (board frame). Knees point over
+    // the toes (pelvis -Z); the back knee also tucks in toward the front one.
     for (let side = -1; side <= 1; side += 2) {
       const f = side < 0 ? FL : FR;
       this.a.set(side * HIP_X, HIP_Y, 0).applyMatrix4(pm);
       this.b.set(C[f]!, C[f + 1]!, C[f + 2]!);
-      this.pole.set(side * kn, 0.15, -1);
+      // the back knee also aims up a little so a deep crouch never drives it into the deck
+      this.pole.set(side < 0 ? -0.15 : -kn, side < 0 ? 0.15 : 0.55, -1).transformDirection(pm);
       this.ik(this.a, this.b, THIGH, SHIN, side < 0 ? this.thighL : this.thighR, side < 0 ? this.shinL : this.shinR);
-      (side < 0 ? this.footL : this.footR).position.copy(this.b);
+      const deep = KNEE_MIN_Y + 0.08 - this.e.y;
+      if (deep > 0) {
+        // deep crouch: swing the knee up rather than through the deck (continuous in how deep it went)
+        this.pole.set(side < 0 ? -0.15 : -kn, (side < 0 ? 0.15 : 0.55) + deep * 14, -1).transformDirection(pm);
+        this.ik(this.a, this.b, THIGH, SHIN, side < 0 ? this.thighL : this.thighR, side < 0 ? this.shinL : this.shinR);
+      }
+      const foot = side < 0 ? this.footL : this.footR;
+      foot.position.copy(this.b);
+      // feet across the stringer: the front foot angled a little toward the nose
+      foot.rotation.y = pyaw * 0.8 + (side < 0 ? -0.3 : -0.62);
     }
-    // arms: shoulder (torso frame) to wrist; the wrist is pulled to its anchor by the anchor weight
+    // arms: shoulder (torso frame) to wrist; the wrist is pulled to its anchor by
+    // the anchor weight; elbows bend down and back in the torso's frame
     for (let side = -1; side <= 1; side += 2) {
       const hI = side < 0 ? HL : HR, wI = side < 0 ? AWL : AWR, aI = side < 0 ? AL : AR;
       this.a.set(side * SH_X, SH_Y, 0).applyMatrix4(tm);
       this.b.set(C[hI]!, C[hI + 1]!, C[hI + 2]!).applyMatrix4(tm);
       const w = Math.max(0, Math.min(1, C[wI]!));
       if (w > 0) this.b.lerp(this.c.set(C[aI]!, C[aI + 1]!, C[aI + 2]!), w);
-      this.pole.set(side * 0.5, -0.7, 0.6);
+      this.pole.set(side * 0.55, -0.6, 0.45).transformDirection(tm);
       this.ik(this.a, this.b, UPPER, FORE, side < 0 ? this.upperL : this.upperR, side < 0 ? this.foreL : this.foreR);
     }
   }

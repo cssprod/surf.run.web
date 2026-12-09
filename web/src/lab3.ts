@@ -3,6 +3,8 @@
 //   lab3.html                         pose sheet (every pose, frozen)
 //   lab3.html?pose=duck               one pose, live (blends in, loops); &view=side|front|three
 //   lab3.html?pose=cycle              all poses in turn, live, to watch the blending
+//   lab3.html?only=ride,duck&views=side,front,back,three,game&cols=5   picked poses from several views
+//   lab3.html?check=1                 the sheet, plus knee / elbow / hand heights over the deck in window.__lab.check
 //   lab3.html?props=sheet             every new model, ghosts and the owner's art
 //   lab3.html?prop=ramp               one model from three angles (any key of PROPS, e.g. rock)
 //   lab3.html?leap=sheet              the leaping shark through its phases; ?leap=live animates it
@@ -29,7 +31,7 @@ document.body.appendChild(renderer.domElement);
 const labels = document.createElement('div');
 labels.style.cssText = 'position:fixed;inset:0;pointer-events:none;font:600 13px system-ui;color:#fff;text-shadow:0 1px 2px #000';
 document.body.appendChild(labels);
-const lab = { ready: false, frames: 0 };
+const lab = { ready: false, frames: 0, check: [] as string[] };
 (window as unknown as { __lab: typeof lab }).__lab = lab;
 
 const scene = new THREE.Scene();
@@ -56,20 +58,24 @@ const air = (p: SurferPose, t: number, vy = 15, kind = 'ramp'): void => {
 const S = 60;
 const SCENES: Scene[] = [
   { name: 'ride', n: 60, f: () => {} },
-  { name: 'lean left', n: 60, f: (p) => { p.lean = -0.9; } },
-  { name: 'lean right', n: 60, f: (p) => { p.lean = 0.9; } },
-  { name: 'carve (crouch held)', n: 60, f: (p) => { p.crouch = true; p.lean = 0.6; } },
+  { name: 'lean left (heel-side)', n: 60, f: (p) => { p.lean = -0.9; } },
+  { name: 'lean right (toe-side)', n: 60, f: (p) => { p.lean = 0.9; } },
+  { name: 'carve toe-side (crouch)', n: 60, f: (p) => { p.crouch = true; p.lean = 0.8; } },
+  { name: 'carve heel-side (crouch)', n: 60, f: (p) => { p.crouch = true; p.lean = -0.8; } },
   { name: 'duck', n: 24, f: (p) => { p.crouch = true; p.duck = true; p.lean = -0.4; } },
+  { name: 'duck toe-side', n: 24, f: (p) => { p.crouch = true; p.duck = true; p.lean = 0.5; } },
   { name: 'hop', n: 16, f: (p, t) => air(p, t, 11, 'hop') },
   { name: 'launch (pop)', n: 4, f: (p, t) => air(p, t) },
   { name: 'big air', n: 22, f: (p, t) => air(p, t) },
   { name: 'spin', n: 30, f: (p, t) => { air(p, t); p.spin = Math.max(0, t - 0.15) * 500 * Math.PI / 180; } },
+  { name: 'spin other way', n: 30, f: (p, t) => { air(p, t); p.spin = -Math.max(0, t - 0.15) * 500 * Math.PI / 180; } },
   { name: 'spin, held square', n: 54, f: (p, t) => { air(p, t); p.spin = Math.min(2 * Math.PI, Math.max(0, t - 0.12) * 500 * Math.PI / 180); } },
   ...[1, 2, 3, 4, 5, 6, 7].map((g): Scene => ({
     name: ['', 'rail grab', 'tail grab', 'stalefish', 'indy', 'method', 'rocket air', 'superhero'][g]!, n: 30,
     f: (p, t) => { air(p, t); p.grab = t > 0.15; p.grabIndex = g; },
   })),
   { name: 'backflip', n: 27, f: (p, t) => { air(p, t); p.flip = Math.max(0, t - 0.15) * 500 * Math.PI / 180; } },
+  { name: 'front flip', n: 27, f: (p, t) => { air(p, t); p.flip = -Math.max(0, t - 0.15) * 500 * Math.PI / 180; } },
   { name: 'landing squash', n: 45 + 5, f: (p, t) => { if (t < 0.75) air(p, t, 11.25); } },
   { name: 'stumble', n: 20, f: (p) => { p.stun = true; p.blink = false; } },
   { name: 'wipeout', n: 30, f: (p) => { p.wiped = true; } },
@@ -91,17 +97,50 @@ function runScene(s: Surfer, sc: Scene, upTo = sc.n): void {
   }
 }
 /** where the rider stands: on the water, or up in the air at the pose's height */
-function placeRider(s: Surfer, h: number): void {
-  const k = gameCam ? 1.35 : 1;
+function placeRider(s: Surfer, h: number, game = gameCam): void {
+  const k = game ? 1.35 : 1;
   s.root.scale.setScalar(k);
   s.root.position.set(0, h, 0);
+}
+
+/**
+ * &check=1: joint heights in the board's frame for each pose of the sheet, so
+ * a limb through the deck or a knee bent backwards shows as a number. Reads the
+ * rig's meshes (body children: pelvis, thighs, shins, feet, upper arms, forearms).
+ */
+const checkOn = q.get('check') === '1';
+const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), tmpC = new THREE.Vector3();
+function checkPose(s: Surfer, name: string): void {
+  let body: THREE.Object3D | null = null;
+  s.root.traverse((o) => { if (!body && o.children.length === 11) body = o; });
+  if (!body) return;
+  const b = body as THREE.Object3D;
+  const [pelvis, thL, thR, shL, shR, , , upL, upR, foL, foR] = b.children as THREE.Mesh[];
+  const sy = b.scale.y;
+  const end = (m: THREE.Object3D, len: number): THREE.Vector3 => tmpC.set(0, len * m.scale.y, 0).applyQuaternion(m.quaternion).add(m.position);
+  const deck = 0.045;
+  const out: string[] = [];
+  // knees: height above the deck, and whether they bend forward of the hip-ankle line (toward the pelvis's front)
+  const fwd = tmpB.set(0, 0, -1).applyQuaternion(pelvis!.quaternion);
+  for (const [nm, th, sh] of [['kneeL', thL, shL], ['kneeR', thR, shR]] as const) {
+    const ankle = end(sh!, 0.38).clone();
+    const mid = tmpA.copy(th!.position).add(ankle).multiplyScalar(0.5);
+    const bend = sh!.position.clone().sub(mid).dot(fwd);
+    out.push(`${nm} y ${(sh!.position.y * sy - deck).toFixed(2)} bend ${bend.toFixed(2)}`);
+  }
+  for (const [nm, up, fo] of [['L', upL, foL], ['R', upR, foR]] as const) {
+    const hx = end(fo!, 0.26).x, hy = end(fo!, 0.26).y * sy - deck;
+    out.push(`elbow${nm} y ${(fo!.position.y * sy - deck).toFixed(2)} hand${nm} y ${hy.toFixed(2)} x ${hx.toFixed(2)}`);
+    void up;
+  }
+  lab.check.push(`${name}: ${out.join(', ')}`);
 }
 
 // ------------------------------------------------------------------ tiles
 interface Tile { obj: THREE.Object3D; cam: THREE.PerspectiveCamera; label: string; extra?: THREE.Object3D; tick?: (t: number) => void }
 let tiles: Tile[] = [];
 function camFor(view: string, target: THREE.Vector3, dist: number, aspect: number): THREE.PerspectiveCamera {
-  if (gameCam) {
+  if (gameCam || view === 'game') {
     const c = new THREE.PerspectiveCamera(64, aspect, 0.1, 500);
     const lift = Math.max(0, target.y - 0.8);   // the game camera rises with an air, roughly
     c.position.set(target.x, 2.9 + lift * 0.8, 6.5);
@@ -132,15 +171,22 @@ let live: ((t: number) => void) | null = null;
 const view = q.get('view') ?? 'back';
 
 if (mode === 'sheet') {
-  const [cols, rows] = grid(SCENES.length);
+  // &only=ride,duck picks scenes (names without spaces or punctuation); &views=side,front,back,three,game
+  // draws each picked scene from every listed view, one row per scene (with &cols= the number of views)
+  const norm = (x: string): string => x.toLowerCase().replace(/[^a-z]/g, '');
+  const only = q.get('only')?.split(',').map(norm);
+  const scs = only ? SCENES.filter((x) => only.includes(norm(x.name))) : SCENES;
+  const views = q.get('views')?.split(',') ?? [view];
+  const [cols, rows] = grid(scs.length * views.length);
   const aspect = (innerWidth / cols) / (innerHeight / rows);
-  tiles = SCENES.map((sc) => {
+  tiles = scs.flatMap((sc) => views.map((v) => {
     const s = new Surfer();
     s.setLoadout(loadout);
     runScene(s, sc);
-    placeRider(s, pa.h ?? 0);
-    return { obj: s.root, cam: camFor(view, new THREE.Vector3(0, (pa.h ?? 0) + 0.8, 0), 4.6, aspect), label: sc.name };
-  });
+    placeRider(s, pa.h ?? 0, gameCam || v === 'game');
+    if (checkOn && v === views[0]) checkPose(s, sc.name);
+    return { obj: s.root, cam: camFor(v, new THREE.Vector3(0, (pa.h ?? 0) + 0.8, 0), v === 'game' ? 4.6 : 3.6, aspect), label: views.length > 1 ? `${sc.name} (${v})` : sc.name };
+  }));
 } else if (mode === 'pose') {
   const name = q.get('pose')!;
   const s = new Surfer();

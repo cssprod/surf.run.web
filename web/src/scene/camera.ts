@@ -3,6 +3,14 @@
 // 14 m ahead down the channel's tangent (so the meander never shows as a
 // sideways slide), pulling back and rising with speed, rolling a quarter of
 // the wall tilt in the open and the full tilt in a tube. Allocates nothing.
+//
+// The sideways follow wraps across the seam only inside a tube (where the
+// sim wraps x); in the open every target is clamped to the lips. (It used to
+// wrap everywhere, so riding into a lip with sideways speed - x + lead past
+// W - flipped the look point to the far wall: a 43 degree yaw jump.) In the
+// air the camera follows where the rider is drawn, not the sim's x: off a lip
+// the drawn rider arcs about 2 m in toward the channel (profile.ts,
+// SCENE_PATH_AIR_UP), which used to sweep him a third of the screen across.
 import * as THREE from 'three';
 import { newPlaced, type ChannelPath } from './profile';
 
@@ -19,11 +27,19 @@ export const CAMERA_TUNING = {
   followTube: 9,
   /** the follow leads by the sideways speed, so a steady carve or loop is not left behind */
   lead: 0.8,
+  /** how fast (1/s) the speed used for the lead follows the rider's (the sim flips vx at a lip in one tick) */
+  leadRate: 4,
+  /** tube blend from which a target may wrap across the seam at the top (the sim wraps x only inside a tube) */
+  wrapK: 0.98,
+  /** tube blend from which the lagged follow still takes the short way across the seam (a tube opening up) */
+  seamK: 0.5,
   lookAhead: 14,
   lookUp: 1.0,
   /** share of the way from the camera's line to the rider's that the look point takes */
   lookRider: 0.7,
-  /** the look point rises with the rider's height by this share */
+  /** the same in portrait: the view is narrow, so it turns further toward a rider high on a wall */
+  lookRiderPortrait: 0.85,
+  /** the look point moves with the drawn rider's air offset by this share */
   lookAir: 0.85,
   /** how much the camera's lift leans from straight up toward the wall normal: open, tube */
   leanOpen: 0.3,
@@ -34,8 +50,14 @@ export const CAMERA_TUNING = {
   fovPortrait: 12,
   fovSpeed: 7,
   fovBoost: 8,
-  /** share of the rider's height above the water the camera follows */
+  /** share of the drawn rider's air offset (from the water point under him) the camera follows: up, sideways */
   airFollow: 0.45,
+  airSide: 0.85,
+  /** and of the look point, sideways (up is lookAir) */
+  lookAirSide: 1,
+  /** how fast (1/s) the followed air offset follows the drawn rider: up, sideways */
+  airRate: 5,
+  airSideRate: 9,
   shakeDecay: 5,
 };
 
@@ -43,12 +65,27 @@ export class CameraRig {
   readonly camera = new THREE.PerspectiveCamera(64, 1, 0.1, 1200);
   private cx = 0;
   private lx = 0;
-  private ch = 0;
+  /** smoothed sideways speed for the lead */
+  private svx = 0;
+  /** smoothed offset of the drawn rider from the water point under him (air, hover): sideways along the channel's right, up */
+  private aside = 0; private aup = 0;
   private started = false;
   private shakeA = 0;
   private time = 0;
   private p = newPlaced();
   private q = newPlaced();
+  private r = newPlaced();
+
+  /** A sideways position kept on the strip: wrapped across the tube's seam, else clamped to the lips. */
+  private fit(v: number, W: number, wrap: boolean): number {
+    if (!wrap) return Math.max(-W, Math.min(W, v));
+    return v > W ? v - 2 * W : v <= -W ? v + 2 * W : v;
+  }
+  /** A sideways difference, the short way round when wrapping. */
+  private short(d: number, W: number, wrap: boolean): number {
+    if (!wrap) return d;
+    return d > W ? d - 2 * W : d < -W ? d + 2 * W : d;
+  }
   /** roll applied last frame (radians), for the lab */
   roll = 0;
   reduceMotion = false;
@@ -70,24 +107,34 @@ export class CameraRig {
     const kHere = path.kAt(s);
     const side = T.side + (1 - T.side) * kHere;
     const follow = T.follow + (T.followTube - T.follow) * kHere;
-    let target = (x + vx * T.lead / follow) * side;
-    if (target > W) target -= 2 * W; else if (target <= -W) target += 2 * W;
-    if (!this.started) { this.cx = target; this.lx = x; this.ch = h; this.started = true; }
-    // lagged sideways follow; across the stitch at the top of a tube take the short way
-    let d = target - this.cx;
-    if (d > W) d -= 2 * W; else if (d < -W) d += 2 * W;
-    this.cx += d * Math.min(1, follow * dt);
-    if (this.cx > W) this.cx -= 2 * W; else if (this.cx <= -W) this.cx += 2 * W;
+    // across the seam at the top of a tube take the short way; in the open never wrap, clamp to the lips
+    const wrap = kHere >= T.wrapK;
+    const seam = kHere >= T.seamK;
+    if (!this.started) this.svx = vx;
+    // the lead uses a smoothed sideways speed: the sim flips vx at a lip launch in one tick
+    this.svx += (vx - this.svx) * Math.min(1, T.leadRate * dt);
+    const lead = this.fit(x + this.svx * T.lead / follow, W, wrap);
+    const target = this.fit(lead * side, W, wrap);
+    // the drawn rider's offset from the water point under him (off a lip it leans up and in, profile.ts)
+    let oside = 0, oup = 0;
+    if (h !== 0) {
+      const g = path.place(s, x, 0, this.p), a = path.place(s, x, h, this.r);
+      oside = (a.x - g.x) * Math.cos(g.yaw) + (a.z - g.z) * Math.sin(g.yaw);
+      oup = a.y - g.y;
+    }
+    if (!this.started) {
+      this.cx = target; this.lx = lead; this.aside = oside; this.aup = oup; this.started = true;
+    }
+    const kf = Math.min(1, follow * dt);
+    this.cx = this.fit(this.cx + this.short(target - this.cx, W, seam) * kf, W, seam);
     // the look point follows the rider fully (same lag), so the rider stays in frame on a lip
-    let dl = x + vx * T.lead / follow - this.lx;
-    if (dl > W) dl -= 2 * W; else if (dl < -W) dl += 2 * W;
-    this.lx += dl * Math.min(1, follow * dt);
-    if (this.lx > W) this.lx -= 2 * W; else if (this.lx <= -W) this.lx += 2 * W;
-    this.ch += (Math.max(0, h) - this.ch) * Math.min(1, 5 * dt);
+    this.lx = this.fit(this.lx + this.short(lead - this.lx, W, seam) * kf, W, seam);
+    this.aside += (oside - this.aside) * Math.min(1, T.airSideRate * dt);
+    this.aup += (oup - this.aup) * Math.min(1, T.airRate * dt);
 
     const sp = Math.min(1, Math.max(0, (v - T.speedFrom) / Math.max(1, topSpeed - T.speedFrom)));
     const back = T.back + T.backPerSpeed * Math.max(0, v - T.speedFrom);
-    const height = T.height + (T.heightTop - T.height) * sp + this.ch * T.airFollow;
+    const height = T.height + (T.heightTop - T.height) * sp;
 
     const cs = s - back;
     const p = path.place(cs, this.cx, 0, this.p);
@@ -98,23 +145,25 @@ export class CameraRig {
     let l = Math.hypot(ux, uy, uz) || 1;
     ux /= l; uy /= l; uz /= l;
     const cam = this.camera;
-    cam.position.set(p.x + ux * height, p.y + uy * height, p.z + uz * height);
+    const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw);
+    const as = this.aside * T.airSide;
+    cam.position.set(p.x + ux * height + cy * as, p.y + uy * height + this.aup * T.airFollow, p.z + uz * height + sy * as);
 
     // roll about the forward axis
     let roll = p.tilt * (T.rollOpen + (1 - T.rollOpen) * k);
     if (this.reduceMotion) roll = Math.max(-T.rollReduced, Math.min(T.rollReduced, roll));
     this.roll = roll;
-    const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw);
     // right = (cos yaw, 0, sin yaw); up = cos(roll) * Y - sin(roll) * right
     cam.up.set(-Math.sin(roll) * cy, Math.cos(roll), -Math.sin(roll) * sy);
 
     // look ahead at the followed line, a little off the water
-    const lookX = this.cx + (this.lx - this.cx) * T.lookRider;
+    const lookX = this.cx + this.short(this.lx - this.cx, W, seam) * (aspect < 0.8 ? T.lookRiderPortrait : T.lookRider);
     const q = path.place(s + T.lookAhead, lookX, 0, this.q);
-    const lu = T.lookUp + this.ch * T.lookAir;
+    const lu = T.lookUp, la = T.lookAir;
     ux = q.nx * lean; uy = 1 - lean + q.ny * lean; uz = q.nz * lean;
     l = Math.hypot(ux, uy, uz) || 1;
-    let tx = q.x + (ux / l) * lu, ty = q.y + (uy / l) * lu, tz = q.z + (uz / l) * lu;
+    const ls = this.aside * T.lookAirSide;
+    let tx = q.x + (ux / l) * lu + Math.cos(q.yaw) * ls, ty = q.y + (uy / l) * lu + this.aup * la, tz = q.z + (uz / l) * lu + Math.sin(q.yaw) * ls;
 
     // shake
     if (this.shakeA > 0.001) {
