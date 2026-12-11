@@ -46,9 +46,13 @@ and must replay recorded web runs exactly. The rules are `handoff/sim-spec.md`.
   item id; contract in `props-base.ts`), `sky.ts` + `backdrop-*.ts` horizons,
   `themes.ts` colours per biome, `sprites.ts` the owner's painted sheets in
   `web/public/art/*.webp`, `build.ts` geometry helpers.
-- `web/src/input/` touch (steering zone beside the power pad, the pad, GRAB,
-  drawn spins and pushed flips), tilt, keys, gamepad and the hold-line assist;
-  reaches the sim only as an `Input`. Numbers in `defaults.ts`.
+- `web/src/input/` three touch schemes (Settings > Controls): Sticks, the
+  default (`sticks.ts`: a floating steer stick and a trick stick, no buttons,
+  after skate.run.web); Touch (steering zone beside the power pad, the pad,
+  GRAB, drawn spins and pushed flips); Tilt. Also keys, gamepad and the
+  hold-line assist; reaches the sim only as an `Input`. Numbers in
+  `defaults.ts`. `web/test/sticks.test.ts` plays every level with two thumbs;
+  `tools/playtest/sticks-run.mjs` checks Sticks in a browser.
 - `web/src/main.ts` boot; `web/src/app/` run loop (`run.ts`, `runplan.ts`),
   HUD, toasts, chips, prompts, fx (events to sound and vibration), router,
   store, and `screens/` (loading, home, levels, today, shop, ranks, settings,

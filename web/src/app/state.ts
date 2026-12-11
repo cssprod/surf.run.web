@@ -55,12 +55,13 @@ const coarse = (): boolean => typeof matchMedia === 'function' && matchMedia('(p
 /** The device the player is using, as the tutorial and the reminders name it. */
 export function deviceNow(): Device {
   const st = app.controls?.state;
-  if (!st) return 'touch';
+  if (!st) return 'sticks';
   if (st.steering === 'tilt') return 'tilt';
   if (st.device === 'keyboard') return 'keys';
   if (st.device === 'gamepad') return 'pad';
-  if (st.device === 'none') return coarse() ? 'touch' : 'keys';
-  return 'touch';
+  const touch = st.steering === 'sticks' ? 'sticks' : 'touch';
+  if (st.device === 'none') return coarse() ? touch : 'keys';
+  return touch;
 }
 
 /** The campaign, the bonus biome, and the editor's level if there is one. */

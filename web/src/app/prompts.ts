@@ -5,7 +5,7 @@
 import type { Course, SimState } from '@sim';
 import { icon, type IconName } from '../ui';
 
-export type Device = 'touch' | 'keys' | 'pad' | 'tilt';
+export type Device = 'sticks' | 'touch' | 'keys' | 'pad' | 'tilt';
 
 /** UI-only numbers of the plates. */
 export const PROMPT_UI = {
@@ -25,34 +25,43 @@ interface PromptDef { icon: IconName; text: Texts }
  * one-time hints. `touch` is the default text for every device not listed.
  */
 export const PROMPTS: Record<string, PromptDef> = {
-  carve: { icon: 'touch', text: { touch: 'Hold left or right to steer', keys: 'A / D or arrows to steer', pad: 'Stick or d-pad to steer', tilt: 'Tilt the phone to steer' } },
-  pump: { icon: 'jump', text: { touch: 'Hold the POWER pad, swipe up to jump. Hold longer, jump higher!', keys: 'Hold S to charge, Space to jump', pad: 'Hold B to charge, A to jump', tilt: 'Hold the POWER pad, swipe up to jump' } },
+  carve: { icon: 'touch', text: { touch: 'Hold left or right to steer', sticks: 'Steer with your {steer} thumb: drag left or right', keys: 'A / D or arrows to steer', pad: 'Stick or d-pad to steer', tilt: 'Tilt the phone to steer' } },
+  pump: { icon: 'jump', text: { touch: 'Hold the POWER pad, swipe up to jump. Hold longer, jump higher!', sticks: 'Hold your {trick} thumb down to crouch, lift it to jump. Hold longer, jump higher!', keys: 'Hold S to charge, Space to jump', pad: 'Hold B to charge, A to jump', tilt: 'Hold the POWER pad, swipe up to jump' } },
   rock: { icon: 'rock', text: { touch: 'Rocks! Jump them or steer round' } },
   launch: { icon: 'up', text: { touch: 'Ride up a wall to the crest to launch' } },
-  trick: { icon: 'spin', text: { touch: 'In the air: flick sideways to spin, hold the POWER pad to grab', keys: 'In the air: Q / E to spin, F to grab', pad: 'In the air: LB / RB to spin, X to grab', tilt: 'In the air: flick a finger sideways to spin, hold the POWER pad to grab' } },
-  stall: { icon: 'crouch', text: { touch: 'Hold the POWER pad to carve hard', keys: 'Hold S to carve hard', pad: 'Hold B to carve hard' } },
+  trick: { icon: 'spin', text: { touch: 'In the air: flick sideways to spin, hold the POWER pad to grab', sticks: 'In the air, drag your {trick} thumb: sideways spins, up or down flips, held still grabs', keys: 'In the air: Q / E to spin, F to grab', pad: 'In the air: LB / RB to spin, X to grab', tilt: 'In the air: flick a finger sideways to spin, hold the POWER pad to grab' } },
+  stall: { icon: 'crouch', text: { touch: 'Hold the POWER pad to carve hard', sticks: 'Hold your {trick} thumb down to carve hard', keys: 'Hold S to carve hard', pad: 'Hold B to carve hard' } },
   kelp: { icon: 'kelp', text: { touch: 'Crates trip you. Steer around!' } },
   power: { icon: 'magnet', text: { touch: 'Grab the magnet!' } },
-  shark: { icon: 'crouch', text: { touch: 'Shark! Press the POWER pad to duck, then just let go', keys: 'Shark! Press S to duck', pad: 'Shark! Press B to duck' } },
+  shark: { icon: 'crouch', text: { touch: 'Shark! Press the POWER pad to duck, then just let go', sticks: 'Shark! Hold your {trick} thumb down to duck', keys: 'Shark! Press S to duck', pad: 'Shark! Press B to duck' } },
   tube: { icon: 'loop', text: { touch: 'Tube! Ride round the walls' } },
   finish: { icon: 'flag', text: { touch: 'Almost there!' } },
   // one-time hints
-  'hint.ramp': { icon: 'jump', text: { touch: 'Ramp! Swipe up at the top', keys: 'Ramp! Space at the top', pad: 'Ramp! A at the top' } },
+  'hint.ramp': { icon: 'jump', text: { touch: 'Ramp! Swipe up at the top', sticks: 'Ramp! Lift your {trick} thumb at the top', keys: 'Ramp! Space at the top', pad: 'Ramp! A at the top' } },
   'hint.loop': { icon: 'loop', text: { touch: 'Steer up the wall and keep going round: LOOP IT!' } },
-  'hint.shark': { icon: 'crouch', text: { touch: 'Shark leaping! Press the POWER pad to duck', keys: 'Shark leaping! S to duck', pad: 'Shark leaping! B to duck' } },
-  'hint.spin': { icon: 'spin', text: { touch: 'In the air: flick your steering thumb sideways to spin!', keys: 'In the air: hold Q or E to spin', pad: 'In the air: hold LB or RB to spin', tilt: 'In the air: flick a finger sideways to spin' } },
+  'hint.shark': { icon: 'crouch', text: { touch: 'Shark leaping! Press the POWER pad to duck', sticks: 'Shark leaping! Hold your {trick} thumb down to duck', keys: 'Shark leaping! S to duck', pad: 'Shark leaping! B to duck' } },
+  'hint.spin': { icon: 'spin', text: { touch: 'In the air: flick your steering thumb sideways to spin!', sticks: 'In the air: drag your {trick} thumb sideways to spin!', keys: 'In the air: hold Q or E to spin', pad: 'In the air: hold LB or RB to spin', tilt: 'In the air: flick a finger sideways to spin' } },
   'hint.snap': { icon: 'up', text: { touch: 'One air per climb: ride down the wave, then back up to launch again' } },
-  'hint.late': { icon: 'spin', text: { touch: 'Too late to spin! Flick as you leave the lip', keys: 'Too late to spin! Press Q or E as you leave the lip', pad: 'Too late to spin! LB or RB as you leave the lip', tilt: 'Too late to spin! Flick as you leave the lip' } },
-  'hint.flip': { icon: 'flip', text: { touch: 'Flips! Flick your steering thumb up (front) or down (back) as you leave the lip', keys: 'Flips! Hold W (front) or S (back) as you leave the lip', pad: 'Flips! Push the stick up (front) or down (back) as you leave the lip', tilt: 'Flips! Flick a finger up (front) or down (back) as you leave the lip' } },
+  'hint.late': { icon: 'spin', text: { touch: 'Too late to spin! Flick as you leave the lip', sticks: 'Too late to spin! Drag your {trick} thumb as you leave the lip', keys: 'Too late to spin! Press Q or E as you leave the lip', pad: 'Too late to spin! LB or RB as you leave the lip', tilt: 'Too late to spin! Flick as you leave the lip' } },
+  'hint.flip': { icon: 'flip', text: { touch: 'Flips! Flick your steering thumb up (front) or down (back) as you leave the lip', sticks: 'Flips! Drag your {trick} thumb up (front) or down (back) as you leave the lip', keys: 'Flips! Hold W (front) or S (back) as you leave the lip', pad: 'Flips! Push the stick up (front) or down (back) as you leave the lip', tilt: 'Flips! Flick a finger up (front) or down (back) as you leave the lip' } },
 };
 
 /** The sim refused a first spin this tick (9.1: the turn would not fit in the air left). */
 export const spinRefused = (st: SimState, next: SimState, spin: number): boolean =>
   spin !== 0 && st.mode === 'air' && next.mode === 'air' && st.launch !== 'hop' && st.spin === 0 && next.spin === 0;
 
+/** Which thumb is which in the Sticks scheme (Settings > Controls side is the trick stick's side). */
+const SIDES = { trick: 'left', steer: 'right' };
+export function setStickSide(trick: 'left' | 'right'): void {
+  SIDES.trick = trick;
+  SIDES.steer = trick === 'left' ? 'right' : 'left';
+}
+/** `{trick}` and `{steer}` in a text become the side of that thumb ("left", "right"). */
+export const sided = (text: string): string => text.replace(/\{trick\}/g, SIDES.trick).replace(/\{steer\}/g, SIDES.steer);
+
 export const promptText = (id: string, d: Device): string => {
   const p = PROMPTS[id];
-  return p ? p.text[d] ?? p.text.touch : id;
+  return p ? sided(p.text[d] ?? p.text.touch) : id;
 };
 
 export class Prompts {

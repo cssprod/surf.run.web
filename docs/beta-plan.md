@@ -53,7 +53,7 @@ are the Phase 4 handoff (`npm run handoff -- --frozen`).
 ## Events recorded
 Kept in the browser only (`web/src/track.ts`, at most 4,000 events):
 `session_start` (browser, window size), `session_end` (seconds, runs),
-`control` (touch, tilt, keyboard or gamepad, when it changes), `run_start`
+`control` (touch, tilt, keyboard or gamepad, when it changes, with the scheme picked in Settings: sticks, touch or tilt), `run_start`
 (level, mode, board, player level, seed, upgrade kit), `run_end` (level, mode,
 done, first try, cause, distance, chunk, score, coins, wallet, best combo,
 board, seed, seconds), `run_quit` (level, mode, distance, chunk), `run_left` (the page closed mid-run: level, mode, distance, chunk), `revive`

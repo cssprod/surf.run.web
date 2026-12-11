@@ -22,6 +22,16 @@ export const INPUT_DEFAULTS = {
   /** the zone's width times this is the width the steer fractions above are taken of (never more than the play area) */
   steerZoneSpan: 1.4,
 
+  // ---- Sticks scheme (sticks.ts; CSS pixels, ms): a floating steer stick and a trick stick, no buttons
+  /** no steer or trick within this distance of where the thumb landed */
+  stickDeadPx: 10,
+  /** sideways drag beyond the dead zone for full steer, at sensitivity 1 */
+  stickSteerPx: 70,
+  /** upward travel of a held trick thumb that jumps at once (a flick up) */
+  stickFlickPx: 30,
+  /** the trick thumb held still this long in a big air grabs */
+  stickGrabMs: 120,
+
   // ---- the power pad (CSS pixels): hold = crouch and charge, swipe up = jump
   /** upward travel from the lowest point of the press that makes the jump */
   padSwipePx: 26,
@@ -79,7 +89,7 @@ export const INPUT_DEFAULTS = {
   holdCoast: 1,
 
   // ---- option defaults (Settings)
-  steering: 'touch' as Steering,
+  steering: 'sticks' as Steering,
   analogTouch: true,
   /** touch sensitivity: full steer at touchFull / sensitivity (0.5 to 2) */
   sensitivity: 1,
@@ -91,7 +101,8 @@ export const INPUT_DEFAULTS = {
   tiltHalves: true,
 };
 
-export type Steering = 'touch' | 'tilt';
+/** sticks: two thumb sticks and no buttons (the default); touch: hold a side + the power pad; tilt */
+export type Steering = 'sticks' | 'touch' | 'tilt';
 
 export interface InputOptions {
   steering: Steering;

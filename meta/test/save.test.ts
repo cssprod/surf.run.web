@@ -102,7 +102,7 @@ describe('migrate', () => {
     s.daily.day = '2027-03-01'; s.daily.maxDay = '2027-03-01';
     s.achievements = { dist: 1 }; s.stats = { dist: 60000 };
     s.profile = { pid: 'abc', name: 'Sunny Otter 27' };
-    s.seen = ['hint.jump'];
+    s.seen = ['hint.jump', 'ctl.sticks'];
     s.legacy = { best: { 'coral-shallows': { score: 100, dist: 50 } } };
     s.settings.control = 'tilt';
     const r = migrate(serialize(s));
@@ -123,7 +123,7 @@ describe('migrate', () => {
     expect(s.gems).toBe(0);
     expect(s.extraField).toEqual({ keep: true });
     expect(s.settings.music).toBe(0.2);
-    expect(s.settings.control).toBe('touch');
+    expect(s.settings.control).toBe('sticks');
     expect((s.settings as unknown as Record<string, unknown>).futureSetting).toBe(3);
     expect(s.settings.online).toBe('off');
     expect(s.daily.giftStep).toBe(4);
@@ -131,6 +131,25 @@ describe('migrate', () => {
     expect(s.cosmetics.owned).toContain('deck.palm');
     expect(s.cosmetics.deck).toBe('deck.palm'); // rainbow is not owned
     expect(s.best['sunset-cove']).toEqual({ score: 10, dist: 0, done: false, stars: 0, gemMask: 0 });
+  });
+  it('Sticks became the default: a save on Touch moves to Sticks once; Tilt stays; Touch picked afterwards is kept', () => {
+    const old = defaultSave();
+    old.seen = [];
+    old.settings.control = 'touch';
+    const moved = migrate(serialize(old)).save;
+    expect(moved.settings.control).toBe('sticks');
+    expect(moved.seen).toContain('ctl.sticks');
+    moved.settings.control = 'touch';
+    expect(migrate(serialize(moved)).save.settings.control).toBe('touch');
+    const tilt = defaultSave();
+    tilt.seen = [];
+    tilt.settings.control = 'tilt';
+    expect(migrate(serialize(tilt)).save.settings.control).toBe('tilt');
+    // a new player who picks Touch keeps it
+    const fresh = defaultSave();
+    expect(fresh.settings.control).toBe('sticks');
+    fresh.settings.control = 'touch';
+    expect(migrate(serialize(fresh)).save.settings.control).toBe('touch');
   });
   it('controls of the power pad: buttons both -> left (the default), an explicit right is kept; tiltRange inside 8..24; crouchToggle dropped', () => {
     const old = (settings: Record<string, unknown>) => migrate(JSON.stringify({ v: 2, settings })).save.settings;

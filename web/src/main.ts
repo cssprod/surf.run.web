@@ -11,7 +11,7 @@ import { Scene } from './scene/index';
 import { track } from './track';
 import { Fx } from './app/fx';
 import { Hud } from './app/hud';
-import { Prompts } from './app/prompts';
+import { Prompts, setStickSide } from './app/prompts';
 import { Router } from './app/router';
 import { Run } from './app/run';
 import { sharedStore } from './app/shared-store';
@@ -110,6 +110,9 @@ app.applySettings = (): void => {
   });
   app.scene.setQuality(s.quality);
   hud.setPadSide(s.buttons);
+  hud.setSticks(s.control === 'sticks');
+  app.controls.setSide(s.buttons);
+  setStickSide(s.buttons);
   syncPadView();
   fx.opts.flashes = s.flashes;
   document.body.classList.toggle('reduce-motion', s.reduceMotion);
@@ -150,7 +153,7 @@ $('pause').addEventListener('click', () => app.run.pause());
 // the picture slides away from the on-screen cluster (none for keyboard and gamepad players)
 function syncPadView(): void {
   const d = app.controls.state.device;
-  const shown = d !== 'keyboard' && d !== 'gamepad';
+  const shown = d !== 'keyboard' && d !== 'gamepad' && app.store.save.settings.control !== 'sticks';
   app.scene.setPadSide(!shown ? 0 : app.store.save.settings.buttons === 'right' ? 1 : -1);
 }
 // the device in use: on-screen buttons only for touch players
@@ -161,7 +164,7 @@ const syncDevice = (): void => {
   shownDevice = d;
   hud.setPads(d !== 'keyboard' && d !== 'gamepad');
   syncPadView();
-  if (d !== 'none') track('control', { mode: d });
+  if (d !== 'none') track('control', { mode: d, scheme: app.store.save.settings.control });
 };
 
 // --- page lifecycle ----------------------------------------------------------------

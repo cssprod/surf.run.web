@@ -44,6 +44,10 @@ export class Hud {
     ring: $('tubering'), ringFill: $('ringfill'), warn: $('warn'), foam: $('foam'), foamFill: $('foamfill'),
   };
   private powers: Power[];
+  private rings = [...document.querySelectorAll<HTMLElement>('#sticks .stick')].map((el) => {
+    el.hidden = true;
+    return { el, knob: el.firstElementChild as HTMLElement, on: false, role: '' };
+  });
   private chips: Chip[] = [];
   private chipEls: HTMLElement[];
   private chipKeys: string[] = ['', ''];
@@ -203,6 +207,30 @@ export class Hud {
   /** On-screen buttons are hidden for keyboard and gamepad players, shown again on touch. */
   setPads(show: boolean): void {
     this.root.classList.toggle('nopads', !show);
+  }
+
+  /** The Sticks scheme: no power pad or GRAB on screen; rings show where the thumbs are. */
+  setSticks(on: boolean): void {
+    this.root.classList.toggle('sticks', on);
+    if (!on) for (const r of this.rings) if (r.on) { r.on = false; r.el.hidden = true; }
+  }
+
+  /** Each frame: a ring at the centre of each stick thumb, its knob at the thumb. Orange is the trick stick (lit when the jump is fully charged). */
+  sticks(thumbs: readonly { role: 'steer' | 'trick'; x0: number; y0: number; x: number; y: number }[]): void {
+    for (let i = 0; i < this.rings.length; i++) {
+      const r = this.rings[i]!;
+      const t = thumbs[i];
+      if (!t) { if (r.on) { r.on = false; r.el.hidden = true; } continue; }
+      if (!r.on) { r.on = true; r.el.hidden = false; }
+      if (t.role !== r.role) { r.role = t.role; r.el.classList.toggle('trick', t.role === 'trick'); }
+      r.el.classList.toggle('full', t.role === 'trick' && this.last.full);
+      r.el.style.transform = `translate(${t.x0}px, ${t.y0}px)`;
+      // the knob stays inside the ring
+      const dx = t.x - t.x0, dy = t.y - t.y0;
+      const m = Math.hypot(dx, dy), lim = 46;
+      const k = m > lim ? lim / m : 1;
+      r.knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+    }
   }
 
   /** Which bottom corner carries the cluster (Settings). */

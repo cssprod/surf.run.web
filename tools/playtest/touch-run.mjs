@@ -64,6 +64,8 @@ for (const [name, w, h, side] of SIZES) {
     const save = JSON.parse(JSON.stringify(window.__surf.save));
     save.xp = 5_000_000;
     save.settings.buttons = sd;
+    // this test plays the Touch scheme (hold a side + the power pad); sticks-run.mjs plays Sticks
+    save.settings.control = 'touch';
     localStorage.setItem('surfrun.save', JSON.stringify(save));
   }, side);
   await page.reload({ waitUntil: 'load' });

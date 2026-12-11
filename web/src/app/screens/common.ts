@@ -3,7 +3,7 @@
 import { icon, money } from '../../ui';
 import { themeOf } from '../../scene/themes';
 import { app } from '../state';
-import type { Device } from '../prompts';
+import { sided, type Device } from '../prompts';
 
 /** Screen title with a Back button on the left and the wallet on the right. */
 export function titleBar(title: string, wallet = true): string {
@@ -41,6 +41,11 @@ export function controlNames(d: Device): ControlNames {
   if (d === 'tilt') {
     return { steer: 'Tilt the phone', jump: 'Swipe up on the power pad', crouch: 'Hold the power pad', pause: 'Pause button',
       spin: 'Draw a circle on the screen', front: 'Push a finger up and hold', back: 'Push a finger down and hold', grab: 'GRAB button' };
+  }
+  if (d === 'sticks') {
+    return { steer: sided('Drag your {steer} thumb left or right'), jump: sided('Lift your {trick} thumb (or flick it up)'), crouch: sided('Hold your {trick} thumb down (charges)'), pause: 'Pause button',
+      spin: sided('Drag your {trick} thumb left or right'), front: sided('Drag your {trick} thumb up'), back: sided('Drag your {trick} thumb down'),
+      grab: sided('Hold your {trick} thumb still, or touch with a second finger') };
   }
   return { steer: 'Hold left or right', jump: 'Swipe up on the power pad', crouch: 'Hold the power pad (charges)', pause: 'Pause button',
     spin: 'Draw a circle or flick sideways with your steering thumb', front: 'Push your steering thumb up and hold', back: 'Push your steering thumb down and hold',

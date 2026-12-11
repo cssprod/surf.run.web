@@ -46,11 +46,13 @@ export interface Rig {
   tick(ms?: number): ReturnType<Controls['sample']>;
 }
 
-export function rig(): Rig {
+/** Controls on a fake page, 400 px wide; `steering` 'touch' (the power-pad scheme) unless asked for 'sticks'. */
+export function rig(steering: 'touch' | 'sticks' = 'touch'): Rig {
   const win = new FakeWin();
   const clock = { t: 1000 };
   const env: InputEnv = { win: win as unknown as InputEnv['win'], now: () => clock.t };
   const c = new Controls(env);
+  c.setOptions({ steering });
   const area = new FakeEl(0, 400);
   c.attach(area as never);
   const pad = new FakeEl(), grab = new FakeEl();

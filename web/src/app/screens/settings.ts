@@ -114,13 +114,15 @@ register<{ back?: string }>('settings', {
       html: `${titleBar('Settings', false)}
         <div class="panel settings">
           <h3 class="out">Controls</h3>
-          <label class="stat">Steering ${seg('control', [['touch', 'Touch'], ['tilt', 'Tilt']], s.control)}</label>
+          <label class="stat">Scheme ${seg('control', [['sticks', 'Sticks'], ['touch', 'Touch'], ['tilt', 'Tilt']], s.control)}</label>
+          <p class="small">${s.control === 'sticks' ? 'Two thumb sticks, no buttons: one thumb steers, the other is the trick stick: hold to crouch, lift to jump, drag in the air for tricks.'
+            : s.control === 'touch' ? 'Hold a side to steer; the power pad and GRAB do the rest.' : 'Tilt the phone to steer.'}</p>
           ${tiltNote}
           ${tilt ? `${slider('s-tilt', 'Tilt sensitivity', TILT_UI.min, TILT_UI.max, 0.01, tiltSens(s))}
             <div class="row">${btn('calibrate', 'Calibrate tilt', { cls: 'sm', icon: 'tilt' })}</div>` : ''}
           ${slider('s-sens', 'Touch sensitivity', 0.5, 2, 0.05, s.sens)}
           <label class="stat">Controls side ${seg('buttons', [['left', 'Left'], ['right', 'Right']], s.buttons)}</label>
-          <p class="small">The power pad and GRAB sit on this side; the other thumb steers.</p>
+          <p class="small">${s.control === 'sticks' ? 'The trick stick is on this side' : 'The power pad and GRAB sit on this side'}; the other thumb steers.</p>
           <h3 class="out">Sound</h3>
           ${slider('s-music', 'Music', 0, 1, 0.05, s.music)}
           ${slider('s-sfx', 'Sound effects', 0, 1, 0.05, s.sfx)}
@@ -140,7 +142,7 @@ register<{ back?: string }>('settings', {
             set({ control: 'tilt' });
             // iOS asks for motion permission only from this tap
             void app.controls.requestTilt().then(() => app.router.current === 'settings' && app.router.refresh());
-          } else set({ control: 'touch' });
+          } else set({ control: v === 'touch' ? 'touch' : 'sticks' });
           app.router.refresh();
         },
         calibrate: () => { app.controls.calibrate(); app.notice('Tilt calibrated: this is straight ahead'); },

@@ -266,7 +266,16 @@ the same elements keep their corners; the pad is shorter (150 px). Everything re
 
 ### Controls
 **One scheme is taught: steer with one thumb, act with the other.**
-- **Touch (default).** Hold the left or right side of the screen to steer;
+- **Sticks (default; `web/src/input/sticks.ts`, after skate.run.web).** No
+  buttons on screen. The thumb on the steering half is a floating stick:
+  where it lands is the centre, a sideways drag steers (full at 80 px), the
+  centre holds the line. The thumb on the Controls side is the trick stick:
+  on the water, down = crouch (charges, ducks), lift or flick up = jump,
+  pulled down and lifted = stand up without a jump; in a big air, a drag
+  sideways spins, up front flips, down backflips, held still grabs, and a
+  second finger grabs. A thin ring shows under each thumb (the trick ring
+  orange, glowing when the jump is fully charged).
+- **Touch.** Hold the left or right side of the screen to steer;
   the newest finger wins. With "Analog touch" on (default) the steer grows
   with distance from the middle: nothing within 4% of the width, 0.3 just
   outside it, full at 30% of the width; inside a tube any hold is a full

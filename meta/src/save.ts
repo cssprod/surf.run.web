@@ -10,6 +10,8 @@ export const SAVE_KEY = 'surfrun.save';
 export const BACKUP_V1_KEY = 'surfrun.save.v1';
 export const BACKUP_BAD_KEY = 'surfrun.save.bad';
 export const SAVE_VERSION = 2;
+/** marks a save that has had the move to the Sticks scheme (see normalize) */
+export const STICKS_SEEN = 'ctl.sticks';
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
@@ -28,7 +30,7 @@ const num = (x: unknown, d = 0): number => (typeof x === 'number' && Number.isFi
 
 /** Allowed values of string settings; anything else falls back to the default. */
 const ENUMS: Record<string, readonly string[]> = {
-  control: ['touch', 'tilt'],
+  control: ['sticks', 'touch', 'tilt'],
   // 'both' (the old default, before the one-sided power pad) falls back to the default, 'left'
   buttons: ['left', 'right'],
   quality: ['auto', 'high', 'medium', 'low'],
@@ -93,6 +95,11 @@ function normalize(s: Save): Save {
   s.settings.music = clamp(s.settings.music, 0, 1, 0.7);
   s.settings.sfx = clamp(s.settings.sfx, 0, 1, 0.7);
   s.settings.sens = clamp(s.settings.sens, 0.5, 2, 1);
+  // the Sticks scheme became the default: a save that was on Touch moves to it once (Tilt stays; Touch can be picked again)
+  if (!s.seen.includes(STICKS_SEEN)) {
+    if (s.settings.control === 'touch') s.settings.control = 'sticks';
+    s.seen.push(STICKS_SEEN);
+  }
   // the full-steer tilt angle the controls accept (8 to 24 degrees); older saves stored 25
   if (!(s.settings.tiltRange >= 8 && s.settings.tiltRange <= 24)) s.settings.tiltRange = 16;
   // removed with the power pad (crouch is the pad's hold); unknown keys are otherwise kept

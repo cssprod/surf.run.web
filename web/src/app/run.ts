@@ -161,6 +161,7 @@ export class Run {
     const playing = app.phase === 'run';
     app.audio.update(playing, this.state.v, ex.carve, this.state.mode === 'ride');
     this.hud.update(this.state, this.course, this.tuning, app.controls.state);
+    this.hud.sticks(playing ? app.controls.stickThumbs() : []);
     this.toasts.update(now);
     this.prompts.update(this.state, this.course, this.device(), now, playing);
     app.scene.render(this.state, this.course, this.tuning, frameDt, ex);

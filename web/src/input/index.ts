@@ -37,6 +37,7 @@ import type { ButtonAction, ButtonEls, ButtonTarget } from './buttons';
 import { INPUT_DEFAULTS, clamp, defaultOptions } from './defaults';
 import type { InputOptions, Steering } from './defaults';
 import { AirGesture } from './gesture';
+import { Sticks } from './sticks';
 import { newPadState, readPads } from './gamepad';
 import type { GamepadLike } from './gamepad';
 import { GAME_KEYS, KeyState } from './keys';
@@ -142,6 +143,7 @@ export class Controls {
   private tilt = new TiltModel();
   private assist = new HoldAssist();
   private gesture = new AirGesture();
+  private sticks = new Sticks();
   /** a jump press while crouch was held: crouch is let go until every crouch source is released */
   private cut = false;
   private prevJump = false;
@@ -185,6 +187,7 @@ export class Controls {
     const onKeyUp = (e: Event): void => this.keys.up((e as KeyboardEvent).code);
     const onMove = (e: Event): void => this.pointerMove(e as PointerEvent);
     const onUp = (e: Event): void => this.pointerUp((e as PointerEvent).pointerId);
+    const onCancel = (e: Event): void => this.pointerUp((e as PointerEvent).pointerId, true);
     const onBlur = (): void => this.releaseAll();
     const onOrient = (e: Event): void => {
       const o = e as DeviceOrientationEvent;
@@ -192,7 +195,7 @@ export class Controls {
     };
     const pairs: [string, (e: Event) => void][] = [
       ['keydown', onKeyDown], ['keyup', onKeyUp], ['pointermove', onMove], ['pointerup', onUp],
-      ['pointercancel', onUp], ['blur', onBlur], ['deviceorientation', onOrient],
+      ['pointercancel', onCancel], ['blur', onBlur], ['deviceorientation', onOrient],
     ];
     for (const [t, f] of pairs) if (t !== 'deviceorientation') w.addEventListener(t, f);
     this.startOrientation = (): void => {
@@ -252,7 +255,7 @@ export class Controls {
     Object.assign(this.opts, o);
     this.opts.sensitivity = clamp(this.opts.sensitivity, 0.25, 4);
     this.opts.tiltSensitivity = clamp(this.opts.tiltSensitivity, 0.25, 4);
-    if (o.steering === 'touch') this.stopTilt();
+    if (o.steering === 'touch' || o.steering === 'sticks') this.stopTilt();
     if (o.steering === 'tilt' && (this.tilt.status === 'off' || this.tilt.status === 'lost')) {
       // without a permission API (Android, desktop) listening can start at once;
       // iOS needs requestTilt() from a tap
@@ -260,6 +263,16 @@ export class Controls {
       else this.beginTilt();
     }
     this.state.steering = this.effective();
+  }
+
+  /** The Controls side (Settings): the trick stick of the Sticks scheme sits there, like the power pad. */
+  setSide(side: 'left' | 'right'): void {
+    this.sticks.trickSide = side;
+  }
+
+  /** The Sticks scheme's thumbs, for the HUD's rings (role, centre x0/y0 and position x/y). */
+  stickThumbs(): ReturnType<Sticks['view']> {
+    return this.sticks.view();
   }
 
   /** Boards change `steerSpeed`; the assist must use the run's tuning. */
@@ -339,6 +352,7 @@ export class Controls {
 
     const air = this.mode === 'air';
     const big = air && (this.launch === 'lip' || this.launch === 'ramp' || this.launch === 'vent');
+    const so = this.sticks.update(t, air, big, this.airSpin, this.airFlip, o.sensitivity, inTube);
 
     // touches: newest steering finger wins; tilt halves act; in the air a second finger grabs
     let touchHeld = false;
@@ -348,7 +362,8 @@ export class Controls {
     let grabbers = 0;
     let jump = this.buttons.jump > 0 || this.buttons.swiped > 0;
     this.buttons.swiped = 0;
-    let crouch = this.buttons.crouch > 0;
+    let crouch = this.buttons.crouch > 0 || so.crouch;
+    jump = jump || so.jump;
     for (let i = 0; i < this.touches.length; i++) {
       const r = this.touches[i]!;
       if (r.grabber) {
@@ -395,6 +410,9 @@ export class Controls {
     } else if (steering === 'tilt') {
       this.assist.reset();
       steer = this.tilt.value(t, o.tiltSensitivity, o.tiltDeadDeg, o.invertTilt);
+    } else if (so.steer !== null && so.steer !== 0) {
+      this.assist.reset();
+      steer = so.steer;
     } else if (touchHeld && o.analogTouch) {
       this.assist.reset();
       steer = this.touchSm;
@@ -430,11 +448,11 @@ export class Controls {
     out.crouch = rawCrouch && !this.cut;
     out.revive = this.revive;
     this.revive = false;
-    out.spin = air ? (g.spin || this.keys.spin() || pad.spin) : 0;
-    out.flip = air ? (this.keyFlip || this.padFlip || g.flip) : 0;
+    out.spin = air ? (g.spin || so.spin || this.keys.spin() || pad.spin) : 0;
+    out.flip = air ? (this.keyFlip || this.padFlip || g.flip || so.flip) : 0;
     // in a big air the power pad grabs too (crouch does nothing in the air): one control for the thumb
     const padGrab = big && (this.buttons.crouch > 0 || this.buttons.jump > 0);
-    out.grab = air && (this.buttons.grab > 0 || this.keys.grab() || pad.grab || padGrab || (big && grabbers > 0));
+    out.grab = air && (this.buttons.grab > 0 || this.keys.grab() || pad.grab || padGrab || so.grab || (big && grabbers > 0));
 
     const s = this.state;
     s.steer = out.steer;
@@ -446,7 +464,7 @@ export class Controls {
     s.padHeld = this.buttons.crouch > 0;
     s.padJump = this.buttons.jump > 0;
     s.grabButton = this.buttons.grab > 0;
-    s.gesture = g.holding;
+    s.gesture = g.holding || so.spin !== 0 || so.flip !== 0;
     s.steering = steering;
     s.holding = assisted;
     return out;
@@ -471,6 +489,7 @@ export class Controls {
     this.buttons.clear();
     this.assist.reset();
     this.gesture.reset();
+    this.sticks.reset();
     this.cut = false;
     this.keyFlip = 0;
     this.padFlip = 0;
@@ -496,7 +515,8 @@ export class Controls {
 
   /** Steering in effect: Tilt only while readings arrive; Touch otherwise (nothing waits on a sensor). */
   private effective(): Steering {
-    return this.opts.steering === 'tilt' && this.tilt.status === 'active' ? 'tilt' : 'touch';
+    if (this.opts.steering === 'tilt') return this.tilt.status === 'active' ? 'tilt' : 'touch';
+    return this.opts.steering;
   }
 
   private measure(): void {
@@ -524,6 +544,11 @@ export class Controls {
     if (this.buttons.has(id)) return;
     this.pointerUp(id);
     this.state.device = type === 'mouse' ? 'mouse' : 'touch';
+    if (this.effective() === 'sticks') {
+      const big = this.mode === 'air' && (this.launch === 'lip' || this.launch === 'ramp' || this.launch === 'vent');
+      this.sticks.down(id, x, y, this.areaLeft + this.areaWidth / 2, this.env.now(), big);
+      return;
+    }
     const r = this.spare.pop() ?? { id, x, y, role: 'steer', half: null, grabber: false, ya: y, yb: y, tb: 0 } as TouchRec;
     r.id = id;
     r.x = x;
@@ -547,6 +572,7 @@ export class Controls {
       if (this.buttons.move(e.pointerId, e.clientY)) this.onButton('pad', true, null);
       return;
     }
+    this.sticks.move(e.pointerId, e.clientX, e.clientY);
     for (let i = 0; i < this.touches.length; i++) {
       const r = this.touches[i]!;
       if (r.id !== e.pointerId) continue;
@@ -562,9 +588,10 @@ export class Controls {
     }
   }
 
-  private pointerUp(id: number): void {
+  private pointerUp(id: number, cancel = false): void {
     const b = this.buttons.release(id);
     if (b) this.onButton(b.action, false, b.el as HTMLElement);
+    this.sticks.up(id, this.env.now(), !cancel);
     for (let i = 0; i < this.touches.length; i++) {
       if (this.touches[i]!.id !== id) continue;
       this.spare.push(this.touches[i]!);

@@ -150,7 +150,17 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
 #hud.air .btn-grab { animation: pop-in 160ms ease-out; }
 #hud.pulse .powerpad { animation: pulse 260ms ease-in-out infinite alternate; }
 @keyframes pulse { to { transform: scale(1.08); filter: brightness(1.25); } }
-#hud.nopads .ctl { display: none; }
+#hud.nopads .ctl, #hud.sticks .ctl { display: none; }
+/* Sticks scheme: a ring where each thumb landed, the knob under the thumb */
+#sticks { position: absolute; inset: 0; pointer-events: none; }
+#sticks .stick { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; border-radius: 50%;
+  border: 3px solid rgb(255 255 255 / .55); background: rgb(255 255 255 / .08); box-shadow: 0 0 0 2px rgb(13 24 54 / .25); }
+#sticks .stick i { position: absolute; left: 32px; top: 32px; width: 56px; height: 56px; border-radius: 50%;
+  background: rgb(255 255 255 / .6); box-shadow: 0 0 0 3px rgb(13 24 54 / .35); }
+#sticks .stick.trick { border-color: rgb(255 160 40 / .75); }
+#sticks .stick.trick i { background: rgb(255 170 50 / .8); }
+#sticks .stick.trick.full { border-color: var(--sun-hi); box-shadow: 0 0 18px 4px rgb(255 212 38 / .55); }
+#hud.nopads #sticks { display: none; }
 @media (max-width: 520px) {
   #stats { font-size: 38px; -webkit-text-stroke-width: 6px; }
   .coins b { font-size: 26px; } .coin { width: 34px; height: 34px; }

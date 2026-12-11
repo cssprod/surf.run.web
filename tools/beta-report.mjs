@@ -4,7 +4,7 @@
 // Usage: node tools/beta-report.mjs exports/*.json
 //
 // Events read (written by web/src/main.ts, web/src/app/run.ts and the shop and
-// today screens): session_start, session_end {seconds, runs}, control {mode},
+// today screens): session_start, session_end {seconds, runs}, control {mode, scheme},
 // run_start {level, mode, board, plevel, seed, kit}, run_end {level, mode, done,
 // first, cause, dist, chunk, score, coins, wallet, combo, board, seed, seconds},
 // run_quit {level, mode, dist, chunk}, run_left {level, mode, dist, chunk, phase} (page closed mid-run), revive {free, level, dist},
@@ -74,7 +74,7 @@ for (const f of files) {
     if (e.e === 'revive' && e.level !== 'endless') spot(e.level, e.dist);
     if (e.e === 'run_left' && e.mode === 'level') lv(e.level).left += 1;
     if (e.e === 'session_end') { sessions.push(e.seconds); sessionRuns.push(e.runs); }
-    if (e.e === 'control') count(controls, e.mode);
+    if (e.e === 'control') count(controls, e.mode === 'touch' && e.scheme ? `touch (${e.scheme})` : e.mode);
     if (e.e === 'revive') { revives += 1; if (e.free) freeRevives += 1; }
     if (e.e === 'purchase' && !bought && BOARD_IDS.has(e.item)) { bought = true; runsToBoard.push(runs); }
     if (e.e === 'run_quit' && e.mode === 'level') lv(e.level).quits += 1;
