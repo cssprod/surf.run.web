@@ -212,3 +212,42 @@ describe('Controls: touch', () => {
     }
   });
 });
+
+describe('the steering zone sits beside the power pad', () => {
+  it('pad on the left: neutral is the middle of the free part, and a full left turn is reachable beside the pad', async () => {
+    const { rig, pdown, pmove, FakeEl } = await import('./input-env');
+    const { INPUT_DEFAULTS: D } = await import('../src/input/defaults');
+    // a phone on its side: 844 wide, the pad 160 wide at the left edge
+    const r = rig();
+    (r.area as unknown as { width: number }).width = 844;
+    const pad = new FakeEl(12, 160);
+    r.c.setPadEl(pad);
+    r.c.setRider('ride', 0, 0);
+    const zl = 12 + 160 + D.steerZoneGapPx, mid = (zl + 844) / 2;
+    pdown(r.area, 1, mid, 200);
+    expect(r.tick().steer).toBe(0);
+    pmove(r.win, 1, zl + 4, 200);          // right beside the pad
+    for (let n = 0; n < 12; n++) r.tick();
+    expect(r.tick().steer).toBe(-1);
+    pmove(r.win, 1, 840, 200);
+    for (let n = 0; n < 12; n++) r.tick();
+    expect(r.tick().steer).toBe(1);
+    // pad on the right mirrors it
+    const q = rig();
+    (q.area as unknown as { width: number }).width = 390;
+    q.c.setPadEl(new FakeEl(390 - 12 - 133, 133));
+    q.c.setRider('ride', 0, 0);
+    const zr = 390 - 12 - 133 - D.steerZoneGapPx;
+    pdown(q.area, 1, zr / 2, 200);
+    expect(q.tick().steer).toBe(0);
+    pmove(q.win, 1, zr - 4, 200);
+    for (let n = 0; n < 12; n++) q.tick();
+    expect(q.tick().steer).toBe(1);
+    // a hidden pad (keyboard, gamepad): the whole area, as before
+    const k = rig();
+    k.c.setPadEl(new FakeEl(0, 0));
+    k.c.setRider('ride', 0, 0);
+    pdown(k.area, 1, 200, 200);
+    expect(k.tick().steer).toBe(0);
+  });
+});

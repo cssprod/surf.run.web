@@ -65,10 +65,12 @@ export class AirGesture {
   }
 
   /** Follow finger `id` from (x, y); `steer` is its steer now. Commands already recognised go on. */
-  take(id: number, x: number, y: number, steer: number): void {
+  take(id: number, x: number, y: number, steer: number, y0 = y): void {
     this.id = id;
     this.steer = steer;
     this.restart(x, y);
+    // `y0`: where the finger was just before the air. A push that began as the rider hit the lip counts from there.
+    this.ay = y0;
   }
 
   /** The followed finger lifted: recognised commands finish, nothing new starts. */

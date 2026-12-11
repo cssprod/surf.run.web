@@ -84,8 +84,8 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
 .chip.big .ic { width: 26px; height: 26px; }
 .chip.warn .ic { stroke: var(--navy); }
 .chip.danger { animation: pop-in 160ms ease-out, throb 300ms ease-in-out infinite alternate; }
-#warn { position: absolute; top: max(19%, calc(var(--top) + 150px)); left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-#trick { position: absolute; top: max(28%, calc(var(--top) + 210px)); left: 8%; right: 8%; }
+#warn { position: absolute; top: max(27%, calc(var(--top) + 226px)); left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+#trick { position: absolute; top: max(35%, calc(var(--top) + 290px)); left: 8%; right: 8%; }
 #trick span { display: block; font-size: 24px; --stroke: 4.5px; }
 #trick.bad b { color: var(--stop); }
 #tubering { position: absolute; top: max(12%, calc(var(--top) + 64px)); left: 50%; transform: translateX(-50%); width: 76px; height: 76px; display: grid; place-items: center; }
@@ -96,9 +96,9 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
 #tubering.open circle.fill { stroke: var(--go); }
 #tubering b { position: relative; font: 900 15px/1 var(--display); color: var(--white); -webkit-text-stroke: 3.5px var(--outline); paint-order: stroke fill; }
 #tubering.open b { color: var(--go); }
-/* portrait: the tutorial plate sits beside the pad, above GRAB (the free column of the cluster's corner) */
-#prompt { position: absolute; bottom: calc(var(--bottom) + var(--grab) + 40px); left: calc(var(--left) + var(--padw) + var(--ctlgap)); right: var(--right);
-  width: auto; max-width: 420px; font-size: 16px;
+/* portrait: the tutorial plate sits under the score, in the sky. (Beside the doubled pad it lay over the rider's board.) */
+#prompt { position: absolute; top: calc(var(--top) + 152px); left: 6%; right: 6%; margin: 0 auto;
+  width: fit-content; max-width: 420px; font-size: 16px;
   display: flex; align-items: center; gap: 10px; text-align: left; animation: pop-in 200ms ease-out; }
 #prompt .ic { width: 30px; height: 30px; flex: none; }
 #flash { position: absolute; inset: 0; background: var(--white); opacity: 0; }
@@ -113,10 +113,11 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
 @keyframes froth { to { transform: translateY(-8%) scale(1.06); } }
 /* the control cluster, one side only (Settings): the POWER pad (hold = crouch and
    charge, swipe up = jump; the bar shows the sim's charge) and GRAB beside it */
-.ctl { position: absolute; bottom: var(--bottom); display: flex; align-items: flex-end; gap: var(--ctlgap); pointer-events: auto; touch-action: none;
+.ctl { position: absolute; bottom: var(--bottom); display: flex; align-items: flex-end; gap: var(--ctlgap); pointer-events: none; touch-action: none;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* only the pad and the button take touches: the empty corner of the cluster's box (above GRAB) still steers */
+.ctl > .powerpad, .ctl > .btn-grab { pointer-events: auto; }
 .ctl.left { left: var(--left); } .ctl.right { right: var(--right); flex-direction: row-reverse; }
-#hud:has(.ctl.right) #prompt { left: var(--left); right: calc(var(--right) + var(--padw) + var(--ctlgap)); }
 .powerpad { position: relative; width: var(--padw); height: var(--padh); border-radius: calc(var(--padw) / 2); touch-action: none; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: calc(var(--padw) * .16); gap: 6px;
   background: linear-gradient(180deg, rgb(255 255 255 / .34), rgb(36 157 242 / .5) 60%, rgb(22 119 216 / .62));
@@ -158,7 +159,7 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
   #hud { --padw: min(160px, 20vw); --padh: min(300px, 64vh); --grab: min(140px, 36vh); }
   .ctl .btn-grab { margin-bottom: 30px; }
   /* the plate goes to the bottom of the free side, beside the cluster */
-  #prompt { bottom: var(--bottom); left: calc(var(--left) + var(--padw) + var(--grab) + 3 * var(--ctlgap)); right: auto; width: max-content;
+  #prompt { top: auto; margin: 0; bottom: var(--bottom); left: calc(var(--left) + var(--padw) + var(--grab) + 3 * var(--ctlgap)); right: auto; width: max-content;
     max-width: calc(100vw - var(--padw) - var(--grab) - 5 * var(--ctlgap) - var(--left) - var(--right)); }
   #hud:has(.ctl.right) #prompt { left: auto; right: calc(var(--right) + var(--padw) + var(--grab) + 3 * var(--ctlgap)); }
   #foam .foambar { bottom: calc(var(--bottom) + 56px); }
@@ -233,13 +234,13 @@ h3.out, h3.section { margin: 6px 0 0; font-size: 24px; --stroke: 4.5px; --drop: 
 .missions { display: flex; flex-direction: column; gap: 4px; width: 100%; }
 .li.mission { font-size: 14px; min-height: 52px; } .li.mission .ic { width: 22px; height: 22px; }
 .li.mission.done { opacity: .75; } .li.mission.new { opacity: 1; background: linear-gradient(var(--green-hi), var(--green)); }
-.li.mission .meter { width: 100%; } .li .btn.sm { min-height: 36px; font-size: 15px; padding: 2px 12px 5px; }
+.li.mission .meter { width: 100%; } .li .btn.sm { min-height: 44px; font-size: 15px; padding: 2px 12px 5px; }
 .goal { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 14px; border-radius: 16px; background: rgb(13 24 54 / .35); font-size: 15px; text-align: left; }
 .warnline { color: var(--sun-hi); }
 .settings { gap: 6px; align-items: stretch; }
 .settings div.stat, .settings label.stat { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--touch); font-size: 17px;
   text-shadow: 0 1.5px 0 rgb(0 0 0 / .4); text-align: left; }
-.settings .seg { flex: none; } .settings .seg button { min-height: 40px; padding: 4px 10px 6px; font-size: 15px; }
+.settings .seg { flex: none; } .settings .seg button { min-height: 44px; padding: 4px 10px 6px; font-size: 15px; }
 .settings .slider { width: min(170px, 44vw); }
 .settings .row { justify-content: flex-start; }
 .tabs { width: 100%; } .tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px 6px; font-size: 13px; min-width: 0; }
@@ -260,7 +261,7 @@ h3.out, h3.section { margin: 6px 0 0; font-size: 24px; --stroke: 4.5px; --drop: 
 .giftday { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-radius: 12px; background: rgb(13 24 54 / .4); font-size: 12px; }
 .giftday i { width: 26px; height: 26px; } .giftday b { font-size: 13px; }
 .giftday.got { opacity: .45; } .giftday.now { background: linear-gradient(var(--green-hi), var(--green)); box-shadow: 0 0 0 2.5px var(--white), 0 0 0 4.5px var(--outline); }
-.seg.boards { flex-wrap: wrap; width: 100%; } .seg.boards button { flex: 1 1 30%; font-size: 14px; min-height: 38px; }
+.seg.boards { flex-wrap: wrap; width: 100%; } .seg.boards button { flex: 1 1 30%; font-size: 14px; min-height: 44px; }
 .panel.ranks { gap: 4px; max-width: 520px; } .panel.ranks .li b { font-size: 16px; }
 .tag.cpu { position: static; display: inline-block; transform: none; margin-left: 6px; font-size: 11px; background: linear-gradient(#cfd8e8, #9fb0cc); }
 .panel h3.out { align-self: center; }

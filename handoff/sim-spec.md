@@ -628,8 +628,19 @@ flip (`F = -1`) `front.level`. A locked flip falls through to the spin
 branch; a locked grab does nothing.
 - `launch == 'hop'`: if `S != 0`: `spin += S * spinRateDeg * dt` (500). Nothing else.
 - big air (`lip`, `ramp`, `vent`):
-  - `F != 0` and that flip is usable: `flip += F * flipRateDeg * dt` (500).
-    `flip > 0` is a backflip, `flip < 0` a front flip.
+  - `F != 0` and that flip is usable: **the flip.** `flip > 0` is a backflip,
+    `flip < 0` a front flip. Let `m = |flip|`, `dir = F` if `m == 0`, else the
+    sign of `flip`.
+    - `F != dir` (pushed the other way mid-flip): `flip += F * flipRateDeg * dt`
+      (560): it turns back.
+    - else, with `whole = 360 * floor(m / 360)`: if `m == whole` and `m > 0` (a
+      flip is done and the command is still held) the next flip **starts only
+      if it fits**: `need = (360 - tol) / flipRateDeg`,
+      `h + vh * need - 0.5 * gravity * need * need >= 0`; if it does not fit
+      the flip stays where it is (and counts as not rotating this tick).
+      Otherwise `m += flipRateDeg * dt`; if `m >= whole + 360` then
+      `m = whole + 360` exactly; `flip = dir * m`.
+    The first flip has no guard: started too late it lands short (8.2).
   - else `S != 0` and the spin is usable: **the spin, with its guard.** Let
     `m = |spin|`, `whole = 360 * floor(m / 360)`.
     - If `m == whole` (at rest on a whole turn, which includes 0): if
@@ -653,7 +664,9 @@ branch; a locked grab does nothing.
 So holding the spin command from launch to landing is safe: the board does as many whole
 turns as fit and then holds the pose. Letting go of a spin is safe too: a turn
 that was allowed to start can always be finished or unwound in the air that
-is left, to within `tol`. Only the flips have no guard.
+is left, to within `tol`. A flip is the risky one: the first has no guard, so
+it must be started early enough; holding the command after it is safe (a
+second flip starts only if it fits).
 
 Landing (`h <= 0`): `h = 0`, `vh = 0`, `mode = 'ride'`,
 `x = clamp(x, -(W - lipLandMargin), W - lipLandMargin)` (1.5), set `LAND`.
@@ -843,8 +856,8 @@ as an allow-list, and the test fails if it grows past 12 entries.
 | Level | Ramps | Wall rows | Added sharks (leaping) | Leaping in all | Gems legacy + added | Tube (authored m) | Lip lines | Coins placed (target, +/-10%) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Sunset Cove | 3 | 0 | 2 (1, slow and prompted) | 1 | 3 + 3 | none | 2 | 250 |
-| Coral Shallows | 4 | 4 | 2 (1) | 1 | 6 + 0 | 780 to 860, loops optional | 3 | 310 |
-| Bioluminescent Night | 3 | 4 | 2 (1), plus 3 floor `jelly` | 1 | 5 + 1 | 635 to 720, loops optional | 2 | 265 |
+| Coral Shallows | 4 | 4 | 2 (1) | 1 | 6 + 0 | 780 to 860, loops optional | 3 | 270 |
+| Bioluminescent Night | 3 | 4 | 2 (1), plus 3 floor `jelly` | 1 | 5 + 1 | 635 to 720, loops optional | 2 | 240 |
 | Hurricane Alley | 4 | 5 | 0 | 2 | 4 + 2 | 875 to 960, one loop | 3 | 320 |
 | Arctic Fjord | 4 | 5 | 2 (2) | 2 | 5 + 1 | 875 to 960, one loop | 3 | 345 |
 | Lava Tubes | 2 (its 7 vents launch) | 4 | 2 (1) | 1 | 5 + 1 | 675 to 760, one loop | 2 | 255 |
@@ -892,7 +905,14 @@ ramps are added through `overrides.json` until it passes.
   else to do for 2 s either side of it.
 - **Floor trail.** A coin every 8 authored metres through a free floor slot
   wherever the main run is on a wall, earliest chunks first, **only until the
-  level reaches its coin target** in the table.
+  level reaches its coin target** in the table. **Not on the first three
+  levels** (Sunset Cove, Coral Shallows, Bioluminescent Night; `single` in the
+  tool's plan): there a player follows one line of coins at a time. Instead
+  each coin run is carried on past its last coin, up to five coins 4 authored
+  metres apart on the same `x`, where no hazard, launcher or other coin is in
+  the way, until the target is met; and a lip line keeps its six-coin climb
+  only where no other water coin runs beside it (otherwise one marker coin
+  under the lip and the three `air` coins).
 - **Added gems**, in this order until the level has six: the top of lip lines
   2, 4, ...; then one on the top seam of the tube (`x = 1`) halfway through;
   then above ramp arcs in `s` order (reachable only with the perfect launch).
@@ -905,6 +925,9 @@ run in the migrate test):
 - Legacy items one for one; ids, lengths, speeds, radius, `closeOut`, `weight`
   unchanged; pearls exactly six with `gem` 0 to 5, unique; coins placed within
   10% of the table; leaping sharks per level as in the table.
+- On the three `single` levels: no two water coins (not `air`, outside tube
+  spans, `|x| < 1`) within 3 authored metres along the wave and more than
+  4.5 m apart across it. Two lines side by side start at Hurricane Alley.
 - Outside ramp rows there is, through every 1.5 s of travel, a free floor
   interval at least 3 m wide; rows of any kind (ramp, wall, gate) are 0.9 s or
   more apart at the top speed of the spot.
@@ -1151,7 +1174,7 @@ channel, (s) seconds; speeds m/s; plain numbers are factors or counts.
 - Speed: `speedRelax 1.2, speedStepDist 400 (w), levelSpeedStep 1.5, speedCap 70, endlessWaveSpeed 10, endlessSpeedStep 2.5, overdriveStep 1, overdriveDist 1000 (w), speedMax 80, nitroMul 1.5, stumbleSpeedMul 0.75, reviveSpeedMul 0.8`.
 - Steering: `steerSpeed 15, steerRate 11, steerReverseMul 1.5, crouchSpeedMul 1.75, crouchRateMul 2, duckTime 0.8 (s), duckRearm 0.3 (s), wallSlide 7, airSteerSpeed 10, airSteerRate 6.5, lipMinSpeed 4, lipKick 7.5, lipDropSpeed 7.5, lipLandMargin 1.5 (r)`.
 - Air: `jumpVy 11, gravity 30, jumpBufferTicks 12, chargeTicksFull 48, chargeJumpMul 1.1, lipVy 13, rampVy 15, ventVy 17, perfectMul 1.2, perfectEarlyTicks 12, perfectLateTicks 6, perfectBonus 50`.
-- Tricks and combo: `spinRateDeg 500, flipRateDeg 500, squareRateDeg 500, landToleranceDeg 45, cleanLandDeg 12, cleanBonus 100, staleMul 0.5, grabScorePerSec 300, grabMinTicks 10, grabIndex 1, trickLevel 99, comboTime 5 (s), comboStep 0.5, comboMax 5`.
+- Tricks and combo: `spinRateDeg 500, flipRateDeg 560, squareRateDeg 500, landToleranceDeg 45, cleanLandDeg 12, cleanBonus 100, staleMul 0.5, grabScorePerSec 300, grabMinTicks 10, grabIndex 1, trickLevel 99, comboTime 5 (s), comboStep 0.5, comboMax 5`.
 - Score: `coinScore 10, gemScore 100, tubeLoopScore 500, nearMissScore 25, smashScore 50, sharkDodgeScore 100, boltScore 100, waxFullScore 100, finishBonus 500`.
 - Sizes (r for widths, metres for heights): `pickHalfWidth 1.4, pickMaxH 1.6, airPickHalfWidth 1.8, airPickMinH 0.8, magnetRadius 8, hitHalfWidth 1, nearMissWidth 2, rampHalfWidth 1.8, ventHalfWidth 1.8, sharkHalfWidth 1.3, standHeight 1.8, crouchHeight 1, rockHeight 1.2, kelpHeight 1.2, finHeight 1.4, iceHeight 1.6, surferHeight 2, coralHeight 2.4, jellyLow 1.2, jellyHigh 3.2, sharkBelly 1.4, sharkTop 2.6`.
 - Timers and protection (s): `foilTime 6, magnetTime 8, nitroTime 3, nitroGrace 1, boltTime 1.5, boltMinWall 0.5 (fraction), hitGrace 1.2, stumbleGrace 0.6, foamChase 6, reviveGrace 2.5, reviveMax 1, startShields 0, shieldMax 1, headStartTime 0, startDist 0 (w)`.

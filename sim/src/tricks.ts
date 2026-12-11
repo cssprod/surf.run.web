@@ -106,8 +106,27 @@ export function airTricks(st: SimState, S: number, F: number, G: boolean, t: Tun
   let spinning = false;
   let flipping = false;
   if (fd !== 0 && flipUsable(fd, t)) {
-    st.flip += fd * t.flipRateDeg * dt;
-    flipping = true;
+    let m = Math.abs(st.flip);
+    const dir = m === 0 ? fd : st.flip > 0 ? 1 : -1;
+    if (fd !== dir) {
+      // pushed the other way mid-flip: it turns back
+      st.flip += fd * t.flipRateDeg * dt;
+      flipping = true;
+    } else {
+      const whole = 360 * Math.floor(m / 360);
+      let go = true;
+      if (m === whole && m > 0) {
+        // a flip is done and the command is still held: the next one starts only if it fits
+        const need = (360 - t.landToleranceDeg) / t.flipRateDeg;
+        go = st.h + st.vh * need - 0.5 * t.gravity * need * need >= 0;
+      }
+      if (go) {
+        m += t.flipRateDeg * dt;
+        if (m >= whole + 360) m = whole + 360;
+        st.flip = dir * m;
+        flipping = true;
+      }
+    }
   } else if (sd !== 0 && spinUsable(t)) {
     let m = Math.abs(st.spin);
     const whole = 360 * Math.floor(m / 360);

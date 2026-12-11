@@ -39,6 +39,10 @@ export const CAMERA_TUNING = {
   lookRider: 0.7,
   /** the same in portrait: the view is narrow, so it turns further toward a rider high on a wall */
   lookRiderPortrait: 0.85,
+  /** with the on-screen cluster showing, the picture is slid away from its side by this fraction of the width,
+   * so the rider is not under the power pad when he rides that wall */
+  padShiftPortrait: 0.085,
+  padShiftLandscape: 0.07,
   /** the look point moves with the drawn rider's air offset by this share */
   lookAir: 0.85,
   /** how much the camera's lift leans from straight up toward the wall normal: open, tube */
@@ -185,11 +189,25 @@ export class CameraRig {
     }
   }
 
+  /** The side the on-screen cluster is on (-1 left, 1 right, 0 none): the picture slides the other way. */
+  setPadSide(side: number, aspect: number): void {
+    this.padSide = side;
+    this.applyShift(aspect);
+  }
+
+  private padSide = 0;
+  private applyShift(aspect: number): void {
+    const f = -this.padSide * (aspect < 0.8 ? CAMERA_TUNING.padShiftPortrait : CAMERA_TUNING.padShiftLandscape);
+    if (f === 0) this.camera.clearViewOffset();
+    else this.camera.setViewOffset(1, 1, -f, 0, 1, 1);
+  }
+
   /** Snap the field of view (after a resize or on the first frame). */
   snapFov(aspect: number, boost: boolean): void {
     const T = CAMERA_TUNING;
     this.camera.fov = T.fov + (aspect < 0.8 ? T.fovPortrait : 0) + (boost ? T.fovBoost : 0);
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
+    this.applyShift(aspect);
   }
 }

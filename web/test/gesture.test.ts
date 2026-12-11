@@ -140,6 +140,41 @@ describe('Controls: air gestures with the steering finger', () => {
     const i = r.tick();
     expect([i.flip, i.spin]).toEqual([0, 0]);
   });
+  it('a push that began just before the launch still flips; an old one does not', () => {
+    const r = rig();
+    pdown(r.area, 1, 330, 600);
+    r.c.setRider('ride', 0, 0);
+    for (let n = 0; n < 30; n++) r.tick();
+    pmove(r.win, 1, 330, 600 - D.flipPx - 10); // the thumb flicks up as the rider reaches the lip ...
+    r.tick(); r.tick();
+    air(r);                                    // ... two frames before the launch
+    r.tick();
+    r.clock.t += D.flipHoldMs;
+    expect(r.tick().flip).toBe(-1);
+    // a finger that has rested high for a while is just where the player steers from
+    const q = rig();
+    pdown(q.area, 1, 330, 600);
+    q.c.setRider('ride', 0, 0);
+    q.tick();
+    pmove(q.win, 1, 330, 600 - D.flipPx - 10);
+    for (let n = 0; n < 30; n++) q.tick();
+    air(q);
+    for (let n = 0; n < 20; n++) expect(q.tick().flip).toBe(0);
+  });
+  it('the grab finger steers once the rider has landed', () => {
+    const r = rig();
+    pdown(r.area, 1, 330, 600);
+    air(r);
+    r.tick();
+    pdown(r.area, 2, 60, 600);
+    expect(r.tick().grab).toBe(true);
+    pup(r.win, 1);
+    r.c.setRider('ride', 0, 0);
+    r.c.setAir('', 0, 0);
+    const i = r.tick();
+    expect(i.grab).toBe(false);
+    expect(i.steer).toBeLessThan(0);
+  });
   it('a hop gets no gestures; a second finger in a big air grabs', () => {
     const r = rig();
     pdown(r.area, 1, 330, 600);

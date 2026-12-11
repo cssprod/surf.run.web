@@ -32,17 +32,53 @@ export const WATER_TUNING = {
   bands: [[24, 1], [80, 2.5], [230, 5]] as Array<[number, number]>,
   /** tube interior colour mix (darker, greener) */
   tubeDark: 0.62,
+  /** the swell: 1 = about 10 cm of lift on the strip (0 = flat water) */
+  swell: 1,
+  /** how much of the sky the water mirrors at a low angle (0 = none: flat paint) */
+  reflect: 0.62,
+  /** strength of the sun's glitter path */
+  sunGloss: 0.75,
 };
+
+/**
+ * The swell: three long travelling waves over the strip, as a height (m) and
+ * its slope across and along. The vertex shader lifts the surface by the
+ * height; the fragment shader lights it by the slope, so the two agree.
+ * p = (across, along) in metres.
+ */
+const SWELL = /* glsl */ `
+vec3 swell(vec2 p, float t) {
+  vec3 r = vec3(0.0);
+  vec2 d; float ph;
+  d = vec2(0.28, 0.96);  ph = dot(d, p) * 0.57 + t * 1.7; r += vec3(0.050 * sin(ph), 0.050 * 0.57 * cos(ph) * d);
+  d = vec2(-0.60, 0.80); ph = dot(d, p) * 0.90 + t * 2.3; r += vec3(0.032 * sin(ph), 0.032 * 0.90 * cos(ph) * d);
+  d = vec2(0.90, 0.44);  ph = dot(d, p) * 1.45 + t * 2.9; r += vec3(0.018 * sin(ph), 0.018 * 1.45 * cos(ph) * d);
+  return r;
+}`;
 
 const VERT = /* glsl */ `
 attribute vec4 aData;   // across (reference m, |x| > W on crest and back), along (s), tube k, unused
+uniform float uTime, uW, uRiderS, uSwell;
+uniform vec4 uWake[${WAKE_N}];
 varying vec4 vData;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying float vDepth;
+${SWELL}
 void main() {
   vData = aData;
-  vec4 w = modelMatrix * vec4(position, 1.0);
+  vec3 p = position;
+  // the swell lifts the rideable strip a few centimetres: enough to see the water breathe, too
+  // little to move a line. It dies out far away (the rows get coarse), inside a tube, and under
+  // the board, so the rider and his shadow sit on the water the sim put them on.
+  if (abs(aData.x) <= uW + 0.01) {
+    vec4 w0 = modelMatrix * vec4(p, 1.0);
+    float far = 1.0 - smoothstep(18.0, 60.0, distance(cameraPosition, w0.xyz));
+    float dx = aData.x - uWake[0].y;
+    float board = smoothstep(1.2, 4.5, length(vec2(dx, (aData.y - uRiderS) * 0.6)));
+    p += normal * swell(aData.xy, uTime).x * uSwell * far * board * (1.0 - 0.8 * aData.z);
+  }
+  vec4 w = modelMatrix * vec4(p, 1.0);
   vWorld = w.xyz;
   vNormal = normal;
   vec4 mv = viewMatrix * w;
@@ -52,9 +88,9 @@ void main() {
 
 const FRAG = /* glsl */ `
 precision highp float;
-uniform vec3 uFloor, uWall, uLip, uDeep, uFoam, uTube, uSky, uSunCol, uFogColor, uGlowColor, uWakeCol;
+uniform vec3 uFloor, uWall, uLip, uDeep, uFoam, uTube, uSky, uSkyTop, uSunCol, uFogColor, uGlowColor, uWakeCol;
 uniform vec3 uSunDir;
-uniform float uFogNear, uFogFar, uTime, uGlow, uA, uW, uCrest, uDetail, uAlphaTube;
+uniform float uFogNear, uFogFar, uTime, uGlow, uA, uW, uCrest, uDetail, uAlphaTube, uSwell, uRefl, uSunGloss;
 uniform float uRiderS, uWakeLen, uWakeRainbow, uExitS, uEnterS;
 uniform vec4 uWake[${WAKE_N}];
 uniform vec4 uGhost[${GHOST_N}];   // sub items seen through the tube wall: s, x, radius, on
@@ -83,6 +119,7 @@ float voro(vec2 p, float t) {
   }
   return sqrt(d2) - sqrt(d1);
 }
+${SWELL}
 vec3 hue(float h) { return clamp(abs(fract(h + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
 
 void main() {
@@ -135,25 +172,49 @@ void main() {
   // far away the net averages out into a slightly lighter floor
   col = mix(col, uLip, 0.12 * low * (1.0 - near) * (1.0 - isBack));
 
-  // ---- lighting: normal with ripples, glossy cartoon glints, sky fresnel
+  // ---- the surface: swell and chop as slopes on the mesh normal (the swell is the one the vertices ride)
   vec3 n = normalize(vNormal);
   vec3 v = normalize(cameraPosition - vWorld);
   if (dot(n, v) < 0.0) n = -n;
+  vec3 tu = normalize(cross(vec3(0.0, 0.0, -1.0), n) + vec3(1e-5, 0.0, 0.0));   // across the channel, in the surface
+  vec3 tv = cross(n, tu);                                                        // down the channel
+  float hi = 1.0 - smoothstep(22.0, 85.0, vDepth);                               // fine detail fades with distance
+  vec2 pw = vec2(across, along);
+  vec2 slope = swell(pw, uTime).yz * uSwell * 1.6;
+  // chop: three short crossing wave trains
+  slope += vec2(0.42, 0.91) * cos(dot(vec2(0.42, 0.91), pw) * 3.1 + uTime * 4.1) * 0.085;
+  slope += vec2(-0.78, 0.63) * cos(dot(vec2(-0.78, 0.63), pw) * 5.7 + uTime * 5.6) * 0.075 * hi;
+  if (uDetail > 0.5) slope += vec2(0.97, 0.24) * cos(dot(vec2(0.97, 0.24), pw) * 9.5 - uTime * 7.3) * 0.06 * hi;
+  // and wind ripple
   float r1 = noise(vec2(across * 1.3 + uTime * 0.5, along * 0.6));
   float r2 = noise(vec2(across * 1.3 + 3.1, along * 0.6 - uTime * 0.8));
-  n = normalize(n + vec3(r1 - 0.5, 0.0, r2 - 0.5) * 0.22);
+  slope += (vec2(r1, r2) - 0.5) * 0.2;
+  slope *= 1.0 - isBack * 0.6;
+  n = normalize(n - slope.x * tu - slope.y * tv);
+
+  // ---- light. Looking down you see into the water (a little deeper on the floor); at a low angle
+  // it mirrors the sky, more the lower you look (Schlick); the sun lies on it as a glitter path;
+  // and where the wave stands thin under its lip the sun shines through it.
   float ndv = max(dot(n, v), 0.0);
-  float fres = pow(1.0 - ndv, 3.0);
-  col = mix(col, uSky, fres * 0.14 * open * (1.0 - isBack * 0.5));
-  vec3 hv = normalize(uSunDir + v);
-  float spec = pow(max(dot(n, hv), 0.0), 90.0);
-  // tiny sun glints, denser where the sun reflects
+  col = mix(col, uDeep, 0.2 * ndv * ndv * (1.0 - smoothstep(0.15, 0.6, wall)) * (1.0 - isBack));
+  float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+  vec3 rd = reflect(-v, n);
+  vec3 skyR = mix(uSky, uSkyTop, smoothstep(0.0, 0.65, rd.y));
+  col = mix(col, skyR, fres * uRefl * open * (1.0 - isBack * 0.5));
+  float sd = max(dot(rd, uSunDir), 0.0);
+  // sparkle: the path breaks into points that come and go
   float gl = noise(vec2(across * 11.0, along * 6.0 + uTime * 2.0)) * noise(vec2(across * 4.0 - uTime * 1.5, along * 3.0));
-  col += uSunCol * smoothstep(0.4, 0.8, spec) * (0.12 + smoothstep(0.4, 0.6, gl) * 0.6) * open;
-  // glossy highlight band high on each face (the painted waves' sheen)
+  float glitter = pow(sd, 420.0) * 2.2 + pow(sd, 64.0) * (0.07 + smoothstep(0.34, 0.6, gl) * 0.62);
+  col += uSunCol * glitter * uSunGloss * open * (1.0 - isBack * 0.6);
+  // the sun through the thin upper face: brightest looking toward it
+  vec2 sunH = normalize(uSunDir.xz + vec2(1e-4, 0.0));
+  float toward = max(dot(normalize(v.xz + vec2(0.0, 1e-4)), -sunH), 0.0);
+  float thinFace = smoothstep(0.4, 1.0, wall) * (1.0 - isBack);
+  col += mix(uLip, vec3(0.72, 1.0, 0.86), 0.35) * uSunCol * thinFace * (0.04 + 0.24 * toward * toward) * open;
+  // glossy highlight band high on each face (the painted waves' sheen), and the painted sparkles
   float sheen = smoothstep(0.55, 0.8, wall) * smoothstep(1.0, 0.86, wall) * (1.0 - isBack);
-  col += vec3(1.0) * sheen * 0.1 * (0.5 + 0.5 * stripe) * open;
-  col += vec3(1.0) * smoothstep(0.65, 0.72, gl) * 0.55 * near * (1.0 - isBack);
+  col += vec3(1.0) * sheen * 0.08 * (0.5 + 0.5 * stripe) * open;
+  col += vec3(1.0) * smoothstep(0.66, 0.73, gl) * 0.42 * near * (1.0 - isBack);
 
   // ---- the tube: darker, greener, moving light bands, daylight at the exit
   if (k > 0.0) {
@@ -162,6 +223,8 @@ void main() {
     float glowIn = smoothstep(25.0, 0.0, along - uEnterS) * step(uEnterS - 2.0, along);
     vec3 tube = uTube * (0.82 + 0.38 * bands) + uLip * (caus * 0.25 + caus2 * 0.12);
     tube = mix(tube, mix(uLip, vec3(1.0, 0.98, 0.85), 0.5), max(glowExit, glowIn * 0.6) * 0.8);
+    // wet ceiling: the daylight at the mouth slides along the wall as a sheen
+    tube += mix(uLip, vec3(1.0), 0.4) * pow(1.0 - ndv, 3.0) * (0.12 + 0.5 * max(glowExit, glowIn * 0.6));
     col = mix(col, tube, smoothstep(0.15, 0.85, k));
   }
 
@@ -176,7 +239,24 @@ void main() {
     float fl = noise(vec2(along * 1.9 - uTime * 3.0, ua * 1.4 - uTime * 1.7));
     foam = max(foam, smoothstep(0.72, 0.8, fl) * smoothstep(0.6, 1.0, wall) * 0.85);
   }
+  if (uDetail > 0.5 && wall > 0.25) {
+    // foam veins: the web of white the wave drags up its face, stretched along the climb
+    float v1 = noise(vec2(along * 0.5 - uTime * 0.8, ua * 0.2 - uTime * 0.3));
+    float v2 = noise(vec2(along * 1.2 + 5.0 - uTime * 1.1, ua * 0.46 - uTime * 0.55));
+    float vein = smoothstep(0.03, 0.0, abs(v1 - 0.5)) * 0.34 + smoothstep(0.022, 0.0, abs(v2 - 0.52)) * 0.24;
+    foam = max(foam, vein * smoothstep(0.25, 0.55, wall) * (1.0 - isBack) * hi * (1.0 - smoothstep(0.05, 0.4, k)));
+  }
   foam *= 1.0 - smoothstep(0.7, 0.97, k) * 0.92;   // a closed tube keeps only a faint seam
+  {
+    // white water pushed out round the board
+    float bx = across - uWake[0].y;
+    if (abs(bx) > uW) bx -= sign(bx) * 2.0 * uW;
+    float ahead = along - uRiderS;
+    float br = length(vec2(bx, ahead * (ahead > 0.0 ? 0.9 : 0.5)));
+    float ring = smoothstep(1.05, 0.7, br) * smoothstep(0.3, 0.6, br);
+    ring *= 0.4 + 0.6 * noise(vec2(across * 5.0 + uTime * 2.0, along * 4.0 - uTime * 6.0));
+    foam = max(foam, ring * 0.55 * uWake[0].z);
+  }
 
   // ---- the V wake behind the board (12 samples of the rider's last 0.8 s)
   float behind = uRiderS - along;
@@ -257,6 +337,8 @@ export function waterMaterial(): THREE.ShaderMaterial {
       uSunDir: { value: new THREE.Vector3(0, 1, 0) },
       uGlow: { value: 0 }, uFogNear: { value: 60 }, uFogFar: { value: 220 }, uTime: { value: 0 },
       uA: { value: 5.5 }, uW: { value: 17 }, uCrest: { value: 2 }, uDetail: { value: 1 }, uAlphaTube: { value: 0.42 },
+      uSkyTop: { value: new THREE.Color() }, uSwell: { value: WATER_TUNING.swell }, uRefl: { value: WATER_TUNING.reflect },
+      uSunGloss: { value: WATER_TUNING.sunGloss },
       uRiderS: { value: 0 }, uWakeLen: { value: 18 }, uWakeRainbow: { value: 0 }, uExitS: { value: -1e6 }, uEnterS: { value: -1e6 },
       uWake: { value: wake },
       uGhost: { value: ghosts },
@@ -274,7 +356,7 @@ export function blendWater(m: THREE.ShaderMaterial, th: Theme, k: number): void 
   const u = m.uniforms;
   lerpTo(u, 'uFloor', th.floor, k); lerpTo(u, 'uWall', th.wall, k); lerpTo(u, 'uLip', th.lip, k);
   lerpTo(u, 'uDeep', th.deep, k); lerpTo(u, 'uFoam', th.foam, k); lerpTo(u, 'uGlowColor', th.glowColor, k);
-  lerpTo(u, 'uSky', th.skyHorizon, k); lerpTo(u, 'uSunCol', th.sun, k);
+  lerpTo(u, 'uSky', th.skyHorizon, k); lerpTo(u, 'uSkyTop', th.skyTop, k); lerpTo(u, 'uSunCol', th.sun, k);
   // tube interior: the wall colour, darker and pulled toward green
   tubeTmp.setHex(th.wall).lerp(green, 0.35).multiplyScalar(WATER_TUNING.tubeDark);
   (u.uTube!.value as THREE.Color).lerp(tubeTmp, k);

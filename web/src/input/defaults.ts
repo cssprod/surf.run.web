@@ -16,6 +16,12 @@ export const INPUT_DEFAULTS = {
   /** a change of this much steer (or more) is taken at once: fast turns stay snappy */
   touchSnap: 0.5,
 
+  // ---- the steering zone: the play area beside the power pad
+  /** kept clear between the pad and the zone (CSS pixels) */
+  steerZoneGapPx: 8,
+  /** the zone's width times this is the width the steer fractions above are taken of (never more than the play area) */
+  steerZoneSpan: 1.4,
+
   // ---- the power pad (CSS pixels): hold = crouch and charge, swipe up = jump
   /** upward travel from the lowest point of the press that makes the jump */
   padSwipePx: 26,
@@ -36,7 +42,9 @@ export const INPUT_DEFAULTS = {
   /** ... mostly vertical (|dy| >= flipRatio * |dx|) ... */
   flipRatio: 1.4,
   /** ... held this long, while the path has turned less than flipMaxTurnDeg, is a flip */
-  flipHoldMs: 110,
+  flipHoldMs: 60,
+  /** a push that began up to this long before the launch counts from where the finger was then */
+  flipLeadMs: 140,
   flipMaxTurnDeg: 100,
 
   // ---- tilt (degrees, ms)

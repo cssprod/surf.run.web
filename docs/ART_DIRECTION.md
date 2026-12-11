@@ -212,10 +212,13 @@ like the round orange pause button. Icons never rely on colour alone.
 | Top right | coins `#coinval`, round orange pause `#pause`; under them this run's gems `#gemval`, shield pip `#shield`, power-up chips with timers `#powers` |
 | Top centre | level progress `#prog` with tube and finish marks; in a tube the loop ring `#tubering` (fills as you go round; orange until the tube is open, then green with a tick) |
 | Upper middle | toasts `#trick` ("Clean Frontside 360 +400", "PERFECT!", "SPEED UP!", "LOOP! +500", "CLOSE!"); warning chips `#warn`, at most two, **each one says what to do**: "DUCK!" with the crouch icon and a side arrow (leaping shark), "LOOP IT!" with a ring icon (tube ahead that needs a loop), "TUBE!" (optional tube), "HOLD ON" with an arrow (gust), "RIDE HIGH" (bolt) |
-| Lower middle | tutorial plate `#prompt`: an icon and at most five words |
-| Bottom left (default) or bottom right (Settings: Controls side) | the control cluster `#ctl`: the POWER pad `#powerpad` (86 x 184 px pill, chevrons up, "HOLD / SWIPE UP"; its bar `#powerfill` is the sim's jump charge, gold, glowing when full) and the round GRAB button `#grabbtn` (70 px, beside it toward the middle, bright only in the air) |
+| Under the score (portrait); bottom of the free side (landscape) | tutorial plate `#prompt`: an icon and a short line. Never beside the pad: there it lay over the board |
+| Bottom left (default) or bottom right (Settings: Controls side) | the control cluster `#ctl`: the POWER pad `#powerpad` (172 x 368 px pill, less on a small screen: at most 34% of the width and 40% of the height, chevrons up, "HOLD / SWIPE UP"; its bar `#powerfill` is the sim's jump charge, gold, glowing when full) and the round GRAB button `#grabbtn` (140 px, at most 27% of the width, beside it toward the middle, bright only in the air) |
 | Bottom corners, behind the buttons | foam froth `#foam` and a draining bar while the foam chases after a stumble |
 | Full screen | `#flash` (lightning, only if Flashes is on), `#fps` |
+With the cluster showing, the picture is slid away from its side (8.5% of the
+width in portrait, 7% in landscape; `CAMERA_TUNING.padShift*`), so the rider
+is not under the pad when he rides that wall.
 The middle of the screen stays empty. The old lead meter is gone. During the
 second before a leaping shark arrives the power pad pulses. In landscape
 the same elements keep their corners; the pad is shorter (150 px). Everything respects the safe-area insets.
@@ -267,7 +270,11 @@ the same elements keep their corners; the pad is shorter (150 px). Everything re
   the newest finger wins. With "Analog touch" on (default) the steer grows
   with distance from the middle: nothing within 4% of the width, 0.4 just
   outside it, full at 30% of the width; inside a tube any hold is a full
-  hold. **One control cluster, on one side** (Settings: Controls side, Left
+  hold. **The middle is the middle of the play area beside the power pad**
+  (the pad's column is not steering area, so neutral sits under the steering
+  thumb and a hard turn toward the pad's side is never under the pad; the
+  width used is 1.4 times that zone, at most the play area). The empty corner
+  of the cluster above GRAB steers like the rest of the screen. **One control cluster, on one side** (Settings: Controls side, Left
   by default, since most players steer with the right thumb): the POWER pad
   and GRAB. A touch that starts on them never steers.
 - **The POWER pad** (owner's play-test, first phone build). Hold it: crouch
@@ -282,8 +289,11 @@ the same elements keep their corners; the pad is shorter (150 px). Everything re
   spin, clockwise = Frontside, counter-clockwise = Backside; three quarters
   of a circle counts as one, two circles ask for a 720 (the sim's guard
   still refuses a turn that will not fit). Push up and hold: front flip;
-  push down and hold: backflip (110 ms hold, mostly vertical, and only while
-  the path has not curved, so a circle never flips). Until a trick is
+  push down and hold: backflip (60 ms hold, mostly vertical, and only while
+  the path has not curved, so a circle never flips). A push that began up to
+  140 ms before the launch counts, so flicking the thumb as the rider reaches
+  the lip works; holding the push is safe (the sim starts a second flip only
+  if it fits). Until a trick is
   recognised the thumb keeps steering; while one is commanded the steer is
   held where it was when the air began. A second finger on the play area in
   the air grabs, as does GRAB.

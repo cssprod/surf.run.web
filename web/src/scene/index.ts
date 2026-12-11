@@ -254,6 +254,11 @@ export class Scene {
     this.cam.snapFov(this.aspect, false);
   }
 
+  /** The on-screen control cluster: -1 on the left, 1 on the right, 0 hidden. The picture makes room for it. */
+  setPadSide(side: number): void {
+    this.cam.setPadSide(side, this.aspect);
+  }
+
   setQuality(q: QualitySetting): void {
     this.quality.set(q);
     this.applyQuality();

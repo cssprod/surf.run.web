@@ -109,6 +109,7 @@ app.applySettings = (): void => {
   });
   app.scene.setQuality(s.quality);
   hud.setPadSide(s.buttons);
+  syncPadView();
   fx.opts.flashes = s.flashes;
   document.body.classList.toggle('reduce-motion', s.reduceMotion);
 };
@@ -116,6 +117,7 @@ app.applySettings = (): void => {
 // --- controls ----------------------------------------------------------------------
 app.controls.attach(game);
 app.controls.bindButtons({ pad: [hud.padEl], grab: [hud.grabEl] });
+app.controls.setPadEl(hud.padEl);
 app.controls.onButton = (_action, down) => {
   // pressed looks come from controls.state in hud.update; here sound unlock and a tap (also on the pad's swipe)
   if (down) { app.audio.unlock(); vibrate('tap'); }
@@ -144,6 +146,12 @@ app.controls.onTilt = (status) => {
 };
 game.addEventListener('pointerdown', () => app.audio.unlock());
 $('pause').addEventListener('click', () => app.run.pause());
+// the picture slides away from the on-screen cluster (none for keyboard and gamepad players)
+function syncPadView(): void {
+  const d = app.controls.state.device;
+  const shown = d !== 'keyboard' && d !== 'gamepad';
+  app.scene.setPadSide(!shown ? 0 : app.store.save.settings.buttons === 'right' ? 1 : -1);
+}
 // the device in use: on-screen buttons only for touch players
 let shownDevice = '';
 const syncDevice = (): void => {
@@ -151,6 +159,7 @@ const syncDevice = (): void => {
   if (d === shownDevice) return;
   shownDevice = d;
   hud.setPads(d !== 'keyboard' && d !== 'gamepad');
+  syncPadView();
   if (d !== 'none') track('control', { mode: d });
 };
 

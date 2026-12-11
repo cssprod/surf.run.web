@@ -52,7 +52,7 @@
   "perfectLateTicks": 6,
   "perfectBonus": 50,
   "spinRateDeg": 500,
-  "flipRateDeg": 500,
+  "flipRateDeg": 560,
   "squareRateDeg": 500,
   "landToleranceDeg": 45,
   "cleanLandDeg": 12,

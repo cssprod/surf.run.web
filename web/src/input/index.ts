@@ -80,6 +80,8 @@ interface TouchRec {
   half: 'jump' | 'crouch' | null;
   /** went down in a big air while another finger was on the play area: grabs, never steers or draws */
   grabber: boolean;
+  /** where the finger was a moment ago (two anchors, flipLeadMs / 2 apart): a flip push that began just before the launch still counts */
+  ya: number; yb: number; tb: number;
 }
 
 /** Read-only state for the HUD and tutorial (updated by sample()). */
@@ -158,6 +160,7 @@ export class Controls {
   private lastAt = -1;
   private revive = false;
   private area: AreaTarget | null = null;
+  private padEl: { getBoundingClientRect(): { left: number; width: number } } | null = null;
   private areaLeft = 0;
   private areaWidth = 0;
   private offArea: (() => void) | null = null;
@@ -225,6 +228,12 @@ export class Controls {
       a.removeEventListener('pointerdown', down);
       a.removeEventListener('contextmenu', menu);
     };
+    this.measure();
+  }
+
+  /** The power pad on screen (or null): steering is centred on the play area beside it. Measured at each touch. */
+  setPadEl(el: { getBoundingClientRect(): { left: number; width: number } } | null): void {
+    this.padEl = el;
     this.measure();
   }
 
@@ -342,9 +351,14 @@ export class Controls {
     let crouch = this.buttons.crouch > 0;
     for (let i = 0; i < this.touches.length; i++) {
       const r = this.touches[i]!;
-      if (r.grabber) { grabbers++; continue; }
+      if (r.grabber) {
+        if (big) { grabbers++; continue; }
+        r.grabber = false;   // landed with the grab finger still down: it steers from here
+        r.ya = r.yb = r.y;
+      }
       newest = r;
       if (r.id === this.gesture.id) followed = r;
+      if (!big && t - r.tb >= d.flipLeadMs / 2) { r.ya = r.yb; r.yb = r.y; r.tb = t; }
       if (r.half === 'jump') jump = true;
       else if (r.half === 'crouch') crouch = true;
       if (r.role === 'steer') {
@@ -361,7 +375,7 @@ export class Controls {
     if (!big) {
       if (g.id >= 0 || g.holding) g.reset();
     } else if (newest && !followed) {
-      g.take(newest.id, newest.x, newest.y, touchHeld ? this.touchSm : 0);
+      g.take(newest.id, newest.x, newest.y, touchHeld ? this.touchSm : 0, newest.grabber ? newest.y : newest.ya);
     } else if (!newest && g.id >= 0) g.drop();
     g.update(t, big, this.airSpin, this.airFlip);
 
@@ -486,18 +500,34 @@ export class Controls {
   private measure(): void {
     if (!this.area) return;
     const r = this.area.getBoundingClientRect();
-    this.areaLeft = r.left;
-    this.areaWidth = r.width;
+    let left = r.left;
+    let width = r.width;
+    // The power pad takes one side of the screen, and the steering thumb is the other hand's: the
+    // steering zone is the part of the play area beside the pad, and its middle is neutral. (With the
+    // zone centred on the whole screen a hard turn toward the pad's side lay under the pad.)
+    const p = this.padEl ? this.padEl.getBoundingClientRect() : null;
+    if (p && p.width > 0 && width > 0) {
+      const d = INPUT_DEFAULTS;
+      let zl = left, zr = left + width;
+      if (p.left + p.width / 2 < left + width / 2) zl = Math.min(zr, Math.max(zl, p.left + p.width + d.steerZoneGapPx));
+      else zr = Math.max(zl, Math.min(zr, p.left - d.steerZoneGapPx));
+      const w = Math.min(width, (zr - zl) * d.steerZoneSpan);
+      if (w > 0) { left = (zl + zr) / 2 - w / 2; width = w; }
+    }
+    this.areaLeft = left;
+    this.areaWidth = width;
   }
 
   private pointerDown(id: number, x: number, y: number, type: string): void {
     if (this.buttons.has(id)) return;
     this.pointerUp(id);
     this.state.device = type === 'mouse' ? 'mouse' : 'touch';
-    const r = this.spare.pop() ?? { id, x, y, role: 'steer', half: null, grabber: false } as TouchRec;
+    const r = this.spare.pop() ?? { id, x, y, role: 'steer', half: null, grabber: false, ya: y, yb: y, tb: 0 } as TouchRec;
     r.id = id;
     r.x = x;
     r.y = y;
+    r.ya = r.yb = y;
+    r.tb = this.env.now();
     const big = this.mode === 'air' && (this.launch === 'lip' || this.launch === 'ramp' || this.launch === 'vent');
     r.grabber = big && this.touches.length > 0;
     if (this.effective() === 'tilt' && this.opts.tiltHalves) {

@@ -60,7 +60,12 @@ Why a player comes back:
   server exists to check against). Setting it back gives nothing (section 7).
 
 ### Earn rates (pickups only)
-The converted levels place about 290 coins each (250 to 345, sim-spec 10.3).
+The converted levels place about 270 coins each (229 to 345, sim-spec 10.3).
+The first three levels show one line of coins at a time (owner's play-test:
+two lines side by side come from Hurricane Alley on), which took Coral
+Shallows from 292 coins to 260 and Bioluminescent Night from 259 to 229;
+Sunset Cove keeps its 250. The single line was lengthened to make up most of
+what the second line paid.
 
 | Player | Picks | Finishes | Coins per run | Score per run |
 | --- | --- | --- | --- | --- |

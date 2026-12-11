@@ -479,7 +479,7 @@ describe('6.9 items and "a wipe ends the tick"', () => {
   });
   it('a foam wipe at landing ends the tick before the advance', () => {
     const c = one([{ t: 'ramp', s: 30, x: 0 }]);
-    const r = play(c, (s) => ({ flip: s.mode === 'air' ? 1 : 0 }), T, { from: { ...createState(c), foamT: 50 } });
+    const r = play(c, (s) => ({ flip: s.mode === 'air' && s.vh < 0 ? 1 : 0 }), T, { from: { ...createState(c), foamT: 50 } });
     expect([r.end.mode, r.end.cause]).toEqual(['wiped', 'foam']);
     const prev = r.states[r.states.length - 2]!;
     expect(r.end.s).toBe(prev.s);
@@ -807,9 +807,22 @@ describe('9.1 air tricks', () => {
       expect(fin.end.lastLabel).toBe(`Clean ${name}`);
       expect(fin.end.nFlips).toBe(1);
       expect(Math.sign(firstLand(fin).flip) || Math.sign(fin.states[fin.states.length - 2]!.flip)).toBe(f);
-      const unf = play(c, (s) => ({ flip: s.mode === 'air' ? f : 0 }), T, landed);
+      // started on the way down, the first flip does not come round: a soft hit
+      const unf = play(c, (s) => ({ flip: s.mode === 'air' && s.vh < 0 ? f : 0 }), T, landed);
       expect(unf.end.ev & EV.STUMBLE).toBeTruthy();
       expect([unf.end.lastTrick, unf.end.lastLabel, unf.end.nStumble]).toEqual([0, '', 1]);
+      // holding the command for the whole air is safe: as many whole flips as fit, then it waits
+      const held = play(c, (s) => ({ flip: s.mode === 'air' ? f : 0 }), T, landed);
+      expect(held.end.nStumble).toBe(0);
+      expect(held.end.nFlips).toBeGreaterThanOrEqual(1);
+      expect(Math.abs(firstLand(held).flip) % 360 === 0 || held.end.lastLabel.startsWith('Clean')).toBe(true);
+      // pushed the other way before half a turn, it comes back
+      let m0 = -1;
+      const back = play(c, (s, n) => {
+        if (s.mode === 'air' && m0 < 0) m0 = n;
+        return { flip: m0 < 0 ? 0 : n < m0 + 8 ? f : n < m0 + 16 ? -f : 0 };
+      }, T, landed);
+      expect([back.end.nFlips, back.end.nStumble]).toEqual([0, 0]);
     }
     const t2: Tuning = { ...T, trickLevel: 2 };
     const lk = play(ramp(t2), (s) => ({ flip: s.mode === 'air' ? 1 : 0, spin: s.mode === 'air' ? 1 : 0 }), t2, landed);

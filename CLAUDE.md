@@ -26,7 +26,9 @@ and must replay recorded web runs exactly. The rules are `handoff/sim-spec.md`.
   `tools/migrate-levels.ts` (`npm run levels`) from the frozen originals in
   `levels/legacy/` plus `levels/overrides.json`; never edit them by hand.
   `exceptions.json` is generated, `par.json` is par from bot runs. The
-  migrate test proves every original item is still there. `levels/index.ts`
+  migrate test proves every original item is still there. The first three
+  levels are `single` in the tool's plan: one line of coins at a time (lint
+  rule `lines`); two lines side by side start at Hurricane Alley. `levels/index.ts`
   registry: `CAMPAIGN` (5 biomes, in unlock order), `BONUS` (Lava Tubes),
   `ALL_LEVELS` (the Endless and Daily pool), `PAR`.
 - Item ids and rules: `touch()` in `sim/src/items.ts` (sim-spec 7): pickups,
@@ -44,8 +46,9 @@ and must replay recorded web runs exactly. The rules are `handoff/sim-spec.md`.
   item id; contract in `props-base.ts`), `sky.ts` + `backdrop-*.ts` horizons,
   `themes.ts` colours per biome, `sprites.ts` the owner's painted sheets in
   `web/public/art/*.webp`, `build.ts` geometry helpers.
-- `web/src/input/` touch (sides, buttons, flick), tilt, keys, gamepad and the
-  hold-line assist; reaches the sim only as `{steer, jump, crouch}`.
+- `web/src/input/` touch (steering zone beside the power pad, the pad, GRAB,
+  drawn spins and pushed flips), tilt, keys, gamepad and the hold-line assist;
+  reaches the sim only as an `Input`. Numbers in `defaults.ts`.
 - `web/src/main.ts` boot; `web/src/app/` run loop (`run.ts`, `runplan.ts`),
   HUD, toasts, chips, prompts, fx (events to sound and vibration), router,
   store, and `screens/` (loading, home, levels, today, shop, ranks, settings,
@@ -58,8 +61,12 @@ and must replay recorded web runs exactly. The rules are `handoff/sim-spec.md`.
   (`?prop=rock`, `?backdrop=Arctic%20Fjord`); `panel.ts` tuning panel (key
   `` ` ``), every key of `tuning.json`. `window.__surf` exposes state for
   browser play-tests.
-- `tools/bots.ts` scripted players (clean, trick, idle, line, yo-yo, loop);
-  `par.ts`, `rivals.ts`, `level-lint.ts`; `probes.ts` rule-probe levels for
+- `tools/bots.ts` scripted players (clean, trick, show-off, idle, line, yo-yo,
+  loop). `sim/test/controls.test.ts` runs the show-off bot and a random masher
+  over every level; `sim/test/handling.test.ts` is the steering bench;
+  `web/test/finger-bot.test.ts` plays whole levels through the real `Controls`
+  with synthetic fingers. `tools/playtest/*.mjs` drive a real browser by touch
+  (needs `npm run dev` and Playwright; not part of `npm test`). Also `par.ts`, `rivals.ts`, `level-lint.ts`; `probes.ts` rule-probe levels for
   the golden replays.
 - `web/src/track.ts` local beta event log; `tools/beta-report.mjs` turns
   exports into the Phase 3 gate numbers. `docs/beta-plan.md` is the procedure.
@@ -81,6 +88,8 @@ and must replay recorded web runs exactly. The rules are `handoff/sim-spec.md`.
 - `npm run handoff` regenerate `handoff/` (add `-- --frozen` after the tuning freeze)
 
 ## Rules
+- A lip air always travels down the face (`lipDropSpeed`, sim-spec 6.4): no
+  rule or tuning change may let the rider land back on the lip.
 - New mechanics: rule in `sim/` with a test and a line in `sim-spec.md`,
   constants in `tuning.json`, visual in `web/src/scene/`. Any randomness must
   come from a seeded RNG (`sim/src/hash.ts`).
