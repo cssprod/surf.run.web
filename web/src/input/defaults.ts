@@ -37,6 +37,10 @@ export const INPUT_DEFAULTS = {
   spinSlackDeg: 90,
   /** a direction change sharper than this between two samples is a zigzag (steering), not a curve */
   spinMaxStepDeg: 120,
+  /** a quick sideways flick is a spin that way: this far ... */
+  spinFlickPx: 44,
+  /** ... within this long (ms), mostly sideways (|dx| >= flipRatio * |dy|). Another flick the same way adds a turn */
+  spinFlickMs: 160,
   /** a push away from where the finger was when the air began, vertical ... */
   flipPx: 44,
   /** ... mostly vertical (|dy| >= flipRatio * |dx|) ... */

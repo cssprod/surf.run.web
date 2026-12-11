@@ -9,6 +9,9 @@
 //   circle a 360, two a 720. The command is held until the rider has done
 //   that many turns (the sim's guard stops a turn that would not fit), then
 //   released; more drawing asks for more.
+// - Or flick: a quick sideways flick (spinFlickPx within spinFlickMs) spins
+//   that way, right = clockwise; another flick the same way adds a turn.
+//   Easier than a circle on a small screen; a circle still works.
 // - Flip: the finger pushed flipPx up (front flip, sim -1) or down (backflip,
 //   sim 1) from where it was when the air began, mostly vertical, and held
 //   there flipHoldMs while the path has not turned (so a circle never flips).
@@ -23,6 +26,9 @@
 import { INPUT_DEFAULTS } from './defaults';
 
 const DEG = 180 / Math.PI;
+
+/** samples kept for the flick (one per frame; 160 ms is 10 frames at 60 Hz) */
+const HIST = 16;
 
 export class AirGesture {
   /** pointer id being followed, -1 none */
@@ -44,6 +50,11 @@ export class AirGesture {
   /** recognised flip: sim direction and the |flip| angle to reach */
   private flipDir = 0;
   private flipGoal = 0;
+  /** the finger's recent positions (ring of HIST samples, one per update) for the sideways flick */
+  private ht = new Float64Array(HIST); private hx = new Float64Array(HIST); private hy = new Float64Array(HIST);
+  private hn = 0;
+  /** a flick has been read; the next one needs the finger to slow down first */
+  private flicked = false;
 
   constructor(private d: typeof INPUT_DEFAULTS = INPUT_DEFAULTS) {}
 
@@ -79,6 +90,22 @@ export class AirGesture {
     this.beyondSince = -1;
   }
 
+  private flick(t: number): number {
+    const d = this.d;
+    const i = this.hn % HIST;
+    this.ht[i] = t; this.hx[i] = this.lx; this.hy[i] = this.ly;
+    this.hn++;
+    let k = this.hn - 1;
+    while (k > 0 && k > this.hn - HIST && t - this.ht[(k - 1) % HIST]! <= d.spinFlickMs) k--;
+    const dx = this.lx - this.hx[k % HIST]!;
+    const dy = this.ly - this.hy[k % HIST]!;
+    const fast = Math.abs(dx) >= d.spinFlickPx && Math.abs(dx) >= d.flipRatio * Math.abs(dy);
+    if (!fast) { if (Math.abs(dx) < d.spinFlickPx / 2) this.flicked = false; return 0; }
+    if (this.flicked) return 0;
+    this.flicked = true;
+    return dx > 0 ? 1 : -1;
+  }
+
   private restart(x: number, y: number): void {
     this.ax = this.lx = x;
     this.ay = this.ly = y;
@@ -86,6 +113,8 @@ export class AirGesture {
     this.turn = 0;
     this.path = 0;
     this.beyondSince = -1;
+    this.hn = 0;
+    this.flicked = false;
   }
 
   move(x: number, y: number): void {
@@ -147,6 +176,13 @@ export class AirGesture {
         this.flipDir = 0;
         this.restart(this.lx, this.ly);
       }
+    }
+    // a quick sideways flick spins that way (right = clockwise on screen, like a circle drawn from the top);
+    // another flick the same way asks for one more turn
+    if (this.id >= 0 && this.flipDir === 0) {
+      const f = this.flick(t);
+      if (f !== 0 && this.spinDir === 0) { this.spinDir = f; this.turns = 1; }
+      else if (f !== 0 && f === this.spinDir) this.turns = Math.max(this.turns, Math.ceil(Math.abs(spinDeg) / 360) + 1);
     }
     if (this.spinDir !== 0 && Math.abs(spinDeg) < 360 * this.turns) this.spin = -this.spinDir;
   }

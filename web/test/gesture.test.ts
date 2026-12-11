@@ -175,6 +175,45 @@ describe('Controls: air gestures with the steering finger', () => {
     expect(i.grab).toBe(false);
     expect(i.steer).toBeLessThan(0);
   });
+  it('a quick sideways flick spins that way; a second flick asks for another turn; a slow slide only steers', () => {
+    for (const dir of [1, -1] as const) {
+      const r = rig();
+      pdown(r.area, 1, 300, 600);
+      air(r);
+      r.tick();
+      // 60 px in three frames (50 ms): a flick
+      for (let i = 1; i <= 3; i++) { pmove(r.win, 1, 300 + dir * 20 * i, 600); r.tick(); }
+      const i1 = r.tick();
+      expect(i1.spin).toBe(-dir); // right = clockwise on screen = Frontside (sim -1)
+      expect(r.c.state.gesture).toBe(true);
+      // half way round, a second flick the same way: two turns
+      air(r, 'ramp', 200, 0);
+      for (let n = 0; n < 15; n++) r.tick();     // the finger rests
+      for (let i = 1; i <= 3; i++) { pmove(r.win, 1, 360 * (dir > 0 ? 1 : 0) + 120 * (dir > 0 ? 0 : 1) + dir * 20 * i, 600); r.tick(); }
+      air(r, 'ramp', 360, 0);
+      expect(r.tick().spin).toBe(-dir);
+      air(r, 'ramp', 720, 0);
+      expect(r.tick().spin).toBe(0);
+    }
+    // the same 60 px over half a second is steering
+    const q = rig();
+    pdown(q.area, 1, 300, 600);
+    air(q);
+    q.tick();
+    for (let i = 1; i <= 30; i++) { pmove(q.win, 1, 300 + 2 * i, 600); expect(q.tick().spin).toBe(0); }
+  });
+  it('in a big air the power pad grabs; in a hop and on the water it does not', () => {
+    const r = rig();
+    r.c.setRider('ride', 0, 0);
+    pdown(r.pad, 7, 40, 700);
+    expect(r.tick().grab).toBe(false);
+    air(r, 'hop');
+    expect(r.tick().grab).toBe(false);
+    air(r, 'ramp');
+    expect(r.tick().grab).toBe(true);
+    pup(r.win, 7);
+    expect(r.tick().grab).toBe(false);
+  });
   it('a hop gets no gestures; a second finger in a big air grabs', () => {
     const r = rig();
     pdown(r.area, 1, 330, 600);

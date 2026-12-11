@@ -432,7 +432,9 @@ export class Controls {
     this.revive = false;
     out.spin = air ? (g.spin || this.keys.spin() || pad.spin) : 0;
     out.flip = air ? (this.keyFlip || this.padFlip || g.flip) : 0;
-    out.grab = air && (this.buttons.grab > 0 || this.keys.grab() || pad.grab || (big && grabbers > 0));
+    // in a big air the power pad grabs too (crouch does nothing in the air): one control for the thumb
+    const padGrab = big && (this.buttons.crouch > 0 || this.buttons.jump > 0);
+    out.grab = air && (this.buttons.grab > 0 || this.keys.grab() || pad.grab || padGrab || (big && grabbers > 0));
 
     const s = this.state;
     s.steer = out.steer;

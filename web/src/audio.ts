@@ -285,7 +285,8 @@ export class GameAudio {
     this.analyser.connect(ctx.destination);
     this.master = gain(this.muted ? 0 : this.volume, comp);
     this.sfx = gain(this.sfxVolume, this.master);
-    this.amb = gain(1, this.master);
+    // the water, carve hiss and wind are sound effects too: the Sound effects slider at 0 silences them
+    this.amb = gain(1, this.sfx);
 
     // effects echo: two short taps, darkened
     this.echoIn = gain(1);

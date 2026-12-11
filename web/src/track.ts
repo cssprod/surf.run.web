@@ -23,6 +23,17 @@ export function track(e: string, data: Record<string, unknown> = {}): void {
   store.set(KEY, events);
 }
 
+/** What the log holds, for the export panel. */
+export function eventSummary(): { events: number; runs: number; days: number; since: number } {
+  const days = new Set<string>();
+  let runs = 0;
+  for (const e of events) {
+    if (e.e === 'run_start') runs += 1;
+    days.add(new Date(e.t).toISOString().slice(0, 10));
+  }
+  return { events: events.length, runs, days: days.size, since: events.length ? events[0]!.t : Date.now() };
+}
+
 export function exportEvents(tester: string): string {
   return JSON.stringify({ tester, exported: new Date().toISOString(), build: __BUILD__, events });
 }

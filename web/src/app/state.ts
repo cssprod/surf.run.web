@@ -97,6 +97,8 @@ export function exposeDebug(): void {
       get controls() { return app.controls?.state; },
       /** the mixer's state: music scene, sequencer, ambience targets */
       get audio() { return app.audio?.debugState(); },
+      /** recent peak of what reaches the speakers (tests: a volume of 0 must be silence) */
+      get peak() { return app.audio?.debugPeak() ?? 0; },
       get plan() { return app.run?.plan; },
       /** fire a screen button by its data-act (tests) */
       act: (a: string): void => app.router.fire(a),

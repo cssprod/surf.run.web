@@ -235,6 +235,42 @@ describe('finger bots: a flip by touch fits a plain lip air', () => {
   });
 });
 
+describe('finger bots: a flick spin and a pad grab fit a plain lip air', () => {
+  // the easy way (owner's phone test asked for tricks without more buttons): one sideways flick of the
+  // steering thumb, the other thumb held on the pad
+  it.each(['longboard', 'fish'])('%s: flick right or left, early or a little late, pad held: a clean spin and grab', (board) => {
+    const t = applyLoadout(T, BOARDS.find((b) => b.id === board) ?? BOARDS[0]!, {}, 99, 2);
+    const c = compileLevel(ALL_LEVELS[0]!, t);
+    const ride = (r: Rig, st: SimState): SimState => {
+      r.c.setRider(st.mode === 'air' ? 'air' : 'ride', st.x, tubeK(st.s, c.segs[st.seg]!, t));
+      r.c.setAir(st.launch, st.spin, st.flip);
+      return step(st, quantize(r.tick()), t, c);
+    };
+    for (const dir of [-1, 1]) for (const delay of [1, 6, 12]) {
+      const r = rig();
+      r.c.setTuning(t);
+      let st = createState(c, t);
+      pdown(r.area, STEER, 330, 600);
+      let airT = -1, landed: SimState | null = null, prevTricks = 0;
+      for (let n = 0; n < 1500 && !landed && st.mode !== 'wiped'; n++) {
+        if (st.mode === 'air' && st.launch === 'lip') {
+          if (airT < 0) { airT = st.tick; prevTricks = st.nSpins; pdown(r.pad, PAD, 40, 700); }
+          const k = st.tick - airT - delay;
+          if (k >= 0 && k < 3) pmove(r.win, STEER, 330 + dir * 22 * (k + 1), 600);
+        }
+        const was = st;
+        st = ride(r, st);
+        if (was.mode === 'air' && was.launch === 'lip' && st.mode === 'ride') landed = st;
+      }
+      const tag = `${board} dir ${dir} delay ${delay}`;
+      expect(landed, `${tag}: landed`).not.toBeNull();
+      expect(landed!.nSpins - prevTricks, `${tag}: one spin`).toBe(1);
+      expect(landed!.nGrabs, `${tag}: a grab`).toBeGreaterThanOrEqual(1);
+      expect(landed!.nStumble, `${tag}: no stumble`).toBe(0);
+    }
+  });
+});
+
 describe('finger bots: mashing the screen', () => {
   it.each([1, 2, 3, 4, 5, 6])('seed %i: random touches on the area, the pad and GRAB never leave an input stuck', (seed) => {
     const L = ALL_LEVELS[seed % ALL_LEVELS.length]!;
@@ -243,6 +279,7 @@ describe('finger bots: mashing the screen', () => {
     const rnd = rng(seed * 7919);
     let st = createState(c, T);
     const down = new Map<number, 'area' | 'pad' | 'grab'>();
+    let prevSpin = 0, prevFlip = 0;
     for (let n = 0; n < 9000 && st.mode !== 'done'; n++) {
       if (st.mode === 'wiped') { r.c.requestRevive(); }
       // a few events between two frames
@@ -270,8 +307,11 @@ describe('finger bots: mashing the screen', () => {
       const areas = [...down.values()].filter((v) => v === 'area').length;
       // nothing acts without a finger on it
       if (pads === 0 && !padTouched) expect([raw.jump, raw.crouch], `tick ${n}: pad inputs with no finger on the pad`).toEqual([false, false]);
-      if (grabs === 0 && areas === 0) expect(raw.grab, `tick ${n}: grab with no finger`).toBe(false);
-      if (areas === 0) expect([raw.spin, raw.flip], `tick ${n}: a drawn trick with no finger`).toEqual([0, 0]);
+      if (grabs === 0 && areas === 0 && pads === 0) expect(raw.grab, `tick ${n}: grab with no finger`).toBe(false);
+      // a trick never starts without a finger on the play area (one already recognised finishes in the air, by design)
+      if (areas === 0 && prevSpin === 0) expect(raw.spin, `tick ${n}: a spin started with no finger`).toBe(0);
+      if (areas === 0 && prevFlip === 0) expect(raw.flip, `tick ${n}: a flip started with no finger`).toBe(0);
+      prevSpin = raw.spin; prevFlip = raw.flip;
       if (st.mode !== 'air') expect([raw.spin, raw.flip, raw.grab]).toEqual([0, 0, false]);
       // one thumb on the pad is crouch or jump, never both
       if (pads <= 1) expect(raw.jump && raw.crouch, `tick ${n}: jump and crouch from one thumb`).toBe(false);

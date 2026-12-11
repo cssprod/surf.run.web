@@ -54,7 +54,7 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
   --right: max(14px, env(safe-area-inset-right)); --bottom: max(14px, env(safe-area-inset-bottom));
   /* the control cluster: twice the first size (86 x 184 pad, 70 GRAB), held back on a narrow or short screen
      so the pad never reaches the rider in the middle */
-  --padw: min(172px, 34vw); --padh: min(368px, 40vh); --grab: min(140px, 27vw); --ctlgap: 12px; }
+  --padw: min(92px, 22vw); --padh: min(368px, 40vh); --grab: min(78px, 20vw); --ctlgap: 12px; }
 #hud.dim { opacity: 0; }
 #prog { position: absolute; top: max(4px, calc(env(safe-area-inset-top) - 6px)); left: 50%; transform: translateX(-50%); width: min(38vw, 260px); height: 12px;
   border-radius: 999px; background: rgb(13 24 54 / .6); box-shadow: 0 0 0 2.5px var(--white), 0 0 0 5px var(--outline); overflow: hidden; }
@@ -124,14 +124,14 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
   box-shadow: inset 0 0 0 2.5px var(--blue-rim), 0 0 0 3px var(--outline), 0 6px 0 0 var(--blue-edge), 0 6px 0 3px var(--outline),
     0 12px 18px rgb(6 24 70 / .3);
   transition: transform 80ms ease-out, filter 120ms; }
-.powerpad .bar { position: absolute; left: 12px; right: 12px; top: 12px; bottom: 12px; border-radius: calc(var(--padw) / 2 - 12px); overflow: hidden; pointer-events: none;
+.powerpad .bar { position: absolute; left: 9px; right: 9px; top: 9px; bottom: 9px; border-radius: calc(var(--padw) / 2 - 9px); overflow: hidden; pointer-events: none;
   background: rgb(13 24 54 / .25); }
 #powerfill { position: absolute; inset: 0; transform-origin: 50% 100%; transform: scaleY(0);
   background: linear-gradient(0deg, var(--sun-lo), var(--sun) 60%, var(--sun-hi)); }
 .powerpad > .ic, .powerpad > .lbl { position: relative; pointer-events: none; }
-.powerpad .chev { width: calc(var(--padw) * .4); height: calc(var(--padw) * .63); stroke: var(--white); stroke-width: 3.6; filter: drop-shadow(0 2px 0 var(--outline)); margin-bottom: auto; margin-top: calc(var(--padw) * .21); }
+.powerpad .chev { width: calc(var(--padw) * .5); height: calc(var(--padw) * .78); stroke: var(--white); stroke-width: 3.6; filter: drop-shadow(0 2px 0 var(--outline)); margin-bottom: auto; margin-top: calc(var(--padw) * .21); }
 .powerpad .duck { width: calc(var(--padw) * .35); height: calc(var(--padw) * .35); stroke: var(--white); stroke-width: 3.4; filter: drop-shadow(0 2px 0 var(--outline)); }
-.powerpad .lbl { font: 900 clamp(14px, calc(var(--padw) * .15), 26px)/1.05 var(--display); letter-spacing: .03em; text-align: center; color: var(--white);
+.powerpad .lbl { font: 900 clamp(12px, calc(var(--padw) * .15), 26px)/1.05 var(--display); letter-spacing: .03em; text-align: center; color: var(--white);
   -webkit-text-stroke: 3.5px var(--outline); paint-order: stroke fill; }
 /* label: HOLD / SWIPE UP; GO! once the charge is full; none in the air (the pad does nothing there) */
 .powerpad .a, .powerpad.full .g, #hud.air .powerpad .lbl { display: none; }
@@ -141,7 +141,7 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
 .powerpad.full { box-shadow: inset 0 0 0 2.5px var(--sun-hi), 0 0 0 3px var(--outline), 0 6px 0 0 var(--sun-edge), 0 6px 0 3px var(--outline),
     0 0 22px 6px rgb(255 212 38 / .55); }
 .powerpad.jump { transform: translateY(-6px); }
-.ctl .btn-grab { width: var(--grab); height: var(--grab); margin: 0 0 18px; font-size: clamp(13px, calc(var(--grab) * .18), 26px); --stroke: 4.5px; touch-action: none; }
+.ctl .btn-grab { width: var(--grab); height: var(--grab); margin: 0 0 18px; font-size: clamp(12px, calc(var(--grab) * .18), 26px); --stroke: 4.5px; touch-action: none; }
 .ctl .btn-grab .ic { width: calc(var(--grab) * .42); height: calc(var(--grab) * .42); }
 #hud:not(.air) .btn-grab { filter: saturate(.35) brightness(.92); }
 #hud.air .btn-grab { animation: pop-in 160ms ease-out; }
@@ -156,7 +156,7 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
 }
 /* landscape: the cluster sits lower-middle at its edge, a shorter pad */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
-  #hud { --padw: min(160px, 20vw); --padh: min(300px, 64vh); --grab: min(140px, 36vh); }
+  #hud { --padw: min(84px, 11vw); --padh: min(300px, 64vh); --grab: min(74px, 21vh); }
   .ctl .btn-grab { margin-bottom: 30px; }
   /* the plate goes to the bottom of the free side, beside the cluster */
   #prompt { top: auto; margin: 0; bottom: var(--bottom); left: calc(var(--left) + var(--padw) + var(--grab) + 3 * var(--ctlgap)); right: auto; width: max-content;
@@ -261,6 +261,12 @@ h3.out, h3.section { margin: 6px 0 0; font-size: 24px; --stroke: 4.5px; --drop: 
 .giftday { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-radius: 12px; background: rgb(13 24 54 / .4); font-size: 12px; }
 .giftday i { width: 26px; height: 26px; } .giftday b { font-size: 13px; }
 .giftday.got { opacity: .45; } .giftday.now { background: linear-gradient(var(--green-hi), var(--green)); box-shadow: 0 0 0 2.5px var(--white), 0 0 0 4.5px var(--outline); }
+.betaexport { display: flex; flex-direction: column; gap: 8px; }
+.betaexport .row.wrap { flex-wrap: wrap; gap: 8px; }
+.textin { width: 100%; min-height: 44px; margin-top: 4px; padding: 6px 12px; border: 0; border-radius: 12px; font: 700 16px/1.2 var(--body, sans-serif);
+  color: var(--navy, #13265c); background: rgb(255 255 255 / .92); box-shadow: inset 0 0 0 2.5px var(--outline); }
+.betatext { width: 100%; min-height: 88px; padding: 8px; border: 0; border-radius: 12px; font: 12px/1.3 ui-monospace, monospace;
+  color: var(--navy, #13265c); background: rgb(255 255 255 / .85); resize: vertical; user-select: text; -webkit-user-select: text; }
 .seg.boards { flex-wrap: wrap; width: 100%; } .seg.boards button { flex: 1 1 30%; font-size: 14px; min-height: 44px; }
 .panel.ranks { gap: 4px; max-width: 520px; } .panel.ranks .li b { font-size: 16px; }
 .tag.cpu { position: static; display: inline-block; transform: none; margin-left: 6px; font-size: 11px; background: linear-gradient(#cfd8e8, #9fb0cc); }

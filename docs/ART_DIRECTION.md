@@ -213,11 +213,11 @@ like the round orange pause button. Icons never rely on colour alone.
 | Top centre | level progress `#prog` with tube and finish marks; in a tube the loop ring `#tubering` (fills as you go round; orange until the tube is open, then green with a tick) |
 | Upper middle | toasts `#trick` ("Clean Frontside 360 +400", "PERFECT!", "SPEED UP!", "LOOP! +500", "CLOSE!"); warning chips `#warn`, at most two, **each one says what to do**: "DUCK!" with the crouch icon and a side arrow (leaping shark), "LOOP IT!" with a ring icon (tube ahead that needs a loop), "TUBE!" (optional tube), "HOLD ON" with an arrow (gust), "RIDE HIGH" (bolt) |
 | Under the score (portrait); bottom of the free side (landscape) | tutorial plate `#prompt`: an icon and a short line. Never beside the pad: there it lay over the board |
-| Bottom left (default) or bottom right (Settings: Controls side) | the control cluster `#ctl`: the POWER pad `#powerpad` (172 x 368 px pill, less on a small screen: at most 34% of the width and 40% of the height, chevrons up, "HOLD / SWIPE UP"; its bar `#powerfill` is the sim's jump charge, gold, glowing when full) and the round GRAB button `#grabbtn` (140 px, at most 27% of the width, beside it toward the middle, bright only in the air) |
+| Bottom left (default) or bottom right (Settings: Controls side) | the control cluster `#ctl`: the POWER pad `#powerpad` (a tall thin pill, 92 x 368 px, at most 22% of the width and 40% of the height (owner's phone test: the doubled 172 px pad was too wide), chevrons up, "HOLD / SWIPE UP"; its bar `#powerfill` is the sim's jump charge, gold, glowing when full) and the round GRAB button `#grabbtn` (78 px, at most 20% of the width, beside it toward the middle, bright only in the air) |
 | Bottom corners, behind the buttons | foam froth `#foam` and a draining bar while the foam chases after a stumble |
 | Full screen | `#flash` (lightning, only if Flashes is on), `#fps` |
-With the cluster showing, the picture is slid away from its side (11% of the
-width in portrait, 7% in landscape; `CAMERA_TUNING.padShift*`), so the rider
+With the cluster showing, the picture is slid away from its side (6% of the
+width in portrait, 4% in landscape; `CAMERA_TUNING.padShift*`), so the rider
 is not under the pad when he rides that wall.
 The middle of the screen stays empty. The old lead meter is gone. During the
 second before a leaping shark arrives the power pad pulses. In landscape
@@ -285,7 +285,9 @@ the same elements keep their corners; the pad is shorter (150 px). Everything re
   is a plain hop. Lifting without the swipe just stands up, so ducking a
   shark never forces a jump. There is no crouch toggle any more (a toggle
   cannot charge); old saves drop the setting.
-- **Air tricks with the steering thumb** (big airs only). Draw a circle:
+- **Air tricks with the steering thumb** (big airs only). Flick sideways:
+  spin that way (44 px within 160 ms, right = Frontside), another flick the
+  same way adds a turn. Or draw a circle:
   spin, clockwise = Frontside, counter-clockwise = Backside; three quarters
   of a circle counts as one, two circles ask for a 720 (the sim's guard
   still refuses a turn that will not fit). Push up and hold: front flip;
@@ -296,7 +298,9 @@ the same elements keep their corners; the pad is shorter (150 px). Everything re
   if it fits). Until a trick is
   recognised the thumb keeps steering; while one is commanded the steer is
   held where it was when the air began. A second finger on the play area in
-  the air grabs, as does GRAB.
+  the air grabs, as does GRAB, and so does holding the POWER pad (it does
+  nothing else in the air), so every trick needs only the two thumbs
+  already on the screen.
 - **Hold-line assist for on/off steering** (keyboard, d-pad, touch with analog
   off; default on). On/off steering cannot hold a high line by itself: full
   steer climbs and launches, none slides down. With the assist, letting go of

@@ -29,7 +29,7 @@ export const PROMPTS: Record<string, PromptDef> = {
   pump: { icon: 'jump', text: { touch: 'Hold the POWER pad, swipe up to jump. Hold longer, jump higher!', keys: 'Hold S to charge, Space to jump', pad: 'Hold B to charge, A to jump', tilt: 'Hold the POWER pad, swipe up to jump' } },
   rock: { icon: 'rock', text: { touch: 'Rocks! Jump them or steer round' } },
   launch: { icon: 'up', text: { touch: 'Ride up a wall to the crest to launch' } },
-  trick: { icon: 'spin', text: { touch: 'In the air: draw a circle to spin, hold GRAB to grab', keys: 'In the air: Q / E to spin, F to grab', pad: 'In the air: LB / RB to spin, X to grab', tilt: 'In the air: draw a circle on the screen to spin, hold GRAB' } },
+  trick: { icon: 'spin', text: { touch: 'In the air: flick sideways to spin, hold the POWER pad to grab', keys: 'In the air: Q / E to spin, F to grab', pad: 'In the air: LB / RB to spin, X to grab', tilt: 'In the air: flick a finger sideways to spin, hold the POWER pad to grab' } },
   stall: { icon: 'crouch', text: { touch: 'Hold the POWER pad to carve hard', keys: 'Hold S to carve hard', pad: 'Hold B to carve hard' } },
   kelp: { icon: 'kelp', text: { touch: 'Crates trip you. Steer around!' } },
   power: { icon: 'magnet', text: { touch: 'Grab the magnet!' } },
@@ -40,7 +40,7 @@ export const PROMPTS: Record<string, PromptDef> = {
   'hint.ramp': { icon: 'jump', text: { touch: 'Ramp! Swipe up at the top', keys: 'Ramp! Space at the top', pad: 'Ramp! A at the top' } },
   'hint.loop': { icon: 'loop', text: { touch: 'Steer up the wall and keep going round: LOOP IT!' } },
   'hint.shark': { icon: 'crouch', text: { touch: 'Shark leaping! Press the POWER pad to duck', keys: 'Shark leaping! S to duck', pad: 'Shark leaping! B to duck' } },
-  'hint.spin': { icon: 'spin', text: { touch: 'In the air: draw a circle with your steering thumb to spin!', keys: 'In the air: hold Q or E to spin', pad: 'In the air: hold LB or RB to spin', tilt: 'In the air: draw a circle on the screen to spin' } },
+  'hint.spin': { icon: 'spin', text: { touch: 'In the air: flick your steering thumb sideways to spin!', keys: 'In the air: hold Q or E to spin', pad: 'In the air: hold LB or RB to spin', tilt: 'In the air: flick a finger sideways to spin' } },
   'hint.snap': { icon: 'up', text: { touch: 'One air per climb: ride down the wave, then back up to launch again' } },
   'hint.flip': { icon: 'flip', text: { touch: 'Flips! Flick your steering thumb up (front) or down (back) as you leave the lip', keys: 'Flips! Hold W (front) or S (back) as you leave the lip', pad: 'Flips! Push the stick up (front) or down (back) as you leave the lip', tilt: 'Flips! Flick a finger up (front) or down (back) as you leave the lip' } },
 };

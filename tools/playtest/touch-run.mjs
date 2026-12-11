@@ -111,7 +111,7 @@ for (const [name, w, h, side] of SIZES) {
   const sx = (f) => Math.max(zl + 3, Math.min(zr - 3, mid + f * Math.min(game.w, (zr - zl) * 1.4) * 0.31));
   await down(1, sx(1), steerY);
   await sleep(300);
-  check('the pad and GRAB are on screen', !!pad && !!grab && pad.w > 100 && grab.w > 90, pad && grab ? `pad ${Math.round(pad.w)}x${Math.round(pad.h)} grab ${Math.round(grab.w)}` : 'missing');
+  check('the pad (tall and thin) and GRAB are on screen, thumb-sized', !!pad && !!grab && pad.w >= 60 && pad.h >= 2.5 * pad.w && grab.w >= 60, pad && grab ? `pad ${Math.round(pad.w)}x${Math.round(pad.h)} grab ${Math.round(grab.w)}` : 'missing');
   // HUD pieces must not sit under the cluster
   const overlaps = await page.evaluate(() => {
     const R = (e) => e.getBoundingClientRect();

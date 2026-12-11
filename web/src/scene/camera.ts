@@ -41,8 +41,8 @@ export const CAMERA_TUNING = {
   lookRiderPortrait: 0.85,
   /** with the on-screen cluster showing, the picture is slid away from its side by this fraction of the width,
    * so the rider is not under the power pad when he rides that wall */
-  padShiftPortrait: 0.11,
-  padShiftLandscape: 0.07,
+  padShiftPortrait: 0.06,
+  padShiftLandscape: 0.04,
   /** the look point moves with the drawn rider's air offset by this share */
   lookAir: 0.85,
   /** how much the camera's lift leans from straight up toward the wall normal: open, tube */
