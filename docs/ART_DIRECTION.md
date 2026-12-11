@@ -200,7 +200,7 @@ outputs are committed; the build never runs an image tool.
   picture is never cropped to a third of itself.
 
 ### Interface style
-White, heavy, rounded display type (Lilita One, already loaded) with a thick
+White, heavy, rounded display type (Titan One, self-hosted in web/public/fonts) with a thick
 dark navy outline and a soft drop shadow, on everything. Glossy rounded
 buttons with a lighter rim, orange for the main action and blue for the rest,
 like the round orange pause button. Icons never rely on colour alone.

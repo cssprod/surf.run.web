@@ -11,8 +11,8 @@
    Status    .chip, .meter [.go .stop .chain .lead .thin .xp], .badge, .tag,
              .stars, .toast, .plate, .dock (bottom navigation), .loadbar     */
 
-@font-face { font-family: 'Lilita One'; font-weight: 400; font-display: swap;
-  src: url('/fonts/lilita-one.woff2') format('woff2'); }
+@font-face { font-family: 'Titan One'; font-weight: 400; font-display: swap;
+  src: url('/fonts/titan-one.woff2') format('woff2'); }
 @font-face { font-family: 'Nunito'; font-weight: 700 900; font-display: swap;
   src: url('/fonts/nunito.woff2') format('woff2'); }
 
@@ -31,7 +31,7 @@
   --gem: #35b6ff;
   --go: #5fe37a; --stop: #ff4d4d; --chain: #6ff0ff;
   --foil: #2f6bff; --magnet: #ff2f6b; --boost: #ff9a1f;
-  --display: 'Lilita One', 'Baloo 2', 'Arial Rounded MT Bold', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  --display: 'Titan One', 'Baloo 2', 'Arial Rounded MT Bold', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
   --font: 'Nunito', ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', system-ui, sans-serif;
   --touch: 56px;
   /* names the level editor (a developer tool) still uses */

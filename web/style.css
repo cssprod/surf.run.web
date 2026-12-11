@@ -328,3 +328,17 @@ h3.out, h3.section { margin: 6px 0 0; font-size: 24px; --stroke: 4.5px; --drop: 
 .panel.tricks .xprow { width: 100%; }
 .li.trick .ic { width: 30px; height: 30px; flex: none; }
 .li.trick.locked { opacity: .55; }
+
+/* Titan One is wider than the old heading font: five shop tabs and dock labels need less room on the narrowest phones */
+@media (max-width: 359px) {
+  .tabs button { font-size: 11px; letter-spacing: 0; }
+  .tabs button .ic { width: 20px; height: 20px; }
+  .dock button { font-size: 11px; letter-spacing: 0; }
+  .tile b, .card.level b { overflow-wrap: anywhere; }
+}
+@media (max-width: 399px) {
+  .tile b, .card.level b { font-size: 16.5px; }
+}
+@media (max-width: 359px) {
+  .tile b, .card.level b { font-size: 14.5px; }
+}

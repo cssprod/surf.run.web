@@ -13,7 +13,7 @@ export function runLoading(warmed: () => number, done: () => void): void {
   const began = performance.now();
   let fontsIn = false;
   const fontsDone = (): void => { fontsIn = true; document.body.classList.remove('fonts-wait'); };
-  Promise.all([document.fonts.load('400 20px "Lilita One"'), document.fonts.load('800 16px Nunito')]).then(fontsDone, fontsDone);
+  Promise.all([document.fonts.load('400 20px "Titan One"'), document.fonts.load('800 16px Nunito')]).then(fontsDone, fontsDone);
   const tick = (): void => {
     const t = performance.now() - began;
     const late = t > LOAD_UI.timeoutMs;
