@@ -17,6 +17,8 @@ export const POWERUPS = new Set(['foil', 'magnet', 'nitro']);
 /** Hazards that stand still (the floor-interval and coin-distance checks). */
 export const STATIC = new Set(['rock', 'coral', 'kelp']);
 /** Everything that hits (hard or soft). */
+/** Hard hazards a coin line may not lead into (rule `lure`). */
+export const LURE_HARD = new Set(['rock', 'coral', 'ice', 'surfer', 'jetski']);
 export const HAZARDS = new Set(['rock', 'coral', 'kelp', 'ice', 'surfer', 'jetski', 'jelly']);
 export const LAUNCHERS = new Set(['ramp', 'vent']);
 
@@ -323,6 +325,21 @@ export function lintLevel(level: LevelData, legacy: LegacyLevel, plan: LintPlan,
     if (freeGap(bl, a) < 3) {
       const last = win[win.length - 1]!;
       fail('floor', last, `no free floor interval of 3 m from ${p.chunk}@${p.it.s} to ${last.chunk}@${last.it.s}`, win.every((q) => q.li >= 0));
+    }
+  }
+
+  // 2a. no lure: no water coin in a hard hazard's hit lane in the last 0.25 s before it (or 2 m past it),
+  // so a player who follows the coins never rides into the hazard (beta: a first player wiped there)
+  for (const h of all) {
+    if (!LURE_HARD.has(h.it.t) || h.it.air || h.sub) continue;
+    const sc = g.segs[h.ci]!.scale;
+    const reach = 0.25 * g.cruiseW(h.w);
+    for (const c of all) {
+      if (c.it.t !== 'dollar' || c.it.air || g.inSpan(c.ci, c.it.s) || c.w < h.w - reach || c.w > h.w + 2 * g.ls) continue;
+      if (Math.abs(c.xm - h.xm) >= t.hitHalfWidth / sc + 0.4) continue;
+      // a ramp in the coin's lane before the hazard launches the rider over it: that line is the way
+      if (all.some((r) => r.it.t === 'ramp' && r.w >= c.w - 0.5 && r.w <= h.w && Math.abs(r.xm - c.xm) <= t.rampHalfWidth)) continue;
+      fail('lure', c, `coin leads into the ${h.it.t} at ${h.chunk}:${h.it.s}`);
     }
   }
 

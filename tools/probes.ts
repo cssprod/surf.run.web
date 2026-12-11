@@ -19,6 +19,7 @@ export const PROBE_LEVELS: LevelData[] = [
   level('probe-tube', [{ id: 'tube', length: 200, closeOut: [40, 160], tubeLoops: 1, items: [{ t: 'nitro', s: 42, x: 0, air: true }] }]),
   level('probe-wax-rock', [{ id: 'rock', length: 200, items: [{ t: 'wax', s: 20, x: 0 }, { t: 'rock', s: 60, x: 0 }] }]),
   level('probe-wax-tube', [{ id: 'tube', length: 200, closeOut: [40, 160], tubeLoops: 1, items: [{ t: 'wax', s: 20, x: 0 }] }]),
+  level('probe-foil', [{ id: 'foil', length: 200, items: [{ t: 'foil', s: 20, x: 0 }, { t: 'rock', s: 50, x: 0 }] }]),
   level('probe-foam', [{ id: 'kelp', length: 200, items: [{ t: 'kelp', s: 20, x: 0 }, { t: 'jelly', s: 40, x: 0 }] }]),
   level('probe-revive', [{ id: 'rock', length: 200, items: [{ t: 'rock', s: 20, x: 0 }, { t: 'dollar', s: 60, x: 0 }] }]),
   level('probe-ramp', [{ id: 'ramp', length: 200, items: [{ t: 'ramp', s: 30, x: 0 }, { t: 'ramp', s: 80, x: 0 }] }]),
@@ -91,6 +92,12 @@ export const PROBES: Probe[] = [
     about: 'No input: a wax shield, then a tube that needs a loop: the shield absorbs the close-out at the exit and the run finishes.',
     bot: () => () => NO_INPUT,
     check: (ss) => want(ss.some((s) => has(s, EV.SHIELD) && has(s, EV.TUBE_OUT)) && end(ss).mode === 'done', 'close-out not absorbed'),
+  },
+  {
+    name: 'probe-foil', level: 'probe-foil', tuning: T,
+    about: 'No input: a hydrofoil lifts the rider off the water (foilT) for foilTime, so the rock on his line passes under him and the run finishes.',
+    bot: () => () => NO_INPUT,
+    check: (ss) => want(ss.some((s) => s.foilT > 0) && end(ss).mode === 'done' && end(ss).nStumble === 0, 'expected a rock passed on the foil'),
   },
   {
     name: 'probe-foam', level: 'probe-foam', tuning: T,

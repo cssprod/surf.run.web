@@ -64,6 +64,9 @@ const RAMP_PEARL_T = 1.05;
 const LIP_COIN_T = [0.1, 0.35, 0.6];
 const WALL_FRACS = [0.18, 0.38, 0.58, 0.78];
 const SLOTS = [-2, -1, 0, 1, 2];
+/** Hard hazards a coin line may not lead into (unlure), and its numbers: seconds of approach bent, metres passed clear of the centre (reference scale). */
+const LURE_HAZARDS = new Set(['rock', 'coral', 'ice', 'surfer', 'jetski']);
+export const LURE = { reach: 0.6, clear: 2.2 };
 
 // ---------------------------------------------------------------- types
 
@@ -715,6 +718,61 @@ class LevelBuild {
     this.lipLines.sort((p, q) => p.w - q.w);
   }
 
+  /**
+   * No coin line leads into a hard hazard (sim-spec 10.3 "No lure"). A water
+   * coin in a hazard's hit lane from `lureReach` seconds before it to 2 m past
+   * it is moved sideways, more the nearer it is, so the line bends round the
+   * hazard and passes it `lureClear` m from its centre: a line through a row of
+   * buoys becomes a slalom. Original coins keep their t, s and order (only x
+   * moves). Beta: a first player wiped where the coins led him.
+   */
+  unlure(): void {
+    const g = this.g;
+    const t = this.t;
+    const hard = this.nodes.filter((n) => LURE_HAZARDS.has(n.it.t) && !n.it.air && !this.sub(n)).sort((p, q) => this.w(p) - this.w(q));
+    const clearOf = (w: number, xm: number, sc: number): boolean =>
+      hard.every((h) => Math.abs(this.w(h) - w) > 2 * g.ls || Math.abs(this.xm(h) - xm) >= LURE.clear / sc - 1e-6);
+    // single-line levels (lint rule `lines`): a moved coin never makes a second line beside another
+    const oneLine = (n: Node, w: number, xm: number): boolean => !this.plan.single || this.nodes.every((q) =>
+      q === n || q.it.t !== 'dollar' || q.it.air || Math.abs(this.w(q) - w) > 3 * g.ls || Math.abs(this.xm(q) - xm) <= 4.5);
+    for (const h of hard) {
+      const hw = this.w(h), hx = this.xm(h);
+      const sc = g.segs[h.ci]!.scale;
+      const need = LURE.clear / sc;
+      const reach = LURE.reach * g.cruiseW(hw);
+      const coins = this.nodes.filter((n) => n.it.t === 'dollar' && !n.it.air && !g.inSpan(n.ci, n.it.s)
+        && this.w(n) > hw - reach && this.w(n) <= hw + 2 * g.ls && Math.abs(this.xm(n) - hx) < need
+        // a coin leading onto a ramp before the hazard is the way over it
+        && !this.nodes.some((r) => r.it.t === 'ramp' && this.w(r) >= this.w(n) - 0.5 && this.w(r) <= hw && Math.abs(this.xm(r) - this.xm(n)) <= t.rampHalfWidth));
+      if (!coins.length) continue;
+      // bend toward the channel's middle, or (a hazard in the middle) the side the coins already lean to
+      const lean = coins.reduce((a, n) => a + this.xm(n) - hx, 0);
+      const first = Math.abs(hx) > 1 ? -Math.sign(hx) : lean !== 0 ? Math.sign(lean) : 1;
+      for (const n of coins) {
+        const w = this.w(n);
+        const k = w >= hw ? 1 : 1 - (hw - w) / reach; // share of the full step: 0 at reach, 1 at the hazard
+        const want = need * (0.6 + 0.4 * k);
+        let moved = false;
+        // the nearest clear spot: the wanted step, then wider (another hazard may stand beside this one)
+        for (const step of [1, 1.5, 2, 2.5, 3, 4]) {
+          for (const dir of [first, -first]) {
+            const have = Math.sign(this.xm(n) - hx) === dir ? Math.abs(this.xm(n) - hx) : 0;
+            const xm = hx + dir * Math.max(want * step, have);
+            if (Math.abs(xm) > this.W - 0.3 || !clearOf(w, xm, sc) || !oneLine(n, w, xm)) continue;
+            n.it.x = r3(xm / this.W);
+            moved = true;
+            break;
+          }
+          if (moved) break;
+        }
+        if (moved || w < hw - 0.25 * g.cruiseW(hw)) continue;
+        // an added coin with nowhere safe to go is dropped; an original one must find a place
+        if (n.li < 0) { this.nodes.splice(this.nodes.indexOf(n), 1); continue; }
+        throw new Error(`${this.L.id}: no way to bend the coin at ${this.L.chunks[n.ci]!.id}:${n.it.s} round the ${h.it.t}`);
+      }
+    }
+  }
+
   /** Added coins on the water that ended up beside a hazard are dropped (stricter than the lint, never a lure). */
   cleanup(): void {
     for (let i = this.nodes.length - 1; i >= 0; i--) {
@@ -879,6 +937,7 @@ class LevelBuild {
     this.gems();
     if (this.plan.single) this.lineExtend();
     else this.floorTrail();
+    this.unlure();
     this.applyRemoves();
     // pearl numbers: legacy in s order, then added in the order they were made
     const pearls = this.nodes.filter((n) => n.it.t === 'pearl');
