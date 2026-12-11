@@ -66,7 +66,10 @@ and must replay recorded web runs exactly. The rules are `handoff/sim-spec.md`.
   over every level; `sim/test/handling.test.ts` is the steering bench;
   `web/test/finger-bot.test.ts` plays whole levels through the real `Controls`
   with synthetic fingers. `tools/playtest/*.mjs` drive a real browser by touch
-  (needs `npm run dev` and Playwright; not part of `npm test`). Also `par.ts`, `rivals.ts`, `level-lint.ts`; `probes.ts` rule-probe levels for
+  (needs `npm run dev` and Playwright; not part of `npm test`): `touch-run`,
+  `sound` (volume sliders), `export` (beta export). `career.ts` career bots
+  live through the real meta-game day by day (`sim/test/career.test.ts`,
+  report `docs/career.txt`). `docs/bot-plan.md` is the bug-hunt plan. Also `par.ts`, `rivals.ts`, `level-lint.ts`; `probes.ts` rule-probe levels for
   the golden replays.
 - `web/src/track.ts` local beta event log; `tools/beta-report.mjs` turns
   exports into the Phase 3 gate numbers. `docs/beta-plan.md` is the procedure.
