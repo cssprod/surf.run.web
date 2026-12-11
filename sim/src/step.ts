@@ -29,7 +29,7 @@ export function createState(c: Course, t: Tuning = DEFAULT_TUNING): SimState {
     s, v, x: 0, vx: 0, h: 0, vh: 0,
     seg, nextItem, speedLevel: Math.floor(s / t.speedStepDist),
     crouch: false, duckT: 0, duckCd: 0, jumpHeld: false, jumpBuf: 0, charge: 0,
-    launch: '', launchTick: 0, launchVy: 0, perfect: false,
+    launch: '', launchTick: 0, launchVy: 0, perfect: false, lipSide: 0,
     spin: 0, flip: 0, spinDir: 1, grabTicks: 0,
     points: 0, coins: 0, gems: 0, gemMask: 0,
     combo: 0, comboT: 0, bestCombo: 0,
@@ -116,7 +116,7 @@ export function step(prev: SimState, input: Input, t: Tuning, c: Course): SimSta
 
   // 6.4 Sideways move
   const riding = st.mode === 'ride';
-  const dx = lateralStep(st, steer, st.crouch, !riding, k, riding ? push : 0, t);
+  const dx = lateralStep(st, steer, st.crouch, !riding, k, riding ? push : 0, t, riding ? 0 : st.lipSide);
   if (riding && wallFrac(st.x, t) > 0) st.wallTicks += 1;
 
   // 6.5 Bounds
@@ -144,6 +144,7 @@ export function step(prev: SimState, input: Input, t: Tuning, c: Course): SimSta
       if (!noLaunch && st.vx * side >= t.lipMinSpeed) {
         st.vx = -side * t.lipKick;
         launch(st, 'lip', t.lipVy, t);
+        st.lipSide = side;
         if (side > 0) st.nLipR += 1; else st.nLipL += 1;
       } else {
         st.vx = 0;
@@ -156,6 +157,7 @@ export function step(prev: SimState, input: Input, t: Tuning, c: Course): SimSta
         st.x = side * W;
         st.vx = -side * t.lipKick;
         launch(st, 'lip', t.lipVy, t, true);
+        st.lipSide = side;
         if (side > 0) st.nLipR += 1; else st.nLipL += 1;
       }
     }
@@ -273,6 +275,12 @@ function revive(prev: SimState, t: Tuning, c: Course): SimState {
   st.invulnT = t.reviveGrace;
   st.foamT = 0;
   st.duckT = 0;
+  // a wipeout in the air leaves the air's state behind: the revived rider is riding, with no air
+  st.launch = '';
+  st.lipSide = 0;
+  st.spin = 0;
+  st.flip = 0;
+  st.grabTicks = 0;
   st.combo = 0;
   st.comboT = 0;
   st.tubeOpen = true;

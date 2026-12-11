@@ -164,6 +164,8 @@ export interface SimState {
   /** ticks crouch has been held riding, at most chargeTicksFull (kept on the release tick only) */
   charge: number;
   launch: Launch; launchTick: number; launchVy: number; perfect: boolean;
+  /** the lip a lip air left (-1 left, 1 right), 0 otherwise: the lip drop of 6.4 */
+  lipSide: number;
   spin: number; flip: number; spinDir: number; grabTicks: number;
   points: number; coins: number; gems: number; gemMask: number;
   combo: number; comboT: number; bestCombo: number;

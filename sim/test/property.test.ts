@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BOARDS, DEFAULT_TUNING, EV, Recorder, applyLoadout, buildEndless, compileLevel, createState, halfWidth, quantize,
-  replayMatches, rng, runReplay, step,
+  replayMatches, rng, runReplay, step, wallFrac,
   type Chunk, type Course, type Input, type Item, type LevelData, type Replay, type SimState, type Tuning,
 } from '../src/index';
 
@@ -108,6 +108,17 @@ function checkInvariants(prev: SimState, st: SimState, c: Course, t: Tuning): vo
   for (const h of st.hits) {
     if (!(h > last && h < c.items.length)) throw new Error(`hits ${st.hits.join(',')}`);
     last = h;
+  }
+  // the lip drop (sim-spec 6.4): only a lip air has a lip side, it always moves down the face it left at
+  // lipDropSpeed or more, and it lands at least half way down that wall
+  if (st.mode === 'ride' && (st.lipSide !== 0 || st.launch !== '')) throw new Error(`riding with launch '${st.launch}' lipSide ${st.lipSide}`);
+  if (st.lipSide !== 0 && st.launch !== 'lip') throw new Error(`lipSide ${st.lipSide} in a '${st.launch}' air`);
+  if (st.mode === 'air' && st.launch === 'lip') {
+    if (st.lipSide !== 1 && st.lipSide !== -1) throw new Error(`lip air with lipSide ${st.lipSide}`);
+    if (-st.lipSide * st.vx < t.lipDropSpeed) throw new Error(`lip air moving ${-st.lipSide * st.vx} m/s down the face`);
+  }
+  if (prev.mode === 'air' && prev.launch === 'lip' && st.mode === 'ride' && wallFrac(st.x, t) > 0.5) {
+    throw new Error(`a lip air landed ${wallFrac(st.x, t).toFixed(3)} up the wall`);
   }
   // a spin never stumbles: a stumble on a landing tick needs an unfinished flip or a soft item hit this tick
   if ((st.ev & EV.STUMBLE) && (st.ev & EV.LAND)) {

@@ -388,13 +388,23 @@ export function gemBot(c: Course, t: Tuning, target?: number): Bot {
  * Rides like the clean bot (coins and pearls) and tricks in every big air the
  * level offers: armed (perfect) launches, and a seeded choice per air of spin,
  * spin + grab, grab, backflip or front flip. It does not hunt points: with `points` it
- * finds the lip-to-lip trick chain (see `scoreBot`), which is not what par
- * should ask of a player.
+ * chains lip airs wall to wall (see `scoreBot`), which is not what par should
+ * ask of a player.
  */
 export const trickBot = (c: Course, t: Tuning, seed: number): Bot =>
   planBot(c, t, { arm: true, air: ['spin', 'spingrab', 'grab', 'flip', 'front', 'spin'], seed });
 
-/** The trick bot that also values points: the score ceiling a planner finds (lip-to-lip trick chains). Not used for par. */
+/**
+ * Uses every control the sim has (sim/test/controls.test.ts): the trick bot's
+ * airs with every air mode in the seeded pick, including the plain perfect
+ * launch, both flips and the spin (which turns the way it is steering). It
+ * values points, so it goes looking for the lips on both walls.
+ */
+export const showOffBot = (c: Course, t: Tuning, seed: number): Bot =>
+  planBot(c, t, { points: 1, arm: true, air: ['spin', 'flip', 'grab', 'front', 'spingrab', 'perfect', 'spin', 'front', 'flip'], seed });
+
+/** The trick bot that also values points: the score ceiling a planner finds (wall-to-wall trick chains; the lip drop
+ * ended the chain on one lip). Not used for par. */
 export const scoreBot = (c: Course, t: Tuning, seed: number): Bot =>
   planBot(c, t, { points: 1, arm: true, air: ['spin', 'spingrab', 'grab', 'flip', 'front', 'spin'], seed });
 

@@ -37,9 +37,13 @@ describe('the tool', () => {
     // and one at 11 m in night-reef, where a line threaded the 0.3 m gap between two wall-row buoys.
     const lip = (t: string, s: number, x: number): Item => ({ t, s, x });
     expect(overrides).toEqual({
+      // four floor coins that sat beside the lip arcs of cove-finish, moved onto the arc (one coin line at a time)
+      'cove-finish': { x: { 6: -0.379, 9: -0.693, 18: 0.379, 21: 0.693 } },
       'coral-kelp': { add: [lip('coral', 18, 0.95), lip('coral', 52, -0.95)] },
       'night-reef': { add: [lip('coral', 55, 0.95), lip('coral', 55, 0.646)] },
       'night-close': { add: [lip('coral', 40, -0.95)] },
+      // with the lip drop a lip-to-lip rider (the yo-yo bot) got through Night and Lava: one more each, high on a wall
+      'night-run': { add: [lip('coral', 39, 0.95)] },
       'storm-squall': { add: [lip('rock', 32, -0.95)] },
       'storm-close': { add: [lip('rock', 15, 0.95)] },
       'arctic-berg': { add: [lip('rock', 69, 0.95)] },
@@ -47,6 +51,7 @@ describe('the tool', () => {
       'lava-narrow': { add: [lip('rock', 134, 0.95), lip('rock', 181, -0.95)] },
       // after the WP7 ramp move a line at 2 m rode a vent over Lava's floor hazards
       'lava-chain': { add: [lip('rock', 40, 0.118)] },
+      'lava-run': { add: [lip('rock', 55, 0.95)] },
     });
   });
 

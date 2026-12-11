@@ -41,10 +41,16 @@ export interface Plan extends LintPlan {
   /** floor jelly (Bioluminescent Night) */
   jelly: number;
 }
+/**
+ * `single` (LintPlan): one coin line at a time. The first three levels never
+ * show two lines side by side; there the coin budget is spent on making the one
+ * line longer (`lineExtend`) instead of a second line on the floor
+ * (`floorTrail`, from Hurricane Alley on).
+ */
 export const PLAN: Record<string, Plan> = {
-  'sunset-cove': { ramps: 3, wallRows: 0, sharks: 2, sharkLeaps: 1, leapAll: 1, lipLines: 2, coins: 250, wallId: 'rock', jelly: 0 },
-  'coral-shallows': { ramps: 4, wallRows: 4, sharks: 2, sharkLeaps: 1, leapAll: 1, lipLines: 3, coins: 310, wallId: 'coral', jelly: 0 },
-  'bioluminescent-night': { ramps: 3, wallRows: 4, sharks: 2, sharkLeaps: 1, leapAll: 1, lipLines: 2, coins: 265, wallId: 'coral', jelly: 3 },
+  'sunset-cove': { ramps: 3, wallRows: 0, sharks: 2, sharkLeaps: 1, leapAll: 1, lipLines: 2, coins: 250, single: true, wallId: 'rock', jelly: 0 },
+  'coral-shallows': { ramps: 4, wallRows: 4, sharks: 2, sharkLeaps: 1, leapAll: 1, lipLines: 3, coins: 270, single: true, wallId: 'coral', jelly: 0 },
+  'bioluminescent-night': { ramps: 3, wallRows: 4, sharks: 2, sharkLeaps: 1, leapAll: 1, lipLines: 2, coins: 240, single: true, wallId: 'coral', jelly: 3 },
   'hurricane-alley': { ramps: 4, wallRows: 5, sharks: 0, sharkLeaps: 0, leapAll: 2, lipLines: 3, coins: 320, wallId: 'rock', jelly: 0 },
   'arctic-fjord': { ramps: 4, wallRows: 5, sharks: 2, sharkLeaps: 2, leapAll: 2, lipLines: 3, coins: 345, wallId: 'rock', jelly: 0 },
   'lava-tubes': { ramps: 2, wallRows: 4, sharks: 2, sharkLeaps: 1, leapAll: 1, lipLines: 2, coins: 255, wallId: 'rock', jelly: 0 },
@@ -655,18 +661,22 @@ class LevelBuild {
       const p0 = len * k / n;
       const p1 = len * (k + 1) / n;
       let side = 1;
+      let climb = true;
       const ok = (w0: number): boolean => {
         const p = g.at(w0);
         const v = g.cruiseW(w0);
         const wl = w0 + 20 * g.ls;
         const wEnd = wl + v * LIP_COIN_T[LIP_COIN_T.length - 1]!;
-        if (p.s < 2 || g.at(wEnd).ci !== p.ci) return false;
+        if (p.s < 2 || g.at(wEnd).ci !== p.ci || p.s + 21 > this.L.chunks[p.ci]!.length
+          || wEnd > g.ws(p.ci, this.L.chunks[p.ci]!.length - 1)) return false;
         if (g.nearSpan(w0) || g.nearSpan(wEnd) || g.noLaunch(p.ci, p.s + 20)) return false;
         // the wall the main run is not using here
         const here = this.nodes.filter((q) => q.li >= 0 && PICKUPS.has(q.it.t) && this.w(q) >= w0 - 5 * g.ls && this.w(q) <= wEnd + 5 * g.ls);
         const sum = here.reduce((acc, q) => acc + q.it.x, 0);
         side = sum > 0 ? -1 : sum < 0 ? 1 : -this.sideNear(p.ci, p.s);
         if (here.some((q) => q.it.x * side > this.seam * 0.5)) return false;
+        // single-line levels: the climb to the lip is the only coin line on this stretch of water
+        if (this.plan.single && climb && this.nodes.some((q) => q.it.t === 'dollar' && !q.it.air && this.w(q) >= w0 - 4 * g.ls && this.w(q) <= wl + 4 * g.ls)) return false;
         // nothing else on that wall in the stretch
         if (this.nodes.some((q) => q.it.x * side > this.seam * 0.5 && this.w(q) >= w0 - 5 * g.ls && this.w(q) <= wEnd + 5 * g.ls)) return false;
         if (this.hazardIn(w0 - 3 * g.ls, wEnd + v, side * this.W * 0.7, this.W * 0.3 + 1)) return false;
@@ -677,11 +687,17 @@ class LevelBuild {
         if (this.nodes.some((q) => (q.it.t === 'vent' || q.it.t === 'ramp') && Math.abs(this.w(q) - wl) < 1.6 * v)) return false;
         return true;
       };
-      const w0 = this.search(p0 + (p1 - p0) * 0.3, ok, p0, p1);
+      // single-line levels: a stretch with no other line for the climb; failing that (a level dense with coins) the
+      // lip line is only its marker coin on the lip and the coins in the air
+      let w0 = this.search(p0 + (p1 - p0) * 0.3, ok, p0, p1);
+      if (w0 === null && this.plan.single) {
+        climb = false;
+        w0 = this.search(p0 + (p1 - p0) * 0.3, ok, p0, p1);
+      }
       if (w0 === null) throw new Error(`${this.L.id}: no place for lip line ${k}`);
       ok(w0);
       const p = g.at(w0);
-      for (let i = 0; i < 6; i++) {
+      for (let i = climb ? 0 : 5; i < 6; i++) {
         this.add(g.ws(p.ci, p.s + 4 * i), { t: 'dollar', x: r3(side * (0.34 + (1 - 0.34) * i / 5)) }, 'lip-line');
       }
       const lip = this.nodes[this.nodes.length - 1]!;
@@ -733,6 +749,51 @@ class LevelBuild {
       have++;
     }
     if (have !== 6) throw new Error(`${this.L.id}: ${have} pearls`);
+  }
+
+  /** No water coin of another line beside (w, xm): within 3 authored metres along (4 to be safe) and more than 3 m to the side. */
+  lineClear(ws: number, xm: number): boolean {
+    const g = this.g;
+    return !this.nodes.some((q) => q.it.t === 'dollar' && !q.it.air && !g.inSpan(q.ci, q.it.s)
+      && Math.abs(this.w(q) - ws) <= 4 * g.ls && Math.abs(this.xm(q) - xm) > 3);
+  }
+
+  /**
+   * Single-line levels: the coin budget makes the one line longer. Each run of
+   * water coins is continued past its last coin on the same line, 4 authored
+   * metres apart, up to 5 coins, while the water is clear (no hazard, tube,
+   * ramp row or other line there) and the level is under its coin target.
+   */
+  lineExtend(): void {
+    const g = this.g;
+    const target = this.plan.coins;
+    let n = this.nodes.filter((q) => q.it.t === 'dollar').length;
+    this.L.chunks.forEach((c, ci) => {
+      const coins = this.nodes.filter((q) => q.ci === ci && q.it.t === 'dollar' && !q.it.air && !g.inSpan(ci, q.it.s))
+        .sort((p, q) => p.it.s - q.it.s);
+      coins.forEach((last, i) => {
+        const next = coins[i + 1];
+        if (next && next.it.s - last.it.s <= 12) return;   // not the end of a run
+        const prev = coins[i - 1];
+        if (!prev || last.it.s - prev.it.s > 12) return;   // a lone coin is not a line
+        // a line that is climbing or dropping levels out: the continuation stays at the last coin's x
+        const x = last.it.x;
+        if (Math.abs(x) >= 0.97) return;                   // a line into the lip ends in the air
+        for (let k = 1; k <= 5 && n < target; k++) {
+          const s = last.it.s + 4 * k;
+          if (s >= c.length - 2 || (next && next.it.s - s < 8)) break;
+          const ws = g.ws(ci, s);
+          const xm = x * this.W;
+          if (g.k(ci, s) > 0 || g.nearSpan(ws)) break;
+          if (this.hazardNear(ws, xm) || this.hazardIn(ws - 3 * g.ls, ws + 3 * g.ls, xm, 1.5)) break;
+          if (this.rampRows.some((r) => ws > r.w - 18 - 3 * g.ls && ws < r.w + Math.max(3 * g.ls, 0.8 * g.cruiseW(r.w)))) break;
+          if (this.nodes.some((q) => PICKUPS.has(q.it.t) && Math.abs(this.w(q) - ws) < 2 * g.ls && Math.abs(this.xm(q) - xm) < 1.5)) break;
+          if (!this.lineClear(ws, xm)) break;
+          this.add(ws, { t: 'dollar', x }, 'line-extend');
+          n++;
+        }
+      });
+    });
   }
 
   floorTrail(): void {
@@ -815,7 +876,8 @@ class LevelBuild {
     this.lipLinesPlace();
     this.cleanup();
     this.gems();
-    this.floorTrail();
+    if (this.plan.single) this.lineExtend();
+    else this.floorTrail();
     this.applyRemoves();
     // pearl numbers: legacy in s order, then added in the order they were made
     const pearls = this.nodes.filter((n) => n.it.t === 'pearl');

@@ -71,10 +71,12 @@ export function wallFrac(x: number, t: Tuning): number {
  * One tick of sideways motion (sim-spec 6.4). Updates `o.vx` and `o.x` in
  * place and returns dx. Does not wrap or clamp (that is 6.5, in step, and in
  * loopX). `steer` is the quantized input, `push` the active push in m/s (0
- * in the air and wherever k > 0).
+ * in the air and wherever k > 0), `lipSide` the lip a lip air left (-1, 1;
+ * 0 for any other air and riding): the lip drop of sim-spec 6.4.
  */
 export function lateralStep(
   o: { x: number; vx: number }, steer: number, crouch: boolean, air: boolean, k: number, push: number, t: Tuning,
+  lipSide = 0,
 ): number {
   const dt = 1 / t.tickHz;
   let target: number;
@@ -82,12 +84,17 @@ export function lateralStep(
   if (air) {
     target = steer * t.airSteerSpeed;
     rate = t.airSteerRate;
+    // the lip drop: a lip air always carries the rider down the face it left
+    if (lipSide !== 0 && -lipSide * target < t.lipDropSpeed) target = -lipSide * t.lipDropSpeed;
   } else {
     const vmax = t.steerSpeed * (crouch ? t.crouchSpeedMul : 1);
     rate = t.steerRate * (crouch ? t.crouchRateMul : 1);
+    // a steer against the way the board is moving bites harder (quick direction changes)
+    if (steer * o.vx < 0) rate = rate * t.steerReverseMul;
     target = steer * vmax - slideStrength(k, t) * slideP(tiltAt(o.x, k, t)) + push;
   }
   o.vx += (target - o.vx) * Math.min(1, rate * dt);
+  if (air && lipSide !== 0 && -lipSide * o.vx < t.lipDropSpeed) o.vx = -lipSide * t.lipDropSpeed;
   const dx = o.vx * dt;
   o.x += dx;
   return dx;
@@ -127,13 +134,15 @@ export function holdSteer(x: number, k: number, t: Tuning): number {
 }
 
 /**
- * Metres travelled back from the lip `ticks` air ticks after a lip launch with
- * no steering (vx starts at lipKick away from the lip). 0.59 m at 0.2 s,
- * 0.80 at 0.4 s, 0.88 at 0.6 s, 0.91 at landing.
+ * Metres travelled down the face from the lip `ticks` air ticks after a lip
+ * launch with no steering (vx starts at lipKick away from the lip and the lip
+ * drop keeps it at lipDropSpeed or more). 1.5 m at 0.2 s, 3.0 at 0.4 s, 4.5
+ * at 0.6 s, 6.5 at landing (56% of the wall); a perfect launch lands 7.75 m
+ * down (67%).
  */
 export function lipArcX(ticks: number, t: Tuning): number {
   const o = { x: 0, vx: t.lipKick };
-  for (let i = 0; i < ticks; i++) lateralStep(o, 0, false, true, 0, 0, t);
+  for (let i = 0; i < ticks; i++) lateralStep(o, 0, false, true, 0, 0, t, -1);
   return o.x;
 }
 

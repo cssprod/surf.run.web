@@ -177,7 +177,7 @@ export function flatten(level: LevelData, g: Geo): Flat[] {
 }
 
 /** A launch with no steering from `x0` (ref m) with sideways speed `vx0`; returns the rider's (s, x, h) per tick until landing. */
-export function scriptedAir(w0: number, x0: number, vx0: number, vy: number, v: number, t: Tuning, lateTicks = 0, late = 0):
+export function scriptedAir(w0: number, x0: number, vx0: number, vy: number, v: number, t: Tuning, lateTicks = 0, late = 0, lipSide = 0):
 Array<{ w: number; x: number; h: number }> {
   const o = { x: x0, vx: vx0 };
   const z = { h: 0, vh: vy };
@@ -185,7 +185,7 @@ Array<{ w: number; x: number; h: number }> {
   let w = w0;
   for (let n = 1; n < 1000; n++) {
     if (late && n === lateTicks) z.vh += late;
-    lateralStep(o, 0, false, true, 0, 0, t);
+    lateralStep(o, 0, false, true, 0, 0, t, lipSide);
     verticalStep(z, t);
     w += v / t.tickHz;
     path.push({ w, x: o.x, h: z.h });
@@ -203,7 +203,11 @@ export function passing(path: Array<{ w: number; x: number; h: number }>, w: num
 // ---------------------------------------------------------------- the checks
 
 /** Per-level design numbers of sim-spec 10.3 that the lint checks. */
-export interface LintPlan { coins: number; leapAll: number }
+export interface LintPlan {
+  coins: number; leapAll: number;
+  /** one coin line at a time: no two water coins within 3 authored metres along and more than 4.5 m apart sideways (a steep climb is one line) */
+  single?: boolean;
+}
 
 export interface Failure {
   rule: string; chunk: string;
@@ -319,6 +323,22 @@ export function lintLevel(level: LevelData, legacy: LegacyLevel, plan: LintPlan,
     }
   }
 
+  // 2b. single-line levels: never two coin lines side by side on the open water
+  if (plan.single) {
+    // (a lone marker coin on a lip, where a lip line launches, is not a line)
+    const water = all.filter((p) => p.it.t === 'dollar' && !p.it.air && !g.inSpan(p.ci, p.it.s) && Math.abs(p.it.x) < 1);
+    for (let i = 0; i < water.length; i++) {
+      const p = water[i]!;
+      for (let j = i + 1; j < water.length; j++) {
+        const q = water[j]!;
+        if (q.w - p.w > 3 * g.ls) break;
+        if (Math.abs(q.xm - p.xm) > 4.5) {
+          fail('lines', q, `${q.chunk}:${q.it.s} is a second coin line ${Math.abs(q.xm - p.xm).toFixed(1)} m beside ${p.chunk}:${p.it.s}`, p.li >= 0 && q.li >= 0);
+        }
+      }
+    }
+  }
+
   // 3. no hazard near a coin it did not sit on in the original
   const legacyTh = new Map<Flat, number>();
   for (const p of all) {
@@ -419,7 +439,7 @@ export function lintLevel(level: LevelData, legacy: LegacyLevel, plan: LintPlan,
   for (const lp of lipLaunches) {
     const side = lp.it.x < 0 ? -1 : 1;
     const v = g.cruiseW(lp.w);
-    const path = scriptedAir(lp.w, side * W, -side * t.lipKick, t.lipVy, v, t);
+    const path = scriptedAir(lp.w, side * W, -side * t.lipKick, t.lipVy, v, t, 0, 0, side);
     const mine = airCoins.filter((c) => c.it.add && c.w > lp.w && c.w < lp.w + v * 0.9 && c.xm * side > 0);
     for (const c of mine) {
       const q = passing(path, c.w);

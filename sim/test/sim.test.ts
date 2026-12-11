@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BOARDS, DEFAULT_TUNING, EV, NO_INPUT, Recorder, STOCK, TRICKS, airTicks, applyLoadout, buildEndless, comboMult,
   compileLevel, createState, cruiseAt, decodeFrames, fnv1a32, halfWidth, hex8, holdSteer, itemX, quantize,
-  replayMatches, runReplay, score, step, summarize,
+  replayMatches, runReplay, score, step, summarize, lipArcX, wallFrac,
   type CItem, type Chunk, type Course, type Input, type Item, type LegacyLevel, type LevelData, type SimState, type Tuning,
 } from '../src/index';
 
@@ -849,11 +849,55 @@ describe('9.1 air tricks', () => {
     expect(r.states.some((s) => s.spin !== 0)).toBe(true);
     expect([r.end.points, r.end.combo, r.end.spin, r.end.nTricks]).toEqual([0, 0, 0, 0]);
   });
-  it('landing clamps x inside lipLandMargin', () => {
+  it('the lip drop: a lip air lands at least half way down the face, whatever the steer', () => {
     const c = one([]);
-    const r = play(c, () => ({ steer: 1 }), T, landed);
+    for (const dir of [1, -1]) {
+      for (const back of [1, 0, -1]) {
+        // back = 1: full steer back toward the lip all through the air
+        const r = play(c, (s) => ({ steer: s.mode === 'air' ? dir * back : dir }), T, landed);
+        const st = firstLand(r);
+        expect(st.launch).toBe('');
+        expect(st.lipSide).toBe(0);
+        expect(wallFrac(st.x, T), `dir ${dir} back ${back}`).toBeLessThanOrEqual(0.5);
+        expect(st.x * dir).toBeGreaterThan(0);
+        // sideways speed down the face is kept on landing: the air flows into the next carve
+        expect(-dir * st.vx).toBeGreaterThanOrEqual(T.lipDropSpeed);
+      }
+    }
+  });
+  it('the lip drop: a bigger air lands lower, and steering down the face lower still', () => {
+    const c = one([]);
+    const plain = firstLand(play(c, (s) => ({ steer: s.mode === 'air' ? 0 : 1 }), T, landed));
+    const perfect = firstLand(play(c, (s) => ({ steer: s.mode === 'air' ? 0 : 1, jump: s.x > W - 0.6 }), T, landed));
+    const steered = firstLand(play(c, (s) => ({ steer: s.mode === 'air' ? -1 : 1 }), T, landed));
+    expect(perfect.nPerfect).toBe(1);
+    expect(perfect.x).toBeLessThan(plain.x - 1);
+    expect(steered.x).toBeLessThan(plain.x - 1);
+    // the launch tick itself has no air move, so one tick less than the air time
+    expect(W - plain.x).toBeCloseTo(lipArcX(airTicks(T.lipVy, T) - 1, T), 6);
+  });
+  it('the lip drop: the same lip cannot be chained (a second launch needs the climb back)', () => {
+    const c = one([]);
+    const r = play(c, () => ({ steer: 1 }), T, { max: 600 });
+    const launches = r.states.filter((s) => s.ev & EV.LAUNCH).map((s) => s.tick);
+    expect(launches.length).toBeGreaterThan(1);
+    const air = airTicks(T.lipVy, T);
+    // from the landing the rider needs at least 0.35 s of climbing before the lip throws again
+    for (let i = 1; i < launches.length; i++) expect(launches[i]! - launches[i - 1]! - air).toBeGreaterThanOrEqual(0.35 * T.tickHz);
+  });
+  it('ramp, vent and hop airs have no lip drop', () => {
+    const c = one([{ t: 'ramp', s: 30, x: 0 }]);
+    const r = play(c, (s) => ({ steer: s.mode === 'air' ? 1 : 0 }), T, { until: (s) => s.mode === 'air' && s.h > 2 });
+    expect(r.end.launch).toBe('ramp');
+    expect(r.end.lipSide).toBe(0);
+    expect(r.end.vx).toBeGreaterThan(0);
+  });
+  it('landing clamps x inside lipLandMargin', () => {
+    const c = one([{ t: 'ramp', s: 30, x: fx(W - 2) }]);
+    const from = play(c, (s) => ({ steer: holdSteer(W - 2, 0, T) + (W - 2 - s.x) * 0.5 }), T, { from: { ...createState(c, T), x: W - 2 }, until: (s) => s.mode === 'air' }).end;
+    expect(from.launch).toBe('ramp');
+    const r = play(c, () => ({ steer: 1 }), T, { from, until: (s) => s.mode !== 'air' });
     expect(r.end.x).toBe(W - T.lipLandMargin);
-    expect(firstLand(r).launch).toBe('');
   });
 });
 

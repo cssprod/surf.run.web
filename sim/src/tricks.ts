@@ -35,6 +35,7 @@ export function launch(st: SimState, kind: Exclude<Launch, ''>, vy: number, t: T
   st.launch = kind;
   st.launchTick = st.tick;
   st.launchVy = vy;
+  st.lipSide = 0;
   st.vh = vy;
   st.spin = 0;
   st.flip = 0;
@@ -190,5 +191,6 @@ export function land(st: SimState, W: number, t: Tuning): boolean {
   st.flip = 0;
   st.grabTicks = 0;
   st.launch = '';
+  st.lipSide = 0;
   return unfinished;
 }

@@ -442,6 +442,27 @@ export const BUBBLE_MAT = new THREE.ShaderMaterial({
   depthWrite: false,
 });
 
+// ---------------------------------------------------------------- arms
+
+/** View-only constants of the arms (wrist springs and the motion laid over the poses). */
+export const ARM_TUNING = {
+  /** wrist spring: natural frequency (rad/s) and damping ratio; the front arm is quicker and tighter */
+  freqFront: 15, dampFront: 0.62,
+  freqBack: 11, dampBack: 0.5,
+  /** the back arm swings wider */
+  backArm: 1.35,
+  /** balance sway (m) while riding; its share in a crouch or duck, and in the air */
+  sway: 0.032, lowSway: 0.45, airSway: 0.7,
+  /** a change of lean (per second, smoothed): the hands swing against it, one lifts and one drops, the front one reaches */
+  leanVRate: 12, leanVMax: 6, leanSwing: 0.035, leanLift: 0.03, leanReach: 0.012,
+  /** in the air the hands float up as he falls and drag down as he rises (m per m/s), and spread as they float */
+  floatPerVh: 0.013, floatMax: 0.17, floatSpread: 0.5,
+  /** a stumble flails faster than a spring at rest would follow */
+  stunFreq: 1.7,
+  /** how fast (1/s) the elbow direction follows the hand */
+  poleRate: 9,
+};
+
 // ---------------------------------------------------------------- key poses
 //
 // The stance (the logo): a regular-foot surf stance, body SIDEWAYS on the
@@ -617,6 +638,15 @@ export class Surfer {
   private spinDir = 1; private flipDir = 1;
   private prevH = 0;
   private wsum = 0;
+  // the arms: wrists on springs (position, velocity; left xyz then right xyz), the smoothed
+  // rate of the lean, and the eased elbow directions (see "arms" in pose and apply)
+  private hp = new Float32Array(6);
+  private hv = new Float32Array(6);
+  private leanV = 0;
+  private prevLean = 0;
+  private poleL = new THREE.Vector3(-0.55, -0.6, 0.45);
+  private poleR = new THREE.Vector3(0.55, -0.6, 0.45);
+  private poleK = 1;
   /** add a key pose to the target with weight w (bound once, so pose() allocates nothing) */
   private add = (p: Float32Array, w: number): void => {
     if (w <= 0) return;
@@ -842,6 +872,7 @@ export class Surfer {
     const k = dt ? 1 - Math.exp(-rate * dt) : 1;
     const C = this.cur;
     for (let i = 0; i < N; i++) C[i] = C[i]! + (T[i]! - C[i]!) * k;
+    this.arms(o, t, dt, lean, vh, rate, duck);
 
     // whole-rig motion
     const bank = o.air || o.wiped ? 0 : -lean * (o.crouch || duck ? 0.34 : 0.24);
@@ -884,6 +915,58 @@ export class Surfer {
 
     this.wasAir = o.air; this.wasWiped = o.wiped; this.wasDuck = duck; this.wasStun = o.stun;
     this.prevSpin = o.spin; this.prevFlip = o.flip; this.prevH = h;
+  }
+
+  /**
+   * The arms. The body blends from pose to pose; the wrists do not: each one
+   * rides a damped spring toward its place in the pose, so a hand starts late,
+   * swings past and settles (the front arm quicker and tighter than the back
+   * one, so the two never move as one piece). On top of the pose the target
+   * carries the small motions that keep arms alive: a slow two-beat balance
+   * sway, a swing against every change of lean, a float as the rider falls
+   * and a drag as he rises. View only. Allocates nothing.
+   */
+  private arms(o: SurferPose, t: number, dt: number, lean: number, vh: number, rate: number, duck: boolean): void {
+    const A = ARM_TUNING;
+    const T = this.tgt, C = this.cur, hp = this.hp, hv = this.hv;
+    const lv = dt > 0 ? Math.max(-A.leanVMax, Math.min(A.leanVMax, (lean - this.prevLean) / dt)) : 0;
+    this.leanV += (lv - this.leanV) * (dt ? 1 - Math.exp(-A.leanVRate * dt) : 1);
+    this.prevLean = lean;
+    this.poleK = dt ? 1 - Math.exp(-A.poleRate * dt) : 1;
+    // how free the arms are: quiet in a tuck, off while wiped out (the fall owns them)
+    const live = o.wiped ? 0 : o.air ? A.airSway : duck || o.crouch ? A.lowSway : 1;
+    const v = this.leanV;
+    const fall = o.air && !o.wiped ? Math.max(-A.floatMax, Math.min(A.floatMax, -vh * A.floatPerVh)) : 0;
+    const open = fall > 0 ? fall * A.floatSpread : 0;
+    for (let side = 0; side < 2; side++) {
+      const h = side === 0 ? HL : HR;
+      const anchored = C[side === 0 ? AWL : AWR]! > 0.5;      // a hand on a rail goes where the rail is
+      const ph = side === 0 ? 0 : 2.1;
+      const amp = live * (side === 0 ? 1 : A.backArm) * (anchored ? 0 : 1);
+      // balance sway: two beats that never line up
+      const ox = amp * (A.sway * 0.6 * Math.sin(t * 1.3 + ph + 0.4) + A.sway * 0.35 * Math.sin(t * 2.7 + ph))
+        - live * A.leanSwing * v + (side === 0 ? -open : open);
+      const oy = amp * (A.sway * Math.sin(t * 1.7 + ph) + A.sway * 0.5 * Math.sin(t * 3.1 + ph + 1.2))
+        + live * A.leanLift * v * (side === 0 ? 1 : -1) + (anchored ? 0 : fall);
+      const oz = amp * (A.sway * 0.7 * Math.sin(t * 1.1 + ph + 2.0)) - live * A.leanReach * Math.abs(v) * (side === 0 ? 1 : -0.6);
+      const w = (side === 0 ? A.freqFront : A.freqBack) * (rate / 14) * (o.stun ? A.stunFreq : 1);
+      const z = side === 0 ? A.dampFront : A.dampBack;
+      for (let i = 0; i < 3; i++) {
+        const target = T[h + i]! + (i === 0 ? ox : i === 1 ? oy : oz);
+        const j = side * 3 + i;
+        if (dt <= 0) { hp[j] = target; hv[j] = 0; }
+        else {
+          // semi-implicit steps of at most 1/120 s: stable at every frame rate
+          const n = Math.max(1, Math.ceil(dt * 120));
+          const hh = dt / n;
+          for (let q = 0; q < n; q++) {
+            hv[j] = hv[j]! + (w * w * (target - hp[j]!) - 2 * z * w * hv[j]!) * hh;
+            hp[j] = hp[j]! + hv[j]! * hh;
+          }
+        }
+        C[h + i] = hp[j]!;
+      }
+    }
   }
 
   /** Place pelvis, torso, head and the IK limbs from the current pose vector. */
@@ -929,7 +1012,12 @@ export class Surfer {
       this.b.set(C[hI]!, C[hI + 1]!, C[hI + 2]!).applyMatrix4(tm);
       const w = Math.max(0, Math.min(1, C[wI]!));
       if (w > 0) this.b.lerp(this.c.set(C[aI]!, C[aI + 1]!, C[aI + 2]!), w);
-      this.pole.set(side * 0.55, -0.6, 0.45).transformDirection(tm);
+      // the elbow hangs down and back under a low hand and swings out and up as the hand rises
+      // above the shoulder; its direction is eased, so it never snaps as a hand crosses the body
+      const up = Math.max(0, Math.min(1, (C[hI + 1]! - SH_Y + 0.3) / 0.55));
+      const ps = side < 0 ? this.poleL : this.poleR;
+      ps.lerp(this.c.set(side * (0.55 + 0.4 * up), -0.6 + 0.8 * up, 0.45 + 0.3 * up), this.poleK);
+      this.pole.copy(ps).transformDirection(tm);
       this.ik(this.a, this.b, UPPER, FORE, side < 0 ? this.upperL : this.upperR, side < 0 ? this.foreL : this.foreR);
     }
   }

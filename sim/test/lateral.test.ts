@@ -173,17 +173,34 @@ describe('path helpers', () => {
       }
     }
   });
-  it('lipArcX: 0.59 m at 0.2 s, 0.80 at 0.4 s, 0.88 at 0.6 s, 0.91 at landing', () => {
+  it('lipArcX: the lip drop carries 1.5 m at 0.2 s, 3.0 at 0.4 s, 4.5 at 0.6 s, 6.5 at landing (over half the wall)', () => {
     expect(lipArcX(0, T)).toBe(0);
-    expect(lipArcX(12, T)).toBeCloseTo(0.59, 2);
-    expect(lipArcX(24, T)).toBeCloseTo(0.80, 2);
-    expect(lipArcX(36, T)).toBeCloseTo(0.88, 2);
-    expect(lipArcX(airTicks(T.lipVy, T), T)).toBeCloseTo(0.91, 2);
+    expect(lipArcX(12, T)).toBeCloseTo(1.5, 6);
+    expect(lipArcX(24, T)).toBeCloseTo(3.0, 6);
+    expect(lipArcX(36, T)).toBeCloseTo(4.5, 6);
+    const down = lipArcX(airTicks(T.lipVy, T), T);
+    expect(down).toBeCloseTo(6.5, 6);
+    expect(down / (W - T.floorHalf)).toBeGreaterThan(0.5);
+    expect(lipArcX(airTicks(T.lipVy * T.perfectMul, T), T) / (W - T.floorHalf)).toBeGreaterThan(0.65);
   });
-  it('loop times from the floor centre: 2.45 s standing, 2.73 s Longboard, 1.35 s crouched, 4.2 s at steer 0.6', () => {
+  it('lateralStep: in a lip air the speed away from the lip never falls under lipDropSpeed', () => {
+    for (const side of [1, -1]) {
+      for (const steer of [-1, 0, 1]) {
+        const o = { x: side * W, vx: -side * T.lipKick };
+        for (let i = 0; i < 60; i++) {
+          lateralStep(o, steer, false, true, 0, 0, T, side);
+          expect(-side * o.vx).toBeGreaterThanOrEqual(T.lipDropSpeed);
+        }
+        // steering down the face adds speed, steering back at the lip adds nothing
+        if (steer === -side) expect(-side * o.vx).toBeGreaterThan(T.lipDropSpeed + 1);
+        else expect(-side * o.vx).toBe(T.lipDropSpeed);
+      }
+    }
+  });
+  it('loop times from the floor centre: 2.43 s standing, 2.70 s Longboard, 1.35 s crouched, 4.2 s at steer 0.6', () => {
     const longboard = applyLoadout(T, BOARDS[0]!, {}, 1, 1);
-    expect(loopTicks(0, 1, false, T) / T.tickHz).toBeCloseTo(2.45, 2);
-    expect(loopTicks(0, 1, false, longboard) / T.tickHz).toBeCloseTo(2.73, 2);
+    expect(loopTicks(0, 1, false, T) / T.tickHz).toBeCloseTo(2.43, 2);
+    expect(loopTicks(0, 1, false, longboard) / T.tickHz).toBeCloseTo(2.70, 2);
     expect(loopTicks(0, 1, true, T) / T.tickHz).toBeCloseTo(1.35, 2);
     expect(loopTicks(0, 0.6, false, T) / T.tickHz).toBeCloseTo(4.2, 1);
     expect(loopTicks(0, -1, false, T)).toBe(loopTicks(0, 1, false, T));

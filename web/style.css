@@ -51,7 +51,10 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
    bottom corner (Settings: left or right). The middle stays empty. ----- */
 #hud { position: fixed; inset: 0; pointer-events: none; transition: opacity 240ms ease-in-out;
   --top: max(14px, env(safe-area-inset-top)); --left: max(14px, env(safe-area-inset-left));
-  --right: max(14px, env(safe-area-inset-right)); --bottom: max(14px, env(safe-area-inset-bottom)); --pad: 78px; }
+  --right: max(14px, env(safe-area-inset-right)); --bottom: max(14px, env(safe-area-inset-bottom));
+  /* the control cluster: twice the first size (86 x 184 pad, 70 GRAB), held back on a narrow or short screen
+     so the pad never reaches the rider in the middle */
+  --padw: min(172px, 34vw); --padh: min(368px, 40vh); --grab: min(140px, 27vw); --ctlgap: 12px; }
 #hud.dim { opacity: 0; }
 #prog { position: absolute; top: max(4px, calc(env(safe-area-inset-top) - 6px)); left: 50%; transform: translateX(-50%); width: min(38vw, 260px); height: 12px;
   border-radius: 999px; background: rgb(13 24 54 / .6); box-shadow: 0 0 0 2.5px var(--white), 0 0 0 5px var(--outline); overflow: hidden; }
@@ -93,7 +96,9 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
 #tubering.open circle.fill { stroke: var(--go); }
 #tubering b { position: relative; font: 900 15px/1 var(--display); color: var(--white); -webkit-text-stroke: 3.5px var(--outline); paint-order: stroke fill; }
 #tubering.open b { color: var(--go); }
-#prompt { position: absolute; bottom: calc(var(--bottom) + 2 * var(--pad) + 44px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(88vw, 520px);
+/* portrait: the tutorial plate sits beside the pad, above GRAB (the free column of the cluster's corner) */
+#prompt { position: absolute; bottom: calc(var(--bottom) + var(--grab) + 40px); left: calc(var(--left) + var(--padw) + var(--ctlgap)); right: var(--right);
+  width: auto; max-width: 420px; font-size: 16px;
   display: flex; align-items: center; gap: 10px; text-align: left; animation: pop-in 200ms ease-out; }
 #prompt .ic { width: 30px; height: 30px; flex: none; }
 #flash { position: absolute; inset: 0; background: var(--white); opacity: 0; }
@@ -102,40 +107,41 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
 #foam .froth { position: absolute; bottom: -10%; width: 70%; height: 100%; border-radius: 50%; animation: froth 900ms ease-in-out infinite alternate;
   background: radial-gradient(closest-side, rgb(255 255 255 / .85), rgb(255 255 255 / .45) 55%, rgb(255 255 255 / 0)); }
 #foam .froth.l { left: -30%; } #foam .froth.r { right: -30%; animation-delay: -450ms; }
-#foam .foambar { position: absolute; left: 50%; bottom: calc(var(--bottom) + 2 * var(--pad) + 14px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
+#foam .foambar { position: absolute; left: 50%; bottom: calc(var(--bottom) + var(--padh) + 18px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
   font: 900 15px/1 var(--display); -webkit-text-stroke: 3.5px var(--outline); paint-order: stroke fill; }
 #foam .meter { width: 120px; } #foam .meter > i { width: 100%; transform-origin: 0 50%; }
 @keyframes froth { to { transform: translateY(-8%) scale(1.06); } }
 /* the control cluster, one side only (Settings): the POWER pad (hold = crouch and
    charge, swipe up = jump; the bar shows the sim's charge) and GRAB beside it */
-.ctl { position: absolute; bottom: var(--bottom); display: flex; align-items: flex-end; gap: 14px; pointer-events: auto; touch-action: none;
+.ctl { position: absolute; bottom: var(--bottom); display: flex; align-items: flex-end; gap: var(--ctlgap); pointer-events: auto; touch-action: none;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .ctl.left { left: var(--left); } .ctl.right { right: var(--right); flex-direction: row-reverse; }
-.powerpad { position: relative; width: 86px; height: 184px; border-radius: 43px; touch-action: none; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 14px; gap: 4px;
+#hud:has(.ctl.right) #prompt { left: var(--left); right: calc(var(--right) + var(--padw) + var(--ctlgap)); }
+.powerpad { position: relative; width: var(--padw); height: var(--padh); border-radius: calc(var(--padw) / 2); touch-action: none; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: calc(var(--padw) * .16); gap: 6px;
   background: linear-gradient(180deg, rgb(255 255 255 / .34), rgb(36 157 242 / .5) 60%, rgb(22 119 216 / .62));
   box-shadow: inset 0 0 0 2.5px var(--blue-rim), 0 0 0 3px var(--outline), 0 6px 0 0 var(--blue-edge), 0 6px 0 3px var(--outline),
     0 12px 18px rgb(6 24 70 / .3);
   transition: transform 80ms ease-out, filter 120ms; }
-.powerpad .bar { position: absolute; left: 9px; right: 9px; top: 9px; bottom: 9px; border-radius: 34px; overflow: hidden; pointer-events: none;
+.powerpad .bar { position: absolute; left: 12px; right: 12px; top: 12px; bottom: 12px; border-radius: calc(var(--padw) / 2 - 12px); overflow: hidden; pointer-events: none;
   background: rgb(13 24 54 / .25); }
 #powerfill { position: absolute; inset: 0; transform-origin: 50% 100%; transform: scaleY(0);
   background: linear-gradient(0deg, var(--sun-lo), var(--sun) 60%, var(--sun-hi)); }
 .powerpad > .ic, .powerpad > .lbl { position: relative; pointer-events: none; }
-.powerpad .chev { width: 34px; height: 54px; stroke: var(--white); stroke-width: 3.6; filter: drop-shadow(0 2px 0 var(--outline)); margin-bottom: auto; margin-top: 18px; }
-.powerpad .duck { width: 30px; height: 30px; stroke: var(--white); stroke-width: 3.4; filter: drop-shadow(0 2px 0 var(--outline)); }
-.powerpad .lbl { font: 900 14px/1.05 var(--display); letter-spacing: .03em; text-align: center; color: var(--white);
+.powerpad .chev { width: calc(var(--padw) * .4); height: calc(var(--padw) * .63); stroke: var(--white); stroke-width: 3.6; filter: drop-shadow(0 2px 0 var(--outline)); margin-bottom: auto; margin-top: calc(var(--padw) * .21); }
+.powerpad .duck { width: calc(var(--padw) * .35); height: calc(var(--padw) * .35); stroke: var(--white); stroke-width: 3.4; filter: drop-shadow(0 2px 0 var(--outline)); }
+.powerpad .lbl { font: 900 clamp(14px, calc(var(--padw) * .15), 26px)/1.05 var(--display); letter-spacing: .03em; text-align: center; color: var(--white);
   -webkit-text-stroke: 3.5px var(--outline); paint-order: stroke fill; }
 /* label: HOLD / SWIPE UP; GO! once the charge is full; none in the air (the pad does nothing there) */
 .powerpad .a, .powerpad.full .g, #hud.air .powerpad .lbl { display: none; }
-.powerpad.full .a { display: block; font-size: 20px; }
+.powerpad.full .a { display: block; font-size: clamp(20px, calc(var(--padw) * .24), 40px); }
 #hud.air .powerpad { filter: saturate(.6) brightness(.9); }
 .powerpad.down { transform: translateY(4px) scale(.98); }
 .powerpad.full { box-shadow: inset 0 0 0 2.5px var(--sun-hi), 0 0 0 3px var(--outline), 0 6px 0 0 var(--sun-edge), 0 6px 0 3px var(--outline),
     0 0 22px 6px rgb(255 212 38 / .55); }
 .powerpad.jump { transform: translateY(-6px); }
-.ctl .btn-grab { width: 70px; height: 70px; margin: 0 0 58px; font-size: 13px; --stroke: 3.5px; touch-action: none; }
-.ctl .btn-grab .ic { width: 30px; height: 30px; }
+.ctl .btn-grab { width: var(--grab); height: var(--grab); margin: 0 0 18px; font-size: clamp(13px, calc(var(--grab) * .18), 26px); --stroke: 4.5px; touch-action: none; }
+.ctl .btn-grab .ic { width: calc(var(--grab) * .42); height: calc(var(--grab) * .42); }
 #hud:not(.air) .btn-grab { filter: saturate(.35) brightness(.92); }
 #hud.air .btn-grab { animation: pop-in 160ms ease-out; }
 #hud.pulse .powerpad { animation: pulse 260ms ease-in-out infinite alternate; }
@@ -149,10 +155,12 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
 }
 /* landscape: the cluster sits lower-middle at its edge, a shorter pad */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
-  .powerpad { height: 150px; width: 80px; }
-  .powerpad .chev { margin-top: 10px; height: 44px; }
-  .ctl .btn-grab { margin-bottom: 40px; }
-  #prompt { bottom: var(--bottom); max-width: calc(100vw - 2 * 180px - 40px); }
+  #hud { --padw: min(160px, 20vw); --padh: min(300px, 64vh); --grab: min(140px, 36vh); }
+  .ctl .btn-grab { margin-bottom: 30px; }
+  /* the plate goes to the bottom of the free side, beside the cluster */
+  #prompt { bottom: var(--bottom); left: calc(var(--left) + var(--padw) + var(--grab) + 3 * var(--ctlgap)); right: auto; width: max-content;
+    max-width: calc(100vw - var(--padw) - var(--grab) - 5 * var(--ctlgap) - var(--left) - var(--right)); }
+  #hud:has(.ctl.right) #prompt { left: auto; right: calc(var(--right) + var(--padw) + var(--grab) + 3 * var(--ctlgap)); }
   #foam .foambar { bottom: calc(var(--bottom) + 56px); }
   #warn { top: calc(var(--top) + 64px); } #trick { top: 36%; } #tubering { top: calc(var(--top) + 18px); left: auto; right: 34%; }
   #stats { font-size: 36px; }
