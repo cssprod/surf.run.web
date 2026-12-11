@@ -165,6 +165,7 @@ const syncDevice = (): void => {
 
 // --- page lifecycle ----------------------------------------------------------------
 window.addEventListener('resize', () => app.scene.resize());
+window.addEventListener('pagehide', () => app.run?.trackLeft());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     if (app.phase === 'run') app.run.pause();

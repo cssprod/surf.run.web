@@ -191,6 +191,12 @@ export class Run {
     app.router.show('home');
   }
 
+  /** The page is going away (app closed, tab shut) in the middle of a run: the beta log keeps where. */
+  trackLeft(): void {
+    if (app.phase !== 'run' && app.phase !== 'pause' && app.phase !== 'wiped') return;
+    track('run_left', { level: this.course.id, mode: this.plan.mode, dist: Math.floor(this.state.s), chunk: this.chunk(), phase: app.phase });
+  }
+
   private trackQuit(): void {
     track('run_quit', { level: this.course.id, mode: this.plan.mode, dist: Math.floor(this.state.s), chunk: this.chunk() });
   }

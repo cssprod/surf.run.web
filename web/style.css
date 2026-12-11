@@ -85,7 +85,10 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
 .chip.warn .ic { stroke: var(--navy); }
 .chip.danger { animation: pop-in 160ms ease-out, throb 300ms ease-in-out infinite alternate; }
 #warn { position: absolute; top: max(27%, calc(var(--top) + 226px)); left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-#trick { position: absolute; top: max(35%, calc(var(--top) + 290px)); left: 8%; right: 8%; }
+/* toasts sit in the sky, never over the water ahead: hazards first show just under the horizon (beta: a
+   SPEED UP! over the lane hid the rock it came before). The tutorial plate steps aside while one shows. */
+#trick { position: absolute; top: calc(var(--top) + 142px); left: 8%; right: 8%; }
+#hud:has(#trick.show) #prompt { opacity: 0; }
 #trick span { display: block; font-size: 24px; --stroke: 4.5px; }
 #trick.bad b { color: var(--stop); }
 #tubering { position: absolute; top: max(12%, calc(var(--top) + 64px)); left: 50%; transform: translateX(-50%); width: 76px; height: 76px; display: grid; place-items: center; }
@@ -163,7 +166,7 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
     max-width: calc(100vw - var(--padw) - var(--grab) - 5 * var(--ctlgap) - var(--left) - var(--right)); }
   #hud:has(.ctl.right) #prompt { left: auto; right: calc(var(--right) + var(--padw) + var(--grab) + 3 * var(--ctlgap)); }
   #foam .foambar { bottom: calc(var(--bottom) + 56px); }
-  #warn { top: calc(var(--top) + 64px); } #trick { top: 36%; } #tubering { top: calc(var(--top) + 18px); left: auto; right: 34%; }
+  #warn { top: calc(var(--top) + 96px); } #trick { top: calc(var(--top) + 20px); left: 30%; right: 30%; } #tubering { top: calc(var(--top) + 18px); left: auto; right: 34%; }
   #stats { font-size: 36px; }
 }
 @media (prefers-reduced-motion: reduce) { .chip.danger, #hud.pulse .powerpad, #foam .froth, #hud.air .btn-grab { animation: none !important; } }

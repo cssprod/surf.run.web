@@ -7,7 +7,7 @@
 // today screens): session_start, session_end {seconds, runs}, control {mode},
 // run_start {level, mode, board, plevel, seed, kit}, run_end {level, mode, done,
 // first, cause, dist, chunk, score, coins, wallet, combo, board, seed, seconds},
-// run_quit {level, mode, dist, chunk}, revive {free, level, dist},
+// run_quit {level, mode, dist, chunk}, run_left {level, mode, dist, chunk, phase} (page closed mid-run), revive {free, level, dist},
 // purchase / upgrade {item, price, wallet, level}, levelup, mission_done, star,
 // medal, daily_claim.
 import fs from 'node:fs';
@@ -23,9 +23,15 @@ const FIRST_NEW = boards.find((b) => b.price > 0);   // the Shortboard, 500 coin
 
 const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : 'n/a');
 const median = (a) => (a.length ? [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] : 'n/a');
-const levels = new Map(); // level id -> stats (campaign and bonus levels, mode 'level')
+const levels = new Map();
+// level id -> Map(metre -> wipeouts and revives there): the same metre is the same obstacle
+const spots = new Map();
+const spot = (level, dist) => {
+  if (!spots.has(level)) spots.set(level, new Map());
+  count(spots.get(level), Math.floor(dist));
+}; // level id -> stats (campaign and bonus levels, mode 'level')
 const lv = (id) => {
-  if (!levels.has(id)) levels.set(id, { runs: 0, done: 0, firstRuns: 0, firstDone: 0, coins: 0, quits: 0, chunks: new Map(), causes: new Map() });
+  if (!levels.has(id)) levels.set(id, { runs: 0, done: 0, firstRuns: 0, firstDone: 0, coins: 0, quits: 0, left: 0, chunks: new Map(), causes: new Map() });
   return levels.get(id);
 };
 const endless = new Map(); // mode (endless, daily) -> { runs, dist[], causes }
@@ -50,6 +56,10 @@ for (const f of files) {
   let bought = false;
   let afforded = false;
   for (const e of events) {
+    // builds before 2026-12-10 wrote no mode: a run on 'endless' was Endless, anything else a level
+    if ((e.e === 'run_end' || e.e === 'run_quit' || e.e === 'run_left') && !e.mode) e.mode = e.level === 'endless' ? 'endless' : 'level';
+    if (e.e === 'revive' && e.level !== 'endless') spot(e.level, e.dist);
+    if (e.e === 'run_left' && e.mode === 'level') lv(e.level).left += 1;
     if (e.e === 'session_end') { sessions.push(e.seconds); sessionRuns.push(e.runs); }
     if (e.e === 'control') count(controls, e.mode);
     if (e.e === 'revive') { revives += 1; if (e.free) freeRevives += 1; }
@@ -75,6 +85,7 @@ for (const f of files) {
     if (!e.done) {
       count(s.chunks, e.chunk);
       count(s.causes, e.cause);
+      spot(e.level, e.dist);
     }
   }
 }
@@ -91,12 +102,14 @@ const top = (m, total) => [...m].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${
 for (const [id, s] of levels) {
   const wipes = s.runs - s.done;
   console.log(`\n${id}: ${s.runs} runs${s.runs < 50 ? '  (under 50: too thin to tune)' : ''}`);
-  console.log(`  first-try completion ${pct(s.firstDone, s.firstRuns)} (${s.firstRuns} first tries) · overall ${pct(s.done, s.runs)} · quit ${s.quits}`);
+  console.log(`  first-try completion ${pct(s.firstDone, s.firstRuns)} (${s.firstRuns} first tries) · overall ${pct(s.done, s.runs)} · quit ${s.quits} · left mid-run ${s.left}`);
   console.log(`  coins per run ${(s.coins / s.runs).toFixed(1)}`);
   if (wipes) {
     console.log(`  wipeouts by chunk: ${top(s.chunks, wipes)}`);
     console.log(`  wipeouts by cause: ${top(s.causes, wipes)}`);
   }
+  const hot = [...(spots.get(id) ?? [])].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (hot.length) console.log(`  wipe spots hit more than once (wipeouts + revives): ${hot.map(([m, n]) => `${m} m x${n}`).join(', ')}`);
 }
 for (const [mode, s] of endless) {
   console.log(`\n${mode}: ${s.runs} runs, median distance ${median(s.dist)} m`);

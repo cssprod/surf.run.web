@@ -56,7 +56,7 @@ Kept in the browser only (`web/src/track.ts`, at most 4,000 events):
 `control` (touch, tilt, keyboard or gamepad, when it changes), `run_start`
 (level, mode, board, player level, seed, upgrade kit), `run_end` (level, mode,
 done, first try, cause, distance, chunk, score, coins, wallet, best combo,
-board, seed, seconds), `run_quit` (level, mode, distance, chunk), `revive`
+board, seed, seconds), `run_quit` (level, mode, distance, chunk), `run_left` (the page closed mid-run: level, mode, distance, chunk), `revive`
 (free or paid, level, distance), `purchase` and `upgrade` (item, price,
 wallet), `levelup`, `mission_done`, `star`, `medal`, `daily_claim` (coins,
 gems), `save_newer` (a save from a newer build was found and not

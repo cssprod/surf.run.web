@@ -207,6 +207,8 @@ export interface LintPlan {
   coins: number; leapAll: number;
   /** one coin line at a time: no two water coins within 3 authored metres along and more than 4.5 m apart sideways (a steep climb is one line) */
   single?: boolean;
+  /** ramp rows keep the two outer floor slots open (the teaching level): 3 floor hazards instead of 5 */
+  openRows?: boolean;
 }
 
 export interface Failure {
@@ -282,7 +284,8 @@ export function lintLevel(level: LevelData, legacy: LegacyLevel, plan: LintPlan,
     const row = all.filter((p) => STATIC.has(p.it.t) && Math.abs(p.w - rw) < 0.05 && Math.abs(p.xm) <= a);
     for (const p of row) rowOf.set(p, rw);
     rows.push({ w: rw, kind: 'ramp', p: r });
-    if (row.length < 5) fail('ramp', r, `ramp row has ${row.length} floor hazards, want 5`);
+    const want = plan.openRows ? 3 : 5;
+    if (row.length < want) fail('ramp', r, `ramp row has ${row.length} floor hazards, want ${want}`);
   }
   const wallGroups = new Map<string, Flat[]>();
   for (const p of all) {

@@ -44,6 +44,18 @@ describe('warnChips', () => {
     expect(keys(st, c)).toEqual(['jump']);
     expect(keys({ ...st, x: halfWidth(t) * 0.9 }, c)).toEqual([]);
   });
+  it('an arrow to a ramp not in line while on the floor; none up a wall or once in line', () => {
+    const c = course([item({ t: 'ramp', s: 1060, x: 3 })]);
+    const st = { ...createState(c, t), s: 1000, v: 40, x: -2 };
+    expect(keys(st, c)).toEqual(['rampr']);
+    expect(keys({ ...st, x: 5.2 }, course([item({ t: 'ramp', s: 1060, x: -3 })]))).toEqual(['rampl']);
+    // up a wall: going round the row
+    expect(keys({ ...st, x: t.floorHalf + 2 }, c)).toEqual([]);
+    // too far ahead to matter yet
+    expect(keys({ ...st, s: 1060 - 40 * CHIP_UI.rampSeek - 5 }, c)).toEqual([]);
+    // in line and close: JUMP, not the arrow
+    expect(keys({ ...st, s: 1030, x: 3 }, c)).toEqual(['jump']);
+  });
   it('HOLD ON against a gust (steer the other way) and RIDE HIGH before lightning while low', () => {
     const right = course([item({ t: 'gust', s: 130, push: 6, len: 40 })]);
     const st = { ...createState(right, t), s: 100, v: 40 };

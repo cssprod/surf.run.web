@@ -19,8 +19,9 @@ export const CAMERA_TUNING = {
   back: 6.5,
   backPerSpeed: 0.035,
   speedFrom: 35,
-  height: 2.9,
-  heightTop: 3.6,
+  /** high enough that the lane 15 to 40 m ahead shows over the rider's head (beta: a centre rock hid behind him) */
+  height: 3.5,
+  heightTop: 4.2,
   /** share of the rider's sideways position followed (open; a tube follows fully), and how fast (1/s) */
   side: 0.8,
   follow: 5,
@@ -33,8 +34,8 @@ export const CAMERA_TUNING = {
   wrapK: 0.98,
   /** tube blend from which the lagged follow still takes the short way across the seam (a tube opening up) */
   seamK: 0.5,
-  lookAhead: 14,
-  lookUp: 1.0,
+  lookAhead: 20,
+  lookUp: 0.75,
   /** share of the way from the camera's line to the rider's that the look point takes */
   lookRider: 0.7,
   /** the same in portrait: the view is narrow, so it turns further toward a rider high on a wall */

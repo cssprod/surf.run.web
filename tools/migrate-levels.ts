@@ -48,7 +48,7 @@ export interface Plan extends LintPlan {
  * (`floorTrail`, from Hurricane Alley on).
  */
 export const PLAN: Record<string, Plan> = {
-  'sunset-cove': { ramps: 3, wallRows: 0, sharks: 2, sharkLeaps: 1, leapAll: 1, lipLines: 2, coins: 250, single: true, wallId: 'rock', jelly: 0 },
+  'sunset-cove': { ramps: 3, wallRows: 0, sharks: 2, sharkLeaps: 1, leapAll: 1, lipLines: 2, coins: 250, single: true, wallId: 'rock', jelly: 0, openRows: true },
   'coral-shallows': { ramps: 4, wallRows: 4, sharks: 2, sharkLeaps: 1, leapAll: 1, lipLines: 3, coins: 270, single: true, wallId: 'coral', jelly: 0 },
   'bioluminescent-night': { ramps: 3, wallRows: 4, sharks: 2, sharkLeaps: 1, leapAll: 1, lipLines: 2, coins: 240, single: true, wallId: 'coral', jelly: 3 },
   'hurricane-alley': { ramps: 4, wallRows: 5, sharks: 0, sharkLeaps: 0, leapAll: 2, lipLines: 3, coins: 320, wallId: 'rock', jelly: 0 },
@@ -603,6 +603,7 @@ class LevelBuild {
       let rowS = site ? site.it.s : -1;
       for (const j of SLOTS) {
         if (site && Math.abs(this.slot(j) - site.it.x) < 0.001) continue;
+        if (this.plan.openRows && Math.abs(j) === 2) continue;
         const q = this.add(rw, { t: id, x: this.slot(j) }, 'ramp-row');
         if (rowS < 0) rowS = q.it.s;
         q.it.s = rowS;

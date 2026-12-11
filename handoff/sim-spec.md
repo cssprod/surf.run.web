@@ -889,7 +889,11 @@ ramps are added through `overrides.json` until it passes.
 - **Ramp.** The ramp stands in the site's slot, 18 world metres before it.
   The site's row is completed to all five floor slots with the site's hazard
   id (the centre of the part uses `rock`), so the floor is closed and the
-  choice is real: **take the ramp, or go round on a wall.** Five `air` coins
+  choice is real: **take the ramp, or go round on a wall.** Sunset Cove, the
+  teaching level (`openRows`), leaves the two outer slots open: its rows are
+  three hazards wide, so a player who misses the ramp can still ride round on
+  the floor's edge (beta: its full rows were a first player's main wipeout).
+  Five `air` coins
   at flight times 0.15, 0.275, 0.4, 0.525 and 0.65 s at the cruise speed of
   the spot. Why 18 m: a ramp air is above a 2.4 m buoy from 0.22 to 0.73 s
   even with the lowest `pop` (0.95); 18 m is crossed in 0.69 s at 26 m/s
