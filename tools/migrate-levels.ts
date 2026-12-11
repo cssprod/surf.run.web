@@ -67,6 +67,8 @@ const SLOTS = [-2, -1, 0, 1, 2];
 /** Hard hazards a coin line may not lead into (unlure), and its numbers: seconds of approach bent, metres passed clear of the centre (reference scale). */
 const LURE_HAZARDS = new Set(['rock', 'coral', 'ice', 'surfer', 'jetski']);
 export const LURE = { reach: 0.6, clear: 2.2 };
+/** Seconds before a ramp (at the cruise speed) where its lead-in coins lie (rampLeadIn). */
+const RAMP_LEAD_T = [0.15, 0.35, 0.55];
 
 // ---------------------------------------------------------------- types
 
@@ -719,6 +721,33 @@ class LevelBuild {
   }
 
   /**
+   * Ramp lead-in (sim-spec 10.3): three water coins in the last 0.55 s before
+   * each ramp, from the coin line the rider is on (the last water coin within
+   * 2.5 s) converging onto the ramp's line, so following the coins takes the
+   * ramp over its row. A coin is skipped where a hazard or another pickup
+   * stands, or (single-line levels) where it would start a second line.
+   */
+  rampLeadIn(): void {
+    const g = this.g;
+    for (const { ramp } of this.rampRows) {
+      const rw = this.w(ramp), rx = this.xm(ramp);
+      const v = g.cruiseW(rw);
+      const prev = this.nodes.filter((n) => n.it.t === 'dollar' && !n.it.air && this.w(n) < rw - 3 * g.ls && this.w(n) > rw - 2.5 * v)
+        .sort((p, q) => this.w(q) - this.w(p))[0];
+      const pw = prev ? this.w(prev) : rw - 2.5 * v;
+      const px = prev ? this.xm(prev) : rx;
+      for (const ft of RAMP_LEAD_T) {
+        const w = rw - ft * v;
+        if (w <= pw + 2 * g.ls) continue;
+        const xm = rx + (px - rx) * ((rw - w) / (rw - pw));
+        if (this.hazardNear(w, xm) || this.pickupNear(w, xm)) continue;
+        if (this.plan.single && this.nodes.some((q) => q.it.t === 'dollar' && !q.it.air && Math.abs(this.w(q) - w) <= 3 * g.ls && Math.abs(this.xm(q) - xm) > 4.5)) continue;
+        this.add(w, { t: 'dollar', x: r3(xm / this.W) }, 'ramp-lead');
+      }
+    }
+  }
+
+  /**
    * No coin line leads into a hard hazard (sim-spec 10.3 "No lure"). A water
    * coin in a hazard's hit lane from `lureReach` seconds before it to 2 m past
    * it is moved sideways, more the nearer it is, so the line bends round the
@@ -937,6 +966,7 @@ class LevelBuild {
     this.gems();
     if (this.plan.single) this.lineExtend();
     else this.floorTrail();
+    this.rampLeadIn();
     this.unlure();
     this.applyRemoves();
     // pearl numbers: legacy in s order, then added in the order they were made

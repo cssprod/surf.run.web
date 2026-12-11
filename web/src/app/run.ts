@@ -14,7 +14,7 @@ import { app, REPLAY_KEY } from './state';
 import { courseOf, firstState, planRun, type LevelEntry, type RunKind, type RunPlan } from './runplan';
 import type { Fx } from './fx';
 import type { Hud } from './hud';
-import type { Prompts, Device } from './prompts';
+import { spinRefused, type Prompts, type Device } from './prompts';
 import { PRIO, type Toasts } from './toasts';
 
 /** UI-only timing of a run's end (seconds of scene shown before the sheet). */
@@ -25,6 +25,8 @@ export const RUN_UI = {
   warmFrames: 4,
   /** longest frame fed to the fixed-step loop (s); longer gaps (tab switch) are dropped */
   maxFrame: 0.1,
+  /** a spin held this many ticks while the sim refuses it (it would not fit) shows the too-late hint */
+  lateTicks: 4,
 };
 
 export class Run {
@@ -38,6 +40,8 @@ export class Run {
   /** seconds since the wipe or finish */
   private endT = 0;
   private acc = 0;
+  /** ticks a spin has been asked for and refused in this air */
+  private refused = 0;
   private startedAt = 0;
   private hitsAcc: number[] = [];
   private extra: SceneExtra & { taken: Set<number>; hits: number[]; ev: number; carve: number; reduceMotion: boolean };
@@ -84,6 +88,7 @@ export class Run {
     this.fx.reset(this.course);
     this.hud.setCourse(this.course);
     this.prompts.reset();
+    this.refused = 0;
     this.toasts.clear();
     const name = kind === 'level' || kind === 'custom' ? level?.name ?? '' : kind === 'daily' ? 'Daily Challenge' : kind === 'weekly' ? 'Weekly Wave' : 'Endless';
     this.toasts.show(performance.now(), name, this.state.s > 0 ? `Head Start ${Math.round(this.state.s / 1000)} km` : '', PRIO.biome, 'biome');
@@ -136,6 +141,10 @@ export class Run {
         const next = step(st, input, this.tuning, this.course);
         this.state = next;
         ex.carve = input.steer;
+        // a first spin asked for when it no longer fits is refused by the sim (9.1): say so, once a run
+        if (spinRefused(st, next, input.spin)) {
+          if (++this.refused === RUN_UI.lateTicks) this.prompts.nudge('hint.late', now);
+        } else if (next.mode !== 'air') this.refused = 0;
         if (next.tick === st.tick) continue;
         ex.ev |= next.ev;
         for (let i = 0; i < next.hits.length; i++) this.hitsAcc.push(next.hits[i]!);

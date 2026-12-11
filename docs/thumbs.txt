@@ -1,0 +1,36 @@
+Thumb bots: success rate of each air trick by touch on a plain Sunset Cove lip air (longboard),
+both directions, seeded wobble (written by THUMBS_WRITE=1 npx vitest run web/test/thumbs.test.ts).
+
+Flick spin (steering thumb, sideways), by start after the launch
+                                  0ms   67ms  133ms  200ms  267ms  333ms
+  6 px/frame x 3                   0%     0%     0%     0%     0%     0%
+  10 px/frame x 3                  0%     0%     0%     0%     0%     0%
+  15 px/frame x 3                  0%   100%   100%   100%   100%     0%
+  22 px/frame x 3                100%   100%   100%   100%   100%     0%
+  30 px/frame x 3                100%   100%   100%   100%   100%     0%
+
+Drawn circle (steering thumb), by start after the launch
+                                  0ms   67ms  133ms  200ms  267ms  333ms
+  r 25 px in 10 frames           100%   100%   100%   100%     0%     0%
+  r 25 px in 14 frames           100%   100%   100%    25%     0%     0%
+  r 25 px in 20 frames           100%   100%   100%     0%     0%     0%
+  r 25 px in 28 frames           100%   100%     0%     0%     0%     0%
+  r 40 px in 10 frames           100%   100%   100%   100%     0%     0%
+  r 40 px in 14 frames           100%   100%   100%    25%     0%     0%
+  r 40 px in 20 frames           100%   100%   100%     0%     0%     0%
+  r 40 px in 28 frames           100%    75%    25%     0%     0%     0%
+  r 60 px in 10 frames           100%   100%   100%   100%    75%     0%
+  r 60 px in 14 frames           100%   100%   100%   100%    50%     0%
+  r 60 px in 20 frames           100%   100%   100%   100%   100%     0%
+  r 60 px in 28 frames           100%   100%   100%   100%     0%     0%
+
+Pushed flip (steering thumb up or down; threshold 44 px), by start from the launch
+                               -100ms  -50ms    0ms   50ms  100ms  200ms  300ms
+  34 px                            0%     0%     0%     0%     0%     0%     0%
+  48 px                            0%   100%   100%   100%   100%   100%   100%
+  58 px                            0%   100%   100%   100%   100%   100%   100%
+  84 px                            0%   100%   100%   100%   100%   100%   100%
+
+Pad grab (power pad held), by press after the launch
+                                  0ms   67ms  133ms  200ms  267ms  333ms
+  hold                           100%   100%   100%   100%   100%   100%

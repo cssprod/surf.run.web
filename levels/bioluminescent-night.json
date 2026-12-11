@@ -258,9 +258,12 @@
       {"t":"dollar","s":167,"x":0.886,"add":true},
       {"t":"pearl","s":185,"x":-0.921,"gem":2},
       {"t":"pearl","s":198,"x":0.921,"gem":3},
-      {"t":"coral","s":200,"x":-0.118}
+      {"t":"coral","s":200,"x":-0.118},
+      {"t":"dollar","s":206.96,"x":0,"add":true}
     ]},
     {"id":"night-run","length":190,"waveSpeed":13,"items":[
+      {"t":"dollar","s":0.074,"x":0,"add":true},
+      {"t":"dollar","s":3.188,"x":0,"add":true},
       {"t":"ramp","s":5.524,"x":0,"add":true},
       {"t":"dollar","s":7.86,"x":0,"air":true,"h":1.88,"add":true},
       {"t":"dollar","s":9.806,"x":0,"air":true,"h":2.97,"add":true},

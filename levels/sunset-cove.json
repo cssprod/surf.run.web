@@ -233,10 +233,12 @@
       {"t":"dollar","s":131,"x":-0.38},
       {"t":"kelp","s":135,"x":-0.215},
       {"t":"dollar","s":135.5,"x":-0.38,"add":true},
-      {"t":"dollar","s":140,"x":-0.38}
+      {"t":"dollar","s":140,"x":-0.38},
+      {"t":"dollar","s":147.432,"x":-0.19,"add":true}
     ]},
     {"id":"cove-finish","length":160,"waveSpeed":10.5,"items":[
       {"t":"prompt","s":0,"x":0,"text":"power"},
+      {"t":"dollar","s":2.832,"x":-0.052,"add":true},
       {"t":"ramp","s":4.857,"x":0,"add":true},
       {"t":"dollar","s":6.882,"x":0,"air":true,"h":1.88,"add":true},
       {"t":"dollar","s":8.569,"x":0,"air":true,"h":2.97,"add":true},

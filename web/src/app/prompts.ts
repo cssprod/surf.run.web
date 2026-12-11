@@ -42,8 +42,13 @@ export const PROMPTS: Record<string, PromptDef> = {
   'hint.shark': { icon: 'crouch', text: { touch: 'Shark leaping! Press the POWER pad to duck', keys: 'Shark leaping! S to duck', pad: 'Shark leaping! B to duck' } },
   'hint.spin': { icon: 'spin', text: { touch: 'In the air: flick your steering thumb sideways to spin!', keys: 'In the air: hold Q or E to spin', pad: 'In the air: hold LB or RB to spin', tilt: 'In the air: flick a finger sideways to spin' } },
   'hint.snap': { icon: 'up', text: { touch: 'One air per climb: ride down the wave, then back up to launch again' } },
+  'hint.late': { icon: 'spin', text: { touch: 'Too late to spin! Flick as you leave the lip', keys: 'Too late to spin! Press Q or E as you leave the lip', pad: 'Too late to spin! LB or RB as you leave the lip', tilt: 'Too late to spin! Flick as you leave the lip' } },
   'hint.flip': { icon: 'flip', text: { touch: 'Flips! Flick your steering thumb up (front) or down (back) as you leave the lip', keys: 'Flips! Hold W (front) or S (back) as you leave the lip', pad: 'Flips! Push the stick up (front) or down (back) as you leave the lip', tilt: 'Flips! Flick a finger up (front) or down (back) as you leave the lip' } },
 };
+
+/** The sim refused a first spin this tick (9.1: the turn would not fit in the air left). */
+export const spinRefused = (st: SimState, next: SimState, spin: number): boolean =>
+  spin !== 0 && st.mode === 'air' && next.mode === 'air' && st.launch !== 'hop' && st.spin === 0 && next.spin === 0;
 
 export const promptText = (id: string, d: Device): string => {
   const p = PROMPTS[id];
@@ -75,6 +80,14 @@ export class Prompts {
   /** Called by fx when an event may deserve a first-time hint. */
   maybeHint(id: string, now: number): void {
     if (this.seen.has(id) || this.isSeen(id)) return;
+    this.seen.add(id);
+    this.hint = id;
+    this.hintUntil = now + PROMPT_UI.hintMs;
+  }
+
+  /** Like maybeHint, but once per run however often it was shown before (a reminder, not a lesson). */
+  nudge(id: string, now: number): void {
+    if (this.seen.has(id)) return;
     this.seen.add(id);
     this.hint = id;
     this.hintUntil = now + PROMPT_UI.hintMs;

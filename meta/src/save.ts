@@ -78,6 +78,21 @@ function normalize(s: Save): Save {
   s.achievements = numRecord(s.achievements);
   s.stats = numRecord(s.stats);
   s.seen = strings(s.seen);
+  // counts and money are whole and never below 0 (a damaged save must not owe or pay)
+  const whole = (x: number, max = Number.MAX_SAFE_INTEGER): number => Math.min(max, Math.max(0, Math.floor(num(x))));
+  s.coins = whole(s.coins); s.gems = whole(s.gems); s.xp = whole(s.xp); s.runs = whole(s.runs);
+  s.grab = whole(s.grab, 99);
+  s.daily.giftStep = whole(s.daily.giftStep); s.daily.freeRevivesUsed = whole(s.daily.freeRevivesUsed);
+  s.daily.challenge.best = whole(s.daily.challenge.best); s.daily.challenge.medal = whole(s.daily.challenge.medal);
+  s.month.points = whole(s.month.points); s.month.claimed = whole(s.month.claimed);
+  for (const k of Object.keys(s.upgrades)) s.upgrades[k] = whole(s.upgrades[k]!, 99);
+  for (const k of Object.keys(s.achievements)) s.achievements[k] = whole(s.achievements[k]!, 3);
+  for (const k of Object.keys(s.stats)) s.stats[k] = Math.max(0, s.stats[k]!);
+  // sliders: volumes 0..1, touch sensitivity and button size inside what the settings screen offers
+  const clamp = (x: number, lo: number, hi: number, d: number): number => (x >= lo && x <= hi ? x : d);
+  s.settings.music = clamp(s.settings.music, 0, 1, 0.7);
+  s.settings.sfx = clamp(s.settings.sfx, 0, 1, 0.7);
+  s.settings.sens = clamp(s.settings.sens, 0.5, 2, 1);
   // the full-steer tilt angle the controls accept (8 to 24 degrees); older saves stored 25
   if (!(s.settings.tiltRange >= 8 && s.settings.tiltRange <= 24)) s.settings.tiltRange = 16;
   // removed with the power pad (crouch is the pad's hold); unknown keys are otherwise kept

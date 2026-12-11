@@ -753,14 +753,14 @@ describe('9.1 air tricks', () => {
   const ramp = (t: Tuning = T): Course => one([{ t: 'ramp', s: 30, x: 0 }, { t: 'ramp', s: 80, x: 0 }], {}, t);
   const firstLand = (r: Run): SimState => r.states.find((s) => (s.ev & EV.LAND) !== 0)!;
   const landed = { until: (s: SimState) => (s.ev & EV.LAND) !== 0 };
-  it('spin held through a whole perfect ramp air = one clean 360, no stumble (the spin guard)', () => {
+  it('spin held through a whole plain ramp air = one clean 360, no stumble (the spin guard)', () => {
     const c = ramp();
-    const r = play(c, (s) => ({ jump: 105 - s.s < 6, spin: s.mode === 'air' ? -1 : 0 }), T, landed);
+    const r = play(c, (s) => ({ spin: s.mode === 'air' ? -1 : 0 }), T, landed);
     const l = r.end;
     expect(l.ev & EV.STUMBLE).toBe(0);
     expect(l.lastLabel).toBe('Clean Frontside 360');
     expect(l.lastTrick).toBe((TRICKS.spin.score + T.cleanBonus) * comboMult(1, T));
-    expect(l.points).toBe(T.perfectBonus + l.lastTrick);
+    expect(l.points).toBe(l.lastTrick);
     // the guard: never a second turn started, the board holds 360 once done
     const spins = r.states.map((s) => Math.abs(s.spin));
     expect(Math.max(...spins)).toBe(360);

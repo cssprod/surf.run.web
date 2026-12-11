@@ -219,9 +219,11 @@ export function buildEndless(levels: LevelData[], seed: number, t: Tuning = DEFA
 
   for (let n = 0; D < total; n++) {
     const m = n < t.endlessBonusFromBiome ? campaign : pool2.length;
-    let b = Math.floor(next() * m);
+    // the first level (the tutorial, quiet on purpose) opens the run and is never drawn again
+    const lo = m > 2 ? 1 : 0;
+    let b = lo + Math.floor(next() * (m - lo));
     if (n === 0) b = 0;
-    else if (b === prev) b = (b + 1) % m;
+    else if (b === prev) b = b + 1 < m ? b + 1 : lo;
     prev = b;
     const pool = pool2[b]!.chunks.filter((c) => (c.weight ?? 1) > 0);
     if (pool.length === 0) throw new Error(`buildEndless: level ${pool2[b]!.id} has no chunk with weight > 0`);

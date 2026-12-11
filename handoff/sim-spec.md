@@ -640,13 +640,13 @@ Each air tick, with `S = input.spin`, `F = input.flip`, `G = input.grab`
 `spin.level <= trickLevel`, the backflip (`F = 1`) `flip.level`, the front
 flip (`F = -1`) `front.level`. A locked flip falls through to the spin
 branch; a locked grab does nothing.
-- `launch == 'hop'`: if `S != 0`: `spin += S * spinRateDeg * dt` (500). Nothing else.
+- `launch == 'hop'`: if `S != 0`: `spin += S * spinRateDeg * dt` (600). Nothing else.
 - big air (`lip`, `ramp`, `vent`):
   - `F != 0` and that flip is usable: **the flip.** `flip > 0` is a backflip,
     `flip < 0` a front flip. Let `m = |flip|`, `dir = F` if `m == 0`, else the
     sign of `flip`.
     - `F != dir` (pushed the other way mid-flip): `flip += F * flipRateDeg * dt`
-      (560): it turns back.
+      (640): it turns back.
     - else, with `whole = 360 * floor(m / 360)`: if `m == whole` and `m > 0` (a
       flip is done and the command is still held) the next flip **starts only
       if it fits**: `need = (360 - tol) / flipRateDeg`,
@@ -921,6 +921,11 @@ ramps are added through `overrides.json` until it passes.
 - **Sunset Cove's sharks.** A plain fin in `cove-stall`, and in `cove-finish`
   one leaping shark with a `prompt` (`shark`: "DUCK!") 2 s ahead and nothing
   else to do for 2 s either side of it.
+- **Ramp lead-in.** Three water coins at 0.15, 0.35 and 0.55 s (cruise)
+  before each ramp, on a straight path from the last water coin within 2.5 s
+  (else the ramp's own line) onto the ramp's `x`, so following the coins takes
+  the ramp over its row. A coin is skipped near a hazard or another pickup,
+  and on single-line levels where it would make a second line.
 - **No lure.** No coin line leads into a hard hazard (`rock`, `coral`, `ice`,
   `surfer`, `jetski`) outside a tube span. A water coin in a hazard's hit lane
   from 0.6 s before it to 2 m past it is moved sideways, more the nearer it
@@ -1061,9 +1066,11 @@ Build, with running authored distance `S = 0`, world distance `D = 0`,
 (tested once per biome section):
 1. `m = n < endlessBonusFromBiome ? campaign : levels.length` (3: the bonus
    biome, Lava Tubes, can appear from the fourth section on, for everyone).
-   `b = floor(next() * m)`; if `n == 0` then `b = 0` (the run always starts in
-   the first biome; the draw is still made); else if `b == prev` then
-   `b = (b + 1) mod m`. `prev = b`.
+   `lo = m > 2 ? 1 : 0`: the first level is the tutorial, quiet on purpose,
+   so it opens the run and is never drawn again.
+   `b = lo + floor(next() * (m - lo))`; if `n == 0` then `b = 0` (the run
+   always starts in the first biome; the draw is still made); else if
+   `b == prev` then `b = b + 1 < m ? b + 1 : lo`. `prev = b`.
 2. `pool` = that level's chunks with `(weight ?? 1) > 0`, in file order;
    `sum` = total of their weights.
 3. Transition chunk: id `transition-<n>`, length `endlessTransitionLen` (80),
@@ -1203,7 +1210,7 @@ channel, (s) seconds; speeds m/s; plain numbers are factors or counts.
 - Speed: `speedRelax 1.2, speedStepDist 400 (w), levelSpeedStep 1.5, speedCap 70, endlessWaveSpeed 10, endlessSpeedStep 2.5, overdriveStep 1, overdriveDist 1000 (w), speedMax 80, nitroMul 1.5, stumbleSpeedMul 0.75, reviveSpeedMul 0.8`.
 - Steering: `steerSpeed 15, steerRate 11, steerReverseMul 1.5, crouchSpeedMul 1.75, crouchRateMul 2, duckTime 0.8 (s), duckRearm 0.3 (s), wallSlide 7, airSteerSpeed 10, airSteerRate 6.5, lipMinSpeed 4, lipKick 7.5, lipDropSpeed 7.5, lipRearmFrac 0.3, lipLandMargin 1.5 (r)`.
 - Air: `jumpVy 11, gravity 30, jumpBufferTicks 12, chargeTicksFull 48, chargeJumpMul 1.1, lipVy 13, rampVy 15, ventVy 17, perfectMul 1.2, perfectEarlyTicks 12, perfectLateTicks 6, perfectBonus 50`.
-- Tricks and combo: `spinRateDeg 500, flipRateDeg 560, squareRateDeg 500, landToleranceDeg 45, cleanLandDeg 12, cleanBonus 100, staleMul 0.5, grabScorePerSec 300, grabMinTicks 10, grabIndex 1, trickLevel 99, comboTime 5 (s), comboStep 0.5, comboMax 5`.
+- Tricks and combo: `spinRateDeg 600, flipRateDeg 640, squareRateDeg 500, landToleranceDeg 45, cleanLandDeg 12, cleanBonus 100, staleMul 0.5, grabScorePerSec 300, grabMinTicks 10, grabIndex 1, trickLevel 99, comboTime 5 (s), comboStep 0.5, comboMax 5`.
 - Score: `coinScore 10, gemScore 100, tubeLoopScore 500, nearMissScore 25, smashScore 50, sharkDodgeScore 100, boltScore 100, waxFullScore 100, finishBonus 500`.
 - Sizes (r for widths, metres for heights): `pickHalfWidth 1.4, pickMaxH 1.6, airPickHalfWidth 1.8, airPickMinH 0.8, magnetRadius 8, hitHalfWidth 1, nearMissWidth 2, rampHalfWidth 1.8, ventHalfWidth 1.8, sharkHalfWidth 1.3, standHeight 1.8, crouchHeight 1, rockHeight 1.2, kelpHeight 1.2, finHeight 1.4, iceHeight 1.6, surferHeight 2, coralHeight 2.4, jellyLow 1.2, jellyHigh 3.2, sharkBelly 1.4, sharkTop 2.6`.
 - Timers and protection (s): `foilTime 6, magnetTime 8, nitroTime 3, nitroGrace 1, boltTime 1.5, boltMinWall 0.5 (fraction), hitGrace 1.2, stumbleGrace 0.6, foamChase 6, reviveGrace 2.5, reviveMax 1, startShields 0, shieldMax 1, headStartTime 0, startDist 0 (w)`.

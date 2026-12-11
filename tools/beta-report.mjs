@@ -43,7 +43,7 @@ const spot = (level, dist) => {
   count(spots.get(level), Math.floor(dist));
 }; // level id -> stats (campaign and bonus levels, mode 'level')
 const lv = (id) => {
-  if (!levels.has(id)) levels.set(id, { runs: 0, done: 0, firstRuns: 0, firstDone: 0, coins: 0, quits: 0, left: 0, chunks: new Map(), causes: new Map() });
+  if (!levels.has(id)) levels.set(id, { runs: 0, done: 0, firstRuns: 0, firstDone: 0, coins: 0, quits: 0, left: 0, toFinish: [], chunks: new Map(), causes: new Map() });
   return levels.get(id);
 };
 const endless = new Map(); // mode (endless, daily) -> { runs, dist[], causes }
@@ -66,6 +66,7 @@ for (const f of files) {
   if (days.length > 1 && new Date(days[1]) - new Date(days[0]) === 864e5) returned += 1;
   let runs = 0;
   let bought = false;
+  const triesOn = new Map(); // level -> runs so far, until its first finish (then -1)
   let afforded = false;
   for (const e of events) {
     // builds before 2026-12-10 wrote no mode: a run on 'endless' was Endless, anything else a level
@@ -94,6 +95,10 @@ for (const f of files) {
     s.coins += e.coins;
     if (e.done) s.done += 1;
     if (e.first) { s.firstRuns += 1; if (e.done) s.firstDone += 1; }
+    const tries = triesOn.get(e.level) ?? 0;
+    if (tries >= 0) {
+      if (e.done) { s.toFinish.push(tries + 1); triesOn.set(e.level, -1); } else triesOn.set(e.level, tries + 1);
+    }
     if (!e.done) {
       count(s.chunks, e.chunk);
       count(s.causes, e.cause);
@@ -116,6 +121,7 @@ for (const [id, s] of levels) {
   console.log(`\n${id}: ${s.runs} runs${s.runs < 50 ? '  (under 50: too thin to tune)' : ''}`);
   console.log(`  first-try completion ${pct(s.firstDone, s.firstRuns)} (${s.firstRuns} first tries) · overall ${pct(s.done, s.runs)} · quit ${s.quits} · left mid-run ${s.left}`);
   console.log(`  coins per run ${(s.coins / s.runs).toFixed(1)}`);
+  if (s.toFinish.length) console.log(`  runs to the first finish: median ${median(s.toFinish)} (${s.toFinish.length} testers; the career bots take 1 to 2)`);
   if (wipes) {
     console.log(`  wipeouts by chunk: ${top(s.chunks, wipes)}`);
     console.log(`  wipeouts by cause: ${top(s.causes, wipes)}`);

@@ -71,9 +71,11 @@
       {"t":"dollar","s":167,"x":0.158,"add":true},
       {"t":"dollar","s":170,"x":0.144},
       {"t":"dollar","s":173,"x":0.158,"add":true},
-      {"t":"dollar","s":176,"x":0.172}
+      {"t":"dollar","s":176,"x":0.172},
+      {"t":"dollar","s":186.946,"x":0.071,"add":true}
     ]},
     {"id":"arctic-berg","length":200,"waveSpeed":13.5,"items":[
+      {"t":"dollar","s":2.518,"x":0.019,"add":true},
       {"t":"ramp","s":4.607,"x":0,"add":true},
       {"t":"dollar","s":6.696,"x":0,"air":true,"h":1.88,"add":true},
       {"t":"dollar","s":8.437,"x":0,"air":true,"h":2.97,"add":true},
@@ -134,6 +136,7 @@
       {"t":"dollar","s":136,"x":0,"add":true},
       {"t":"dollar","s":137,"x":-0.436,"add":true},
       {"t":"dollar","s":140,"x":-0.436},
+      {"t":"dollar","s":142.703,"x":-0.033,"add":true},
       {"t":"dollar","s":143,"x":-0.436,"add":true},
       {"t":"ramp","s":144.857,"x":0,"add":true},
       {"t":"dollar","s":146,"x":-0.436},
@@ -350,6 +353,9 @@
       {"t":"rock","s":210,"x":0}
     ]},
     {"id":"arctic-run","length":190,"waveSpeed":14,"radius":3.6,"items":[
+      {"t":"dollar","s":3.521,"x":0,"add":true},
+      {"t":"dollar","s":7.007,"x":0,"add":true},
+      {"t":"dollar","s":10.493,"x":0,"add":true},
       {"t":"magnet","s":12,"x":-0.215},
       {"t":"ramp","s":13.107,"x":0,"add":true},
       {"t":"dollar","s":15.721,"x":0,"air":true,"h":1.88,"add":true},

@@ -14,7 +14,7 @@
   "level:sunset-cove": [
    {
     "name": "Mako",
-    "score": 8872,
+    "score": 9202,
     "dist": 3360,
     "seconds": 83.3,
     "coins": 166,
@@ -22,15 +22,15 @@
    },
    {
     "name": "Luna",
-    "score": 8740,
+    "score": 8850,
     "dist": 3360,
     "seconds": 83.3,
-    "coins": 176,
+    "coins": 177,
     "surfboard": "trickster"
    },
    {
     "name": "Coach Kai",
-    "score": 8470,
+    "score": 8550,
     "dist": 3360,
     "seconds": 83.3,
     "coins": 165,
@@ -38,10 +38,10 @@
    },
    {
     "name": "Nalu",
-    "score": 8360,
+    "score": 8330,
     "dist": 3360,
     "seconds": 83.3,
-    "coins": 180,
+    "coins": 177,
     "surfboard": "twinfin"
    },
    {
@@ -54,26 +54,26 @@
    },
    {
     "name": "Tiki",
-    "score": 6220,
+    "score": 6210,
     "dist": 3360,
     "seconds": 83.3,
-    "coins": 176,
+    "coins": 175,
     "surfboard": "longboard"
    },
    {
     "name": "Reef",
-    "score": 5875,
+    "score": 5885,
     "dist": 3360,
     "seconds": 83.3,
-    "coins": 159,
+    "coins": 160,
     "surfboard": "fish"
    },
    {
     "name": "Bolt",
-    "score": 4365,
+    "score": 4385,
     "dist": 3045,
     "seconds": 76.7,
-    "coins": 132,
+    "coins": 134,
     "surfboard": "shortboard"
    },
    {
@@ -87,44 +87,44 @@
   ],
   "level:coral-shallows": [
    {
-    "name": "Luna",
-    "score": 9655,
+    "name": "Mako",
+    "score": 9960,
     "dist": 3815,
-    "seconds": 78,
-    "coins": 154,
-    "surfboard": "trickster"
-   },
-   {
-    "name": "Coach Kai",
-    "score": 9407,
-    "dist": 3815,
-    "seconds": 76.5,
-    "coins": 154,
-    "surfboard": "gun"
-   },
-   {
-    "name": "Tiki",
-    "score": 6085,
-    "dist": 3815,
-    "seconds": 76.5,
-    "coins": 127,
-    "surfboard": "longboard"
+    "seconds": 76.7,
+    "coins": 152,
+    "surfboard": "shortboard"
    },
    {
     "name": "Bolt",
-    "score": 4883,
+    "score": 4908,
     "dist": 3338,
     "seconds": 68.3,
     "coins": 117,
     "surfboard": "shortboard"
    },
    {
-    "name": "Mako",
-    "score": 4565,
-    "dist": 2100,
-    "seconds": 46.5,
-    "coins": 99,
-    "surfboard": "shortboard"
+    "name": "Coach Kai",
+    "score": 4100,
+    "dist": 1995,
+    "seconds": 44.4,
+    "coins": 98,
+    "surfboard": "gun"
+   },
+   {
+    "name": "Tiki",
+    "score": 4026,
+    "dist": 2536,
+    "seconds": 55,
+    "coins": 104,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Luna",
+    "score": 3085,
+    "dist": 1470,
+    "seconds": 33.5,
+    "coins": 74,
+    "surfboard": "trickster"
    },
    {
     "name": "Shelly",
@@ -162,50 +162,58 @@
   "level:bioluminescent-night": [
    {
     "name": "Nalu",
-    "score": 15155,
+    "score": 16815,
     "dist": 3325,
     "seconds": 66.2,
-    "coins": 138,
+    "coins": 141,
     "surfboard": "twinfin"
    },
    {
     "name": "Coach Kai",
-    "score": 12585,
+    "score": 12602,
     "dist": 3325,
     "seconds": 66.2,
-    "coins": 126,
+    "coins": 129,
     "surfboard": "gun"
    },
    {
     "name": "Mako",
-    "score": 11755,
+    "score": 11892,
     "dist": 3325,
     "seconds": 66.2,
-    "coins": 140,
+    "coins": 141,
     "surfboard": "shortboard"
    },
    {
     "name": "Luna",
-    "score": 10160,
+    "score": 11130,
     "dist": 3325,
     "seconds": 66.2,
-    "coins": 141,
+    "coins": 143,
     "surfboard": "trickster"
    },
    {
     "name": "Reef",
-    "score": 7130,
+    "score": 7150,
     "dist": 3325,
     "seconds": 67.7,
-    "coins": 148,
+    "coins": 150,
+    "surfboard": "fish"
+   },
+   {
+    "name": "Pearl",
+    "score": 6045,
+    "dist": 3325,
+    "seconds": 66.2,
+    "coins": 142,
     "surfboard": "fish"
    },
    {
     "name": "Tiki",
-    "score": 5885,
+    "score": 5870,
     "dist": 3325,
     "seconds": 66.2,
-    "coins": 141,
+    "coins": 142,
     "surfboard": "longboard"
    },
    {
@@ -218,84 +226,76 @@
    },
    {
     "name": "Bolt",
-    "score": 4841,
+    "score": 4871,
     "dist": 2916,
     "seconds": 59,
-    "coins": 105,
+    "coins": 108,
     "surfboard": "shortboard"
-   },
-   {
-    "name": "Pearl",
-    "score": 4746,
-    "dist": 2916,
-    "seconds": 59,
-    "coins": 123,
-    "surfboard": "fish"
    }
   ],
   "level:hurricane-alley": [
    {
-    "name": "Mako",
-    "score": 10305,
-    "dist": 4165,
-    "seconds": 78.6,
-    "coins": 156,
-    "surfboard": "shortboard"
-   },
-   {
     "name": "Nalu",
-    "score": 10065,
+    "score": 10155,
     "dist": 4165,
     "seconds": 78.6,
-    "coins": 154,
+    "coins": 155,
     "surfboard": "twinfin"
    },
    {
     "name": "Coach Kai",
-    "score": 9245,
+    "score": 9465,
     "dist": 4165,
     "seconds": 76.6,
-    "coins": 193,
+    "coins": 195,
     "surfboard": "gun"
    },
    {
     "name": "Luna",
-    "score": 8640,
+    "score": 8862,
     "dist": 4165,
     "seconds": 76.4,
-    "coins": 191,
+    "coins": 157,
     "surfboard": "trickster"
    },
    {
+    "name": "Mako",
+    "score": 7765,
+    "dist": 3360,
+    "seconds": 66,
+    "coins": 131,
+    "surfboard": "shortboard"
+   },
+   {
     "name": "Pearl",
-    "score": 7685,
+    "score": 7712,
     "dist": 4165,
-    "seconds": 77.9,
-    "coins": 157,
+    "seconds": 78.6,
+    "coins": 146,
+    "surfboard": "fish"
+   },
+   {
+    "name": "Reef",
+    "score": 6895,
+    "dist": 4165,
+    "seconds": 76.4,
+    "coins": 148,
     "surfboard": "fish"
    },
    {
     "name": "Tiki",
-    "score": 7202,
+    "score": 6620,
     "dist": 4165,
-    "seconds": 75.6,
-    "coins": 150,
+    "seconds": 77.3,
+    "coins": 133,
     "surfboard": "longboard"
    },
    {
-    "name": "Reef",
-    "score": 6885,
-    "dist": 4165,
-    "seconds": 76.4,
-    "coins": 147,
-    "surfboard": "fish"
-   },
-   {
     "name": "Bolt",
-    "score": 6530,
+    "score": 6520,
     "dist": 4165,
     "seconds": 76.4,
-    "coins": 114,
+    "coins": 113,
     "surfboard": "shortboard"
    },
    {
@@ -310,74 +310,74 @@
   "level:arctic-fjord": [
    {
     "name": "Luna",
-    "score": 11910,
+    "score": 11055,
     "dist": 4165,
     "seconds": 77.2,
-    "coins": 177,
+    "coins": 208,
     "surfboard": "trickster"
    },
    {
     "name": "Coach Kai",
-    "score": 10895,
+    "score": 10470,
     "dist": 4165,
-    "seconds": 75.7,
-    "coins": 228,
+    "seconds": 77.2,
+    "coins": 214,
     "surfboard": "gun"
    },
    {
     "name": "Mako",
-    "score": 9305,
+    "score": 9300,
     "dist": 4165,
     "seconds": 75.7,
-    "coins": 209,
+    "coins": 211,
     "surfboard": "shortboard"
    },
    {
     "name": "Nalu",
-    "score": 8440,
+    "score": 8730,
     "dist": 4165,
     "seconds": 75.7,
-    "coins": 181,
+    "coins": 186,
     "surfboard": "twinfin"
    },
    {
     "name": "Pearl",
-    "score": 7732,
+    "score": 8005,
     "dist": 4165,
-    "seconds": 75.7,
-    "coins": 168,
+    "seconds": 77.2,
+    "coins": 209,
     "surfboard": "fish"
    },
    {
+    "name": "Tiki",
+    "score": 7792,
+    "dist": 4165,
+    "seconds": 77.4,
+    "coins": 164,
+    "surfboard": "longboard"
+   },
+   {
     "name": "Reef",
-    "score": 7685,
+    "score": 7715,
     "dist": 4165,
     "seconds": 75.7,
-    "coins": 182,
+    "coins": 185,
     "surfboard": "fish"
    },
    {
     "name": "Bolt",
-    "score": 7130,
+    "score": 7385,
     "dist": 4165,
     "seconds": 77.2,
-    "coins": 149,
+    "coins": 162,
     "surfboard": "shortboard"
    },
    {
-    "name": "Tiki",
-    "score": 5675,
-    "dist": 3640,
-    "seconds": 67.3,
-    "coins": 141,
-    "surfboard": "longboard"
-   },
-   {
     "name": "Shelly",
-    "score": 1850,
+    "score": 1880,
     "dist": 1190,
     "seconds": 24.5,
-    "coins": 56,
+    "coins": 59,
     "surfboard": "longboard"
    }
   ],
@@ -392,7 +392,7 @@
    },
    {
     "name": "Nalu",
-    "score": 9192,
+    "score": 10202,
     "dist": 3500,
     "seconds": 58.4,
     "coins": 129,
@@ -400,7 +400,7 @@
    },
    {
     "name": "Coach Kai",
-    "score": 4970,
+    "score": 5220,
     "dist": 1750,
     "seconds": 31.9,
     "coins": 63,
@@ -408,7 +408,7 @@
    },
    {
     "name": "Mako",
-    "score": 2847,
+    "score": 3047,
     "dist": 1292,
     "seconds": 23.9,
     "coins": 63,
@@ -457,51 +457,51 @@
   ],
   "endless": [
    {
-    "name": "Nalu",
-    "score": 58891,
-    "dist": 25179,
-    "seconds": 362.7,
-    "coins": 677,
-    "surfboard": "twinfin"
-   },
-   {
-    "name": "Mako",
-    "score": 42445,
-    "dist": 17888,
-    "seconds": 276,
-    "coins": 495,
-    "surfboard": "shortboard"
-   },
-   {
     "name": "Luna",
-    "score": 25208,
-    "dist": 9398,
-    "seconds": 166.1,
-    "coins": 332,
+    "score": 114588,
+    "dist": 49541,
+    "seconds": 660.4,
+    "coins": 1158,
     "surfboard": "trickster"
    },
    {
+    "name": "Mako",
+    "score": 108110,
+    "dist": 44992,
+    "seconds": 609,
+    "coins": 1102,
+    "surfboard": "shortboard"
+   },
+   {
+    "name": "Nalu",
+    "score": 34783,
+    "dist": 14318,
+    "seconds": 229.8,
+    "coins": 410,
+    "surfboard": "twinfin"
+   },
+   {
     "name": "Reef",
-    "score": 12506,
+    "score": 12516,
     "dist": 7091,
     "seconds": 134.1,
-    "coins": 229,
+    "coins": 230,
     "surfboard": "fish"
    },
    {
     "name": "Coach Kai",
-    "score": 11624,
+    "score": 12174,
     "dist": 3552,
     "seconds": 81.2,
-    "coins": 131,
+    "coins": 132,
     "surfboard": "gun"
    },
    {
     "name": "Pearl",
-    "score": 10191,
+    "score": 10011,
     "dist": 5486,
     "seconds": 112.7,
-    "coins": 218,
+    "coins": 210,
     "surfboard": "fish"
    },
    {
@@ -533,133 +533,133 @@
  "practice": [
   [
    {
-    "name": "Coach Kai",
-    "score": 100599,
-    "dist": 42112,
-    "seconds": 565.3,
-    "coins": 1137,
-    "surfboard": "longboard"
-   },
-   {
-    "name": "Mako",
-    "score": 22646,
-    "dist": 10199,
-    "seconds": 175.5,
-    "coins": 269,
-    "surfboard": "longboard"
-   },
-   {
-    "name": "Reef",
-    "score": 15246,
-    "dist": 9506,
-    "seconds": 167.6,
-    "coins": 259,
-    "surfboard": "longboard"
-   },
-   {
-    "name": "Tiki",
-    "score": 15555,
-    "dist": 9335,
-    "seconds": 165.2,
-    "coins": 227,
-    "surfboard": "longboard"
-   },
-   {
-    "name": "Nalu",
-    "score": 18110,
-    "dist": 8665,
-    "seconds": 154.6,
-    "coins": 234,
-    "surfboard": "longboard"
-   },
-   {
-    "name": "Shelly",
-    "score": 10771,
-    "dist": 7911,
-    "seconds": 145.8,
-    "coins": 136,
+    "name": "Luna",
+    "score": 28384,
+    "dist": 12534,
+    "seconds": 206.5,
+    "coins": 405,
     "surfboard": "longboard"
    },
    {
     "name": "Pearl",
-    "score": 11572,
-    "dist": 7337,
-    "seconds": 137.6,
-    "coins": 201,
+    "score": 19847,
+    "dist": 12107,
+    "seconds": 202.4,
+    "coins": 369,
     "surfboard": "longboard"
    },
    {
-    "name": "Luna",
-    "score": 16486,
-    "dist": 6616,
-    "seconds": 127.4,
-    "coins": 208,
+    "name": "Mako",
+    "score": 25235,
+    "dist": 11785,
+    "seconds": 196.7,
+    "coins": 348,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Nalu",
+    "score": 18398,
+    "dist": 8878,
+    "seconds": 159,
+    "coins": 268,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Tiki",
+    "score": 13186,
+    "dist": 7211,
+    "seconds": 135.8,
+    "coins": 230,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Coach Kai",
+    "score": 16384,
+    "dist": 6004,
+    "seconds": 120.2,
+    "coins": 223,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Reef",
+    "score": 9659,
+    "dist": 5799,
+    "seconds": 117.2,
+    "coins": 181,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Shelly",
+    "score": 8237,
+    "dist": 5142,
+    "seconds": 107.7,
+    "coins": 122,
     "surfboard": "longboard"
    },
    {
     "name": "Bolt",
-    "score": 6147,
+    "score": 6167,
     "dist": 3382,
     "seconds": 78.3,
-    "coins": 79,
+    "coins": 81,
     "surfboard": "longboard"
    }
   ],
   [
    {
-    "name": "Coach Kai",
-    "score": 97130,
-    "dist": 54698,
-    "seconds": 720.1,
-    "coins": 1456,
-    "surfboard": "longboard"
-   },
-   {
     "name": "Luna",
-    "score": 65918,
-    "dist": 35281,
-    "seconds": 489.1,
-    "coins": 1018,
+    "score": 50838,
+    "dist": 25411,
+    "seconds": 365.8,
+    "coins": 800,
     "surfboard": "longboard"
    },
    {
     "name": "Mako",
-    "score": 34645,
+    "score": 34860,
     "dist": 16790,
     "seconds": 259.3,
-    "coins": 494,
+    "coins": 502,
     "surfboard": "longboard"
    },
    {
-    "name": "Tiki",
-    "score": 20227,
-    "dist": 13490,
-    "seconds": 220.7,
-    "coins": 390,
+    "name": "Coach Kai",
+    "score": 30933,
+    "dist": 15082,
+    "seconds": 239.6,
+    "coins": 474,
     "surfboard": "longboard"
    },
    {
     "name": "Nalu",
-    "score": 15408,
+    "score": 15828,
     "dist": 7943,
     "seconds": 146,
-    "coins": 297,
+    "coins": 300,
     "surfboard": "longboard"
    },
    {
     "name": "Reef",
-    "score": 10959,
+    "score": 10969,
     "dist": 6714,
     "seconds": 130.3,
-    "coins": 212,
+    "coins": 213,
     "surfboard": "longboard"
    },
    {
     "name": "Shelly",
-    "score": 7560,
-    "dist": 5020,
-    "seconds": 105.6,
-    "coins": 139,
+    "score": 8265,
+    "dist": 5680,
+    "seconds": 115.7,
+    "coins": 141,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Tiki",
+    "score": 6201,
+    "dist": 3961,
+    "seconds": 88.6,
+    "coins": 154,
     "surfboard": "longboard"
    },
    {
@@ -681,51 +681,51 @@
   ],
   [
    {
-    "name": "Tiki",
-    "score": 58686,
-    "dist": 40221,
-    "seconds": 546.2,
-    "coins": 974,
-    "surfboard": "longboard"
-   },
-   {
-    "name": "Coach Kai",
-    "score": 67155,
-    "dist": 30287,
-    "seconds": 423.7,
-    "coins": 928,
-    "surfboard": "longboard"
-   },
-   {
-    "name": "Pearl",
-    "score": 20751,
-    "dist": 14096,
-    "seconds": 226,
-    "coins": 468,
-    "surfboard": "longboard"
-   },
-   {
     "name": "Luna",
-    "score": 24256,
-    "dist": 11946,
-    "seconds": 201.8,
-    "coins": 385,
+    "score": 41282,
+    "dist": 22757,
+    "seconds": 331.1,
+    "coins": 687,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Tiki",
+    "score": 33221,
+    "dist": 21234,
+    "seconds": 314.1,
+    "coins": 595,
     "surfboard": "longboard"
    },
    {
     "name": "Mako",
-    "score": 18910,
-    "dist": 8888,
-    "seconds": 159.1,
-    "coins": 326,
+    "score": 28045,
+    "dist": 13013,
+    "seconds": 212,
+    "coins": 439,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Pearl",
+    "score": 14341,
+    "dist": 9316,
+    "seconds": 165,
+    "coins": 345,
     "surfboard": "longboard"
    },
    {
     "name": "Nalu",
-    "score": 17991,
+    "score": 17921,
     "dist": 8581,
     "seconds": 154.9,
-    "coins": 305,
+    "coins": 308,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Coach Kai",
+    "score": 19547,
+    "dist": 8352,
+    "seconds": 151.7,
+    "coins": 313,
     "surfboard": "longboard"
    },
    {
@@ -738,224 +738,232 @@
    },
    {
     "name": "Bolt",
-    "score": 7043,
+    "score": 7033,
     "dist": 4533,
     "seconds": 97.9,
-    "coins": 201,
+    "coins": 200,
     "surfboard": "longboard"
    },
    {
     "name": "Reef",
-    "score": 7479,
+    "score": 7499,
     "dist": 4519,
     "seconds": 97.7,
-    "coins": 196,
+    "coins": 198,
     "surfboard": "longboard"
    }
   ],
   [
    {
-    "name": "Nalu",
-    "score": 83262,
-    "dist": 43775,
-    "seconds": 587.6,
-    "coins": 1074,
+    "name": "Mako",
+    "score": 53234,
+    "dist": 27316,
+    "seconds": 389.4,
+    "coins": 667,
     "surfboard": "longboard"
    },
    {
     "name": "Pearl",
-    "score": 32317,
-    "dist": 23147,
-    "seconds": 338.8,
-    "coins": 592,
+    "score": 30138,
+    "dist": 21363,
+    "seconds": 315.4,
+    "coins": 490,
     "surfboard": "longboard"
    },
    {
     "name": "Reef",
-    "score": 27647,
-    "dist": 18347,
-    "seconds": 283.5,
-    "coins": 430,
+    "score": 21039,
+    "dist": 13269,
+    "seconds": 219.5,
+    "coins": 312,
     "surfboard": "longboard"
    },
    {
     "name": "Tiki",
-    "score": 20060,
-    "dist": 13735,
-    "seconds": 222.4,
-    "coins": 355,
+    "score": 13471,
+    "dist": 8871,
+    "seconds": 158.9,
+    "coins": 245,
     "surfboard": "longboard"
    },
    {
-    "name": "Mako",
-    "score": 16568,
-    "dist": 8531,
-    "seconds": 154.2,
-    "coins": 252,
+    "name": "Nalu",
+    "score": 19311,
+    "dist": 8489,
+    "seconds": 153.6,
+    "coins": 228,
     "surfboard": "longboard"
    },
    {
     "name": "Coach Kai",
-    "score": 19603,
-    "dist": 8388,
-    "seconds": 152.2,
-    "coins": 261,
+    "score": 19352,
+    "dist": 8092,
+    "seconds": 148.1,
+    "coins": 262,
     "surfboard": "longboard"
    },
    {
     "name": "Luna",
-    "score": 19939,
-    "dist": 8092,
-    "seconds": 149.6,
-    "coins": 277,
+    "score": 16173,
+    "dist": 6736,
+    "seconds": 129.1,
+    "coins": 242,
     "surfboard": "longboard"
    },
    {
     "name": "Bolt",
-    "score": 7911,
+    "score": 7951,
     "dist": 5576,
     "seconds": 114,
-    "coins": 156,
+    "coins": 160,
     "surfboard": "longboard"
    },
    {
     "name": "Shelly",
-    "score": 7846,
-    "dist": 5266,
-    "seconds": 109.6,
-    "coins": 118,
+    "score": 7813,
+    "dist": 5378,
+    "seconds": 111.1,
+    "coins": 111,
     "surfboard": "longboard"
    }
   ],
   [
    {
-    "name": "Tiki",
-    "score": 23617,
-    "dist": 15032,
-    "seconds": 237.2,
-    "coins": 386,
+    "name": "Coach Kai",
+    "score": 45708,
+    "dist": 18258,
+    "seconds": 277.7,
+    "coins": 584,
     "surfboard": "longboard"
    },
    {
-    "name": "Coach Kai",
-    "score": 28192,
-    "dist": 11977,
-    "seconds": 199.2,
-    "coins": 391,
+    "name": "Nalu",
+    "score": 41517,
+    "dist": 18017,
+    "seconds": 272.6,
+    "coins": 581,
     "surfboard": "longboard"
    },
    {
     "name": "Pearl",
-    "score": 18507,
-    "dist": 11977,
-    "seconds": 199.2,
-    "coins": 383,
+    "score": 24553,
+    "dist": 16543,
+    "seconds": 256.2,
+    "coins": 481,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Tiki",
+    "score": 20029,
+    "dist": 12854,
+    "seconds": 212.2,
+    "coins": 415,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Shelly",
+    "score": 15907,
+    "dist": 10412,
+    "seconds": 180.1,
+    "coins": 247,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Luna",
+    "score": 19249,
+    "dist": 8609,
+    "seconds": 155.3,
+    "coins": 317,
     "surfboard": "longboard"
    },
    {
     "name": "Mako",
-    "score": 28309,
-    "dist": 11386,
-    "seconds": 191.4,
-    "coins": 349,
-    "surfboard": "longboard"
-   },
-   {
-    "name": "Bolt",
-    "score": 13788,
-    "dist": 8763,
-    "seconds": 157.4,
-    "coins": 240,
+    "score": 20758,
+    "dist": 7621,
+    "seconds": 141.6,
+    "coins": 279,
     "surfboard": "longboard"
    },
    {
     "name": "Reef",
-    "score": 12626,
-    "dist": 7621,
-    "seconds": 141.6,
-    "coins": 263,
-    "surfboard": "longboard"
-   },
-   {
-    "name": "Luna",
-    "score": 16895,
+    "score": 12845,
     "dist": 7325,
     "seconds": 137.4,
-    "coins": 261,
+    "coins": 267,
     "surfboard": "longboard"
    },
    {
-    "name": "Nalu",
-    "score": 20817,
-    "dist": 7325,
-    "seconds": 137.4,
-    "coins": 251,
-    "surfboard": "longboard"
-   },
-   {
-    "name": "Shelly",
-    "score": 10841,
-    "dist": 6016,
-    "seconds": 120.3,
-    "coins": 170,
+    "name": "Bolt",
+    "score": 1763,
+    "dist": 983,
+    "seconds": 26.8,
+    "coins": 28,
     "surfboard": "longboard"
    }
   ],
   [
    {
     "name": "Luna",
-    "score": 36924,
-    "dist": 20791,
-    "seconds": 307.8,
-    "coins": 552,
+    "score": 38417,
+    "dist": 19215,
+    "seconds": 289.6,
+    "coins": 471,
     "surfboard": "longboard"
    },
    {
     "name": "Nalu",
-    "score": 32969,
+    "score": 37664,
     "dist": 13899,
-    "seconds": 224.3,
-    "coins": 376,
+    "seconds": 225.8,
+    "coins": 401,
     "surfboard": "longboard"
    },
    {
     "name": "Reef",
-    "score": 12300,
-    "dist": 8965,
-    "seconds": 160.4,
-    "coins": 176,
-    "surfboard": "longboard"
-   },
-   {
-    "name": "Coach Kai",
-    "score": 20330,
-    "dist": 8038,
-    "seconds": 147.4,
-    "coins": 216,
-    "surfboard": "longboard"
-   },
-   {
-    "name": "Pearl",
-    "score": 13477,
-    "dist": 7962,
-    "seconds": 147.8,
+    "score": 12415,
+    "dist": 9050,
+    "seconds": 161.3,
     "coins": 194,
     "surfboard": "longboard"
    },
    {
+    "name": "Coach Kai",
+    "score": 21245,
+    "dist": 8038,
+    "seconds": 147.4,
+    "coins": 217,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Mako",
+    "score": 22119,
+    "dist": 7962,
+    "seconds": 147.8,
+    "coins": 257,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Pearl",
+    "score": 12757,
+    "dist": 7962,
+    "seconds": 147.8,
+    "coins": 197,
+    "surfboard": "longboard"
+   },
+   {
     "name": "Bolt",
-    "score": 9821,
+    "score": 9866,
     "dist": 7311,
     "seconds": 137.2,
-    "coins": 126,
+    "coins": 128,
     "surfboard": "longboard"
    },
    {
     "name": "Tiki",
-    "score": 9897,
+    "score": 9907,
     "dist": 5712,
     "seconds": 116,
-    "coins": 166,
+    "coins": 167,
     "surfboard": "longboard"
    },
    {
@@ -965,87 +973,79 @@
     "seconds": 95.3,
     "coins": 71,
     "surfboard": "longboard"
-   },
-   {
-    "name": "Mako",
-    "score": 13499,
-    "dist": 4164,
-    "seconds": 91.8,
-    "coins": 133,
-    "surfboard": "longboard"
    }
   ],
   [
    {
-    "name": "Shelly",
-    "score": 16263,
-    "dist": 11823,
-    "seconds": 200.2,
-    "coins": 244,
-    "surfboard": "longboard"
-   },
-   {
-    "name": "Pearl",
-    "score": 16558,
-    "dist": 10063,
-    "seconds": 175.1,
-    "coins": 347,
-    "surfboard": "longboard"
-   },
-   {
-    "name": "Reef",
-    "score": 16327,
-    "dist": 8740,
-    "seconds": 157.1,
-    "coins": 300,
-    "surfboard": "longboard"
-   },
-   {
-    "name": "Coach Kai",
-    "score": 24184,
-    "dist": 8418,
-    "seconds": 152.6,
-    "coins": 330,
+    "name": "Luna",
+    "score": 29583,
+    "dist": 14028,
+    "seconds": 227.4,
+    "coins": 415,
     "surfboard": "longboard"
    },
    {
     "name": "Nalu",
-    "score": 23097,
-    "dist": 8007,
-    "seconds": 148.4,
-    "coins": 318,
+    "score": 26087,
+    "dist": 11502,
+    "seconds": 192.9,
+    "coins": 433,
     "surfboard": "longboard"
    },
    {
-    "name": "Luna",
-    "score": 18589,
-    "dist": 7779,
-    "seconds": 145.3,
-    "coins": 284,
-    "surfboard": "longboard"
-   },
-   {
-    "name": "Mako",
-    "score": 12447,
-    "dist": 5232,
-    "seconds": 108.9,
-    "coins": 224,
+    "name": "Shelly",
+    "score": 14048,
+    "dist": 10343,
+    "seconds": 180.4,
+    "coins": 228,
     "surfboard": "longboard"
    },
    {
     "name": "Tiki",
-    "score": 10270,
-    "dist": 5090,
-    "seconds": 106.7,
-    "coins": 178,
+    "score": 17803,
+    "dist": 10343,
+    "seconds": 178.9,
+    "coins": 331,
     "surfboard": "longboard"
    },
    {
     "name": "Bolt",
-    "score": 8737,
+    "score": 7367,
     "dist": 4947,
     "seconds": 104.5,
-    "coins": 134,
+    "coins": 122,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Coach Kai",
+    "score": 13264,
+    "dist": 4947,
+    "seconds": 104.5,
+    "coins": 201,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Mako",
+    "score": 13925,
+    "dist": 4798,
+    "seconds": 102.2,
+    "coins": 186,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Pearl",
+    "score": 7807,
+    "dist": 4167,
+    "seconds": 91.9,
+    "coins": 184,
+    "surfboard": "longboard"
+   },
+   {
+    "name": "Reef",
+    "score": 9253,
+    "dist": 4153,
+    "seconds": 91.7,
+    "coins": 170,
     "surfboard": "longboard"
    }
   ]

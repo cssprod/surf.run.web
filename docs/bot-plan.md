@@ -64,6 +64,14 @@ its box; nothing hidden under the safe area or the control cluster; screens
 open within 300 ms; the save is the same after a round trip through screens
 that should not change it.
 
+**Built:** `tools/playtest/crawl.mjs` (needs `npm run dev`; do not edit files
+while it runs, a hot reload breaks the walk). It reads each screen's buttons
+from the page, so new screens are crawled without changes. Findings fixed:
+segmented buttons under 44 px wide (Tilt, 42); Settings opened from Pause
+needed Escape twice to leave the run (crawler fixed, not a bug: Back goes to
+Pause). False alarms removed: switches are tapped on their whole label row;
+buttons are measured after their entrance animation.
+
 ## 3. Interruption bot (browser)
 What a phone does to a game: the app goes to the background (visibility),
 the screen rotates, the browser blurs, a call takes the audio, the page is
@@ -87,6 +95,19 @@ is the evidence for tuning thresholds (`padSwipePx`, `spinFlickPx`,
 `flipPx`, the steering zone), and a test keeps every action above a floor at
 "average thumb" noise.
 
+**Built:** `web/test/thumbs.test.ts` (table in `docs/thumbs.txt`,
+`THUMBS_WRITE=1`). Every air trick by touch on a plain lip air, both
+directions, seeded wobble, over flick speeds, circle sizes and speeds, push
+distances and start times. Found: a spin started more than about 200 ms
+after the lip silently did nothing (the sim's guard refuses a turn that will
+not fit) and drawn circles failed from about 130 ms. Fixed by faster turns
+(`spinRateDeg` 500 to 600, `flipRateDeg` 560 to 640): flicks now land up to
+about 270 ms, circles up to 200 ms, flips up to 300 ms. A refused spin now
+says so (one-time-a-run hint "Too late to spin", `spinRefused`,
+`web/test/late-spin.test.ts`). Still open: a flick under 44 px is not read
+(kept, so steering in the air does not spin), and a flick that starts on the
+very launch frame loses that frame.
+
 ## 5. Save and storage fuzzing (meta)
 Old save versions, truncated and corrupted saves, a full or unavailable
 local storage, two tabs writing at once, the clock moved back and forward
@@ -94,11 +115,24 @@ local storage, two tabs writing at once, the clock moved back and forward
 weekly board). Checks: never a crash, never lost progress beyond the last
 run, never free coins.
 
+**Built:** `meta/test/save-fuzz.test.ts`. 400 seeded damages of a lived-in
+save, then two days of play on each. Found: negative or fractional coins,
+gems, xp and runs survived the repair (a save could owe money). `migrate` now
+keeps every count whole and at least 0, and volumes and sensitivity inside
+the sliders' range. The clock test (back and forward) found nothing.
+
 ## 6. Endless and Daily sweeps
 A seed sweep (thousands of seeds) with the three career players: no
 impossible patterns, a difficulty curve that rises smoothly, no dull
 stretches (several seconds with nothing to do), and Daily seeds within a
 fair band of each other.
+
+**Built:** `sim/test/endless-sweep.test.ts` (`SWEEP_PRINT=1` prints the
+numbers). 500 Endless seeds built: found stretches of 20 to 55 s with nothing
+to do, because Endless drew Sunset Cove's teaching chunks again mid-run. The
+tutorial level now only opens the run (sim-spec 11); the worst stretch is
+7.2 s. 30 Daily seeds played by three Regular players each: the hardest Daily
+goes 4.1 km against a median of 8.2 km (floor: 40% of the median).
 
 ## 7. Clarity bot (does the game say it before it hurts)
 For every wipeout in every bot run: was there a warning chip or a visible
@@ -106,6 +140,20 @@ hazard long enough before it at that speed? Every tutorial prompt appears
 before the first time it is needed, never over another prompt, never on a
 screen the player cannot read in time. Feeds the level overrides and the
 prompt table.
+
+**Built so far:** `tools/hotspots.ts`, a human-like player (the planner
+following coins, short sight, a 0.25 s reaction delay) that counts wipeouts
+per metre. On the levels the first beta tester played it ranked his repeat
+spot (Sunset Cove 1312 m) first. From the beta log and this bot:
+- toasts over the water hid the hazards they came before (moved to the sky);
+- the camera hid a centre rock behind the rider (raised, looks further);
+- Sunset Cove's full ramp rows (open edges now) and a missing pointer to the
+  ramp (RAMP arrow chip);
+- coin lines that led into buoys and rocks (rule `lure`: lines bend round);
+- coin lines that end before a ramp row (ramp lead-in coins).
+Still the top spot: Sunset Cove 1312 m, a rock in the middle lane where a
+rider settles when steering stops; judge it from the next beta logs, now
+that it shows 2 s ahead.
 
 ## 8. Long-session performance (browser)
 A 20-minute Endless run and 50 menu round trips: frame time trend, memory

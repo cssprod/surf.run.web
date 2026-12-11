@@ -69,7 +69,13 @@ and must replay recorded web runs exactly. The rules are `handoff/sim-spec.md`.
   (needs `npm run dev` and Playwright; not part of `npm test`): `touch-run`,
   `sound` (volume sliders), `export` (beta export). `career.ts` career bots
   live through the real meta-game day by day (`sim/test/career.test.ts`,
-  report `docs/career.txt`). `docs/bot-plan.md` is the bug-hunt plan. Also `par.ts`, `rivals.ts`, `level-lint.ts`; `probes.ts` rule-probe levels for
+  report `docs/career.txt`). `hotspots.ts` a coin-following, late-reacting
+  player that counts wipeouts per metre (where humans will wipe).
+  `playtest/crawl.mjs` taps every screen at four sizes.
+  `web/test/thumbs.test.ts` success rate of each air trick by touch;
+  `meta/test/save-fuzz.test.ts` damaged saves; `sim/test/endless-sweep.test.ts`
+  Endless quiet stretches and Daily fairness. `docs/bot-plan.md` is
+  the bug-hunt plan. Also `par.ts`, `rivals.ts`, `level-lint.ts`; `probes.ts` rule-probe levels for
   the golden replays.
 - `web/src/track.ts` local beta event log; `tools/beta-report.mjs` turns
   exports into the Phase 3 gate numbers. `docs/beta-plan.md` is the procedure.
@@ -96,6 +102,9 @@ and must replay recorded web runs exactly. The rules are `handoff/sim-spec.md`.
   6.5): no rule or tuning change may let the rider stay at the top doing
   tricks, or finish a level after the first by holding one side (the
   `levels` test tries every board).
+- Coins lead to safety: no coin line leads into a hard hazard (generator step
+  `unlure`, lint rule `lure`) and coins lead onto each ramp (`rampLeadIn`).
+  Toasts and chips sit in the sky, never over the water ahead.
 - New mechanics: rule in `sim/` with a test and a line in `sim-spec.md`,
   constants in `tuning.json`, visual in `web/src/scene/`. Any randomness must
   come from a seeded RNG (`sim/src/hash.ts`).
