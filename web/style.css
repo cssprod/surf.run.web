@@ -287,6 +287,7 @@ h3.out, h3.section { margin: 6px 0 0; font-size: 24px; --stroke: 4.5px; --drop: 
   .homebar { gap: 6px; } .homebar .group { gap: 8px; }
   .homebar .group:first-child { flex-direction: column; align-items: flex-start; gap: 4px; }
   .homebar .cur { height: 32px; } .homebar .cur b { font-size: 16px; }
+  .home img.emblem { width: min(80vw, 40vh); margin-top: 0; }
   .settings label.stat:has(.seg) { flex-wrap: wrap; row-gap: 4px; } .settings label.stat .seg { margin-left: auto; }
 }
 .home .emblem { width: min(92vw, 50vh, 600px); margin-top: min(1.5vh, 12px); }

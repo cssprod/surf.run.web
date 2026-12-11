@@ -131,6 +131,12 @@ for (const sizeName of pick) {
           // a range input's box is the track: judge its height by the thumb, which the kit makes 28 px+ with padding
           const minH = e.type === 'range' ? 24 : 44;
           if (q.width < 43.5 || q.height < minH - 0.5) small.push(`${lab(e)} ${Math.round(q.width)}x${Math.round(q.height)}`);
+          // a control below the bottom (or above the top) that no scroller can bring into view
+          if (q.bottom > vh + 1 || q.top < -1) {
+            let p = e.parentElement, scroller = false;
+            while (p) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) { scroller = true; break; } p = p.parentElement; }
+            if (!scroller && document.scrollingElement.scrollHeight <= vh) outside.push(`${lab(e)} y ${Math.round(q.top)}..${Math.round(q.bottom)}`);
+          }
         }
         for (const e of document.querySelectorAll('#screen *')) {
           if (e.getClientRects().length === 0) continue;
