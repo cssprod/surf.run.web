@@ -90,6 +90,13 @@ export class Fx {
         else if (TRICKS.flip.level <= t.trickLevel) this.prompts.maybeHint('hint.flip', now);
       }
     }
+    if (ev & EV.SNAP) {
+      // the lip did not throw him: he has not been down the face since the last lip air
+      a.play('spray');
+      vibrate('tap');
+      this.toasts.show(now, 'RIDE DOWN FIRST', '', PRIO.info);
+      this.prompts.maybeHint('hint.snap', now);
+    }
     if (ev & EV.PERFECT) {
       a.play('perfect');
       vibrate('land');

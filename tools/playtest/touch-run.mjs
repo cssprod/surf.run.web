@@ -285,6 +285,47 @@ for (const [name, w, h, side] of SIZES) {
   console.log(`     ${name}: frame time (software renderer, for comparison only) median ${ft.med.toFixed(1)} ms, p95 ${ft.p95.toFixed(1)} ms`);
   await page.screenshot({ path: `${out}/${name}-run.png` });
   await liftAll();
+
+  // ---- wipeout, revive or retry, and the results screen, all by touch
+  const tapAct = async (act) => {
+    const r = await page.evaluate((a) => { const e = document.querySelector(`#screen [data-act="${a}"], #screen [data-act^="${a}:"]`); if (!e || e.disabled) return null; const q = e.getBoundingClientRect(); return q.width ? { x: q.left + q.width / 2, y: q.top + q.height / 2, w: q.width, h: q.height } : null; }, act);
+    if (!r) return false;
+    await page.touchscreen.tap(r.x, r.y);
+    return true;
+  };
+  const smallOn = async (label) => {
+    const small = await page.evaluate(() => [...document.querySelectorAll('#screen button, #screen [data-act]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.width < 40 || r.height < 40); }).map((e) => `${e.dataset.act ?? e.id}:${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
+    if (small.length) check(`touch targets on '${label}' are at least 40 px`, false, small.slice(0, 6).join(' '));
+  };
+  // ride the right wall with a thumb held until something ends the run (rocks and the lip see to it), or two minutes pass
+  if ((await S()).phase !== 'run') await start();
+  await down(1, sx(0.5), steerY);
+  s = await until((z) => z.phase === 'wiped' || z.phase === 'over', 120000, 200);
+  await up(1);
+  if (s && s.phase === 'wiped') {
+    await sleep(900);
+    await page.screenshot({ path: `${out}/${name}-wipeout.png` });
+    await smallOn('wipeout');
+    const ticks = s.st.tick;
+    check('the wipeout screen offers retry by touch', await tapAct('retry'));
+    s = await until((z) => z.phase === 'run' && z.st && z.st.tick < ticks && z.st.mode === 'ride', 8000);
+    check('retry starts a fresh run', !!s);
+    s = await until((z) => z.c && !z.c.crouch && !z.c.jump && !z.c.grab && Math.abs(z.c.steer) < 0.3, 1000);
+    check('nothing is held at the start of the retry', !!s);
+  } else check('the run ended in a wipeout or a finish', !!s, s ? s.phase : 'still riding');
+  // to the finish line: skip ahead (a debug hook), ride the last stretch
+  if ((await S()).phase === 'run') {
+    await page.evaluate(() => { const s = window.__surf; s.debug.warp(s.course.length - 120); });
+    s = await until((z) => z.phase === 'over' || z.phase === 'wiped', 30000, 100);
+    if (s && s.phase === 'wiped') { await sleep(600); await tapAct('results'); s = await until((z) => z.phase === 'over', 5000); }
+    check('the run reaches the results screen', !!s && s.phase === 'over');
+    await sleep(2500);
+    await page.screenshot({ path: `${out}/${name}-results.png` });
+    await smallOn('results');
+    check('results offers the menu by touch', await tapAct('menu'));
+    s = await until((z) => z.phase === 'menu', 5000);
+    check('and the menu comes back', !!s);
+  }
   await ctx.close();
 }
 await browser.close();

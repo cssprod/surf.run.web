@@ -21,7 +21,7 @@ import { computePar } from '../../tools/par';
 import { ENDLESS_SEED, RIVALS, buildRivals, endlessBoard, levelBoard, practiceSeed } from '../../tools/rivals';
 import type { RivalTable } from '../../meta/src/types';
 import {
-  DEFAULT_TUNING, EV, STOCK, compileLevel, createState, decodeFrames, quantize, replayMatches, runReplay, score, step,
+  BOARDS, DEFAULT_TUNING, EV, STOCK, applyLoadout, compileLevel, createState, decodeFrames, quantize, replayMatches, runReplay, score, step,
   type Course, type LevelData, type Replay, type Tuning,
 } from '../src/index';
 
@@ -83,6 +83,20 @@ describe.each(ALL_LEVELS.map((L, i) => [L.id, L, i] as const))('%s', (_id, L: Le
       expect(finished, `${name}: lines that finish`).toEqual([]);
       if (index > 0) expect(runBot(c, t, yoyoBot()).end.mode, `${name}: yo-yo`).toBe('wiped');
     }
+  }, SLOW);
+
+  it(index === 0 ? 'holding one side is allowed to finish the first level' : 'holding one side never finishes: any steady steer, any board', () => {
+    if (index === 0) return;
+    // found by the bots: a held steer used to bounce from lip air to lip air over everything
+    const boards: Array<[string, Tuning]> = [...TUNINGS, ...BOARDS.map((b) => [b.id, applyLoadout(DEFAULT_TUNING, b, {}, 99, 2)] as [string, Tuning])];
+    const finished: string[] = [];
+    for (const [name, t] of boards) {
+      const c = compileLevel(L, t);
+      for (const steer of [-1, -0.75, -0.5, 0.5, 0.75, 1]) {
+        if (runBot(c, t, () => ({ steer, jump: false, crouch: false, revive: false, spin: 0, flip: 0, grab: false })).end.mode === 'done') finished.push(`${name} at ${steer}`);
+      }
+    }
+    expect(finished, 'held steers that finish').toEqual([]);
   }, SLOW);
 
   it('tubes: the loop bot takes >= 80% of the tube coins; a required loop needs the loop and has margin on the Longboard', () => {

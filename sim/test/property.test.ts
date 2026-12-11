@@ -120,6 +120,10 @@ function checkInvariants(prev: SimState, st: SimState, c: Course, t: Tuning): vo
   if (prev.mode === 'air' && prev.launch === 'lip' && st.mode === 'ride' && wallFrac(st.x, t) > 0.5) {
     throw new Error(`a lip air landed ${wallFrac(st.x, t).toFixed(3)} up the wall`);
   }
+  // the lip launches once per trip up the face (6.5): a lip launch needs an armed lip and disarms it;
+  // an unarmed rider has not been below the re-arm line; a snap is a riding rider turned back at the lip
+  if ((st.ev & EV.LAUNCH) && st.launch === 'lip' && (!prev.lipArmed || st.lipArmed) && !(prev.mode === 'wiped')) throw new Error('a lip launch without an armed lip');
+  if (st.ev & EV.SNAP && (st.mode !== 'ride' || prev.lipArmed || st.lipArmed)) throw new Error('a snap with an armed lip or off the water');
   // a spin never stumbles: a stumble on a landing tick needs an unfinished flip or a soft item hit this tick
   if ((st.ev & EV.STUMBLE) && (st.ev & EV.LAND)) {
     const soft = st.hits.some((h) => c.items[h]!.t === 'kelp' || c.items[h]!.t === 'jelly');

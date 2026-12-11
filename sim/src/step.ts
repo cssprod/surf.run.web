@@ -29,7 +29,7 @@ export function createState(c: Course, t: Tuning = DEFAULT_TUNING): SimState {
     s, v, x: 0, vx: 0, h: 0, vh: 0,
     seg, nextItem, speedLevel: Math.floor(s / t.speedStepDist),
     crouch: false, duckT: 0, duckCd: 0, jumpHeld: false, jumpBuf: 0, charge: 0,
-    launch: '', launchTick: 0, launchVy: 0, perfect: false, lipSide: 0,
+    launch: '', launchTick: 0, launchVy: 0, perfect: false, lipSide: 0, lipArmed: true,
     spin: 0, flip: 0, spinDir: 1, grabTicks: 0,
     points: 0, coins: 0, gems: 0, gemMask: 0,
     combo: 0, comboT: 0, bestCombo: 0,
@@ -143,21 +143,30 @@ export function step(prev: SimState, input: Input, t: Tuning, c: Course): SimSta
       st.x = side * W;
       if (!noLaunch && st.vx * side >= t.lipMinSpeed) {
         st.vx = -side * t.lipKick;
-        launch(st, 'lip', t.lipVy, t);
-        st.lipSide = side;
-        if (side > 0) st.nLipR += 1; else st.nLipL += 1;
+        if (st.lipArmed) {
+          launch(st, 'lip', t.lipVy, t);
+          st.lipSide = side;
+          st.lipArmed = false;
+          if (side > 0) st.nLipR += 1; else st.nLipL += 1;
+        } else {
+          // not ridden down the face since the last lip air: a snap off the top, no air
+          st.ev |= EV.SNAP;
+        }
       } else {
         st.vx = 0;
       }
+    } else if (!st.lipArmed && Math.abs(st.x) - t.floorHalf <= t.lipRearmFrac * (W - t.floorHalf)) {
+      st.lipArmed = true;
     }
   } else {
-    if (st.launch === 'hop' && st.tick - st.launchTick <= t.perfectEarlyTicks && Math.abs(st.x) >= W && !noLaunch) {
+    if (st.launch === 'hop' && st.lipArmed && st.tick - st.launchTick <= t.perfectEarlyTicks && Math.abs(st.x) >= W && !noLaunch) {
       const side = st.x < 0 ? -1 : 1;
       if (st.vx * side >= t.lipMinSpeed) {
         st.x = side * W;
         st.vx = -side * t.lipKick;
         launch(st, 'lip', t.lipVy, t, true);
         st.lipSide = side;
+        st.lipArmed = false;
         if (side > 0) st.nLipR += 1; else st.nLipL += 1;
       }
     }
@@ -278,6 +287,7 @@ function revive(prev: SimState, t: Tuning, c: Course): SimState {
   // a wipeout in the air leaves the air's state behind: the revived rider is riding, with no air
   st.launch = '';
   st.lipSide = 0;
+  st.lipArmed = true;
   st.spin = 0;
   st.flip = 0;
   st.grabTicks = 0;

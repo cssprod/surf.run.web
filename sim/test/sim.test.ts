@@ -889,14 +889,45 @@ describe('9.1 air tricks', () => {
     // the launch tick itself has no air move, so one tick less than the air time
     expect(W - plain.x).toBeCloseTo(lipArcX(airTicks(T.lipVy, T) - 1, T), 6);
   });
-  it('the lip drop: the same lip cannot be chained (a second launch needs the climb back)', () => {
+  it('the lip launches once per trip up the face: held against the lip, the second contact is a snap, not an air', () => {
     const c = one([]);
     const r = play(c, () => ({ steer: 1 }), T, { max: 600 });
-    const launches = r.states.filter((s) => s.ev & EV.LAUNCH).map((s) => s.tick);
-    expect(launches.length).toBeGreaterThan(1);
-    const air = airTicks(T.lipVy, T);
-    // from the landing the rider needs at least 0.35 s of climbing before the lip throws again
-    for (let i = 1; i < launches.length; i++) expect(launches[i]! - launches[i - 1]! - air).toBeGreaterThanOrEqual(0.35 * T.tickHz);
+    const launches = r.states.filter((s) => s.ev & EV.LAUNCH);
+    const snaps = r.states.filter((s) => s.ev & EV.SNAP);
+    expect(launches.length).toBe(1);
+    // one snap, and after it the rider is left riding the crest (he arrives too slowly to be thrown again)
+    expect(snaps.length).toBeGreaterThanOrEqual(1);
+    expect([r.end.mode, r.end.x, r.end.vx]).toEqual(['ride', W, 0]);
+    for (const s of snaps) {
+      // turned back down the face, still riding, and never lower than the re-arm line
+      expect([s.mode, s.x, s.vx]).toEqual(['ride', W, -T.lipKick]);
+      expect(s.lipArmed).toBe(false);
+    }
+    for (const s of r.states) if (s.tick > launches[0]!.tick && s.mode === 'ride') expect(wallFrac(s.x, T)).toBeGreaterThan(T.lipRearmFrac);
+  });
+  it('riding down into the lower part of the face arms the lip again, for either lip', () => {
+    const c = one([]);
+    for (const next of [1, -1]) {
+      let phase = 0;
+      const r = play(c, (s) => {
+        if (phase === 0 && s.mode === 'air') phase = 1;                       // first launch, off the right lip
+        else if (phase === 1 && s.mode === 'ride') phase = 2;                 // landed: ride down
+        else if (phase === 2 && wallFrac(s.x, T) <= T.lipRearmFrac) phase = 3; // low enough: go for the next lip
+        return { steer: phase === 0 ? 1 : phase === 3 ? next : phase === 2 ? -1 : 0 };
+      }, T, { max: 900 });
+      const launches = r.states.filter((s) => s.ev & EV.LAUNCH);
+      expect(launches.length).toBeGreaterThanOrEqual(2);
+      expect(Math.sign(launches[1]!.x)).toBe(next);
+      expect(r.states.some((s) => s.ev & EV.SNAP && s.tick < launches[1]!.tick)).toBe(false);
+    }
+  });
+  it('a ramp launches whether the lip is armed or not, and a revive arms it', () => {
+    const c = one([{ t: 'ramp', s: 200, x: fx(W - 4) }]);
+    const from = play(c, () => ({ steer: 1 }), T, { until: (s) => s.mode === 'ride' && !s.lipArmed }).end;
+    expect(from.lipArmed).toBe(false);
+    const r = play(c, (s) => ({ steer: holdSteer(W - 4, 0, T) + (W - 4 - s.x) * 0.5 }), T, { from, until: (s) => s.mode === 'air' && s.launch === 'ramp', max: 900 });
+    expect(r.end.launch).toBe('ramp');
+    expect(createState(c, T).lipArmed).toBe(true);
   });
   it('ramp, vent and hop airs have no lip drop', () => {
     const c = one([{ t: 'ramp', s: 30, x: 0 }]);

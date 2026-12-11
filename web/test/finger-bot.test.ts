@@ -129,6 +129,9 @@ function fingerRun(c: Course, t: Tuning, bot: Bot, revives = 0, check?: (i: Inpu
     st = step(st, i, t, c);
   }
   hand.liftAll();
+  // a trick recognised before the fingers lifted is finished in the air (by design); on the water nothing may remain
+  r.c.setRider('ride', st.x, 0);
+  r.c.setAir('', 0, 0);
   const rest = r.tick();
   expect([rest.jump, rest.crouch, rest.grab, rest.spin, rest.flip], 'everything released at the end').toEqual([false, false, false, 0, 0]);
   expect([r.c.state.padHeld, r.c.state.padJump, r.c.state.grabButton]).toEqual([false, false, false]);

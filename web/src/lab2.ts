@@ -61,7 +61,7 @@ function makeState(): SimState {
     tick: 0, mode: 'ride', cause: '', ev: 0, hits: [],
     s: 0, v: 45, x: 0, vx: 0, h: 0, vh: 0, seg: 0, nextItem: 0, speedLevel: 0,
     crouch: false, duckT: 0, duckCd: 0, jumpHeld: false, jumpBuf: 0, charge: 0,
-    launch: '', launchTick: 0, launchVy: 0, perfect: false, lipSide: 0, spin: 0, flip: 0, spinDir: 1, grabTicks: 0,
+    launch: '', launchTick: 0, launchVy: 0, perfect: false, lipSide: 0, lipArmed: true, spin: 0, flip: 0, spinDir: 1, grabTicks: 0,
     points: 0, coins: 0, gems: 0, gemMask: 0, combo: 0, comboT: 0, bestCombo: 0, lastTrick: 0, lastLabel: '', prevLabel: '',
     shield: 0, foilT: 0, magnetT: 0, nitroT: 0, invulnT: 0, foamT: 0, pushV: 0, pushEnd: 0,
     tubeK: 0, inTube: false, tubeTravel: 0, tubeLoops: 0, tubeOpen: false, tubeWarned: -1,

@@ -88,8 +88,11 @@ and must replay recorded web runs exactly. The rules are `handoff/sim-spec.md`.
 - `npm run handoff` regenerate `handoff/` (add `-- --frozen` after the tuning freeze)
 
 ## Rules
-- A lip air always travels down the face (`lipDropSpeed`, sim-spec 6.4): no
-  rule or tuning change may let the rider land back on the lip.
+- A lip air always travels down the face (`lipDropSpeed`, sim-spec 6.4) and
+  the lip launches once per trip up the face (`lipArmed`, `lipRearmFrac`,
+  6.5): no rule or tuning change may let the rider stay at the top doing
+  tricks, or finish a level after the first by holding one side (the
+  `levels` test tries every board).
 - New mechanics: rule in `sim/` with a test and a line in `sim-spec.md`,
   constants in `tuning.json`, visual in `web/src/scene/`. Any randomness must
   come from a seeded RNG (`sim/src/hash.ts`).

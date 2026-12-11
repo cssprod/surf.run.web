@@ -239,6 +239,7 @@ interface SimState {
   charge: number;                // ticks crouch has been held riding, at most chargeTicksFull
   launch: Launch; launchTick: number; launchVy: number; perfect: boolean;
   lipSide: number;       // the lip a lip air left (-1 left, 1 right), else 0 (the lip drop, 6.4)
+  lipArmed: boolean;     // the lip will launch (6.5); starts true
   spin: number; flip: number; spinDir: number; grabTicks: number;
   points: number; coins: number; gems: number; gemMask: number;
   combo: number; comboT: number; bestCombo: number;
@@ -258,7 +259,7 @@ interface SimState {
 const EV = { LAUNCH: 1, LAND: 2, WIPE: 4, FINISH: 8, PICKUP: 16, STUMBLE: 32, SHIELD: 64, REVIVE: 128,
   SPEEDUP: 256, TUBE_WARN: 512, TUBE_IN: 1024, LOOP: 2048, TUBE_OPEN: 4096, TUBE_OUT: 8192,
   PERFECT: 16384, NEAR: 32768, SMASH: 65536, LEAP: 131072, DODGE: 262144, BOOST: 524288,
-  COMBO_BREAK: 1048576, PUSH: 2097152 };
+  COMBO_BREAK: 1048576, PUSH: 2097152, SNAP: 4194304 };
 ```
 `createState(course, t)`: everything 0, `''`, `false` or -1 (`leapItem`,
 `tubeWarned`), except `mode = 'ride'`, `spinDir = 1`,
@@ -382,14 +383,27 @@ and the input layer (they are not called by `step`):
   `tubeLoops >= segs[seg].tubeLoops` and not `tubeOpen`: `tubeOpen = true`,
   set `TUBE_OPEN`. `bestTubeLoops = max(bestTubeLoops, tubeLoops)`.
 - Riding, not `inTube`, `|x| >= W`: let `side = sign(x)`.
-  If not `noLaunch` and `vx * side >= lipMinSpeed` (4): **lip launch**:
-  `x = side * W`, `vx = -side * lipKick` (7.5), `launch('lip', lipVy)` (13),
-  then `lipSide = side`, `nLipR` or `nLipL` += 1. Otherwise `x = side * W`, `vx = 0` (you ride the
-  crest; nobody launches by drifting, and never while a tube is forming).
-- In the air: if `launch == 'hop'` and `tick - launchTick <= perfectEarlyTicks`
+  `x = side * W`. If not `noLaunch` and `vx * side >= lipMinSpeed` (4):
+  `vx = -side * lipKick` (7.5), and
+  - `lipArmed`: **lip launch**: `launch('lip', lipVy)` (13), then
+    `lipSide = side`, `lipArmed = false`, `nLipR` or `nLipL` += 1;
+  - not `lipArmed`: **a snap**: no air, set `SNAP` (the rider is turned back
+    down the face).
+  Otherwise `vx = 0` (you ride the crest; nobody launches by drifting, and
+  never while a tube is forming).
+- Riding, not `inTube`, `|x| < W`, not `lipArmed`, and
+  `|x| - floorHalf <= lipRearmFrac * (W - floorHalf)` (0.3: the lower 30% of
+  the face, or the floor): `lipArmed = true`. **The lip launches once per
+  trip up the face**: after a lip air the rider must ride down into the lower
+  part of the wave before either lip launches again (ramps and vents always
+  launch). Together with the lip drop (6.4) this is what stops a rider from
+  staying at the top doing tricks, and from finishing a level by holding one
+  side.
+- In the air: if `lipArmed` and `launch == 'hop'` and `tick - launchTick <= perfectEarlyTicks`
   (12) and `|x| >= W` and `vx * sign(x) >= lipMinSpeed` and not `noLaunch`:
   the hop becomes a perfect lip launch (`x = side * W`, `vx = -side * lipKick`,
-  `launch('lip', lipVy)` with `perfect` forced, then `lipSide = side`). Then
+  `launch('lip', lipVy)` with `perfect` forced, then `lipSide = side`,
+  `lipArmed = false`). Then
   clamp `x` to `[-W, W]`.
 
 `launch(kind, vy)`: `mode = 'air'`, `launch = kind`, `launchTick = tick`,
@@ -604,7 +618,7 @@ On a wiped state with `input.revive` and `revives < reviveMax`: `tick += 1`,
 `mode = 'ride'`, `cause = ''`, `h = vh = vx = 0`,
 `x = clamp(x, -a, a)`, `v = cruise * reviveSpeedMul` (0.8),
 `invulnT = reviveGrace` (2.5), `foamT = 0`, `duckT = 0`, `launch = ''`,
-`lipSide = 0`, `spin = flip = 0`, `grabTicks = 0` (a wipeout in the air
+`lipSide = 0`, `lipArmed = true`, `spin = flip = 0`, `grabTicks = 0` (a wipeout in the air
 leaves no air behind), `combo = 0`,
 `comboT = 0`, `tubeOpen = true`, `leapItem = -1`, `revives += 1`,
 `ev = REVIVE`, `hits = []`. Exactly these fields: everything else (`s`,
@@ -1172,7 +1186,7 @@ Units: (w) world metres, (a) authored metres, (r) reference metres across the
 channel, (s) seconds; speeds m/s; plain numbers are factors or counts.
 - World: `tickHz 60, refRadius 4, floorHalf 5.5 (r), wallRadius 6.6 (r), lipAngleDeg 100, lengthScale 3.5, speedScale 3.5, waveSpeed 12, tubeLead 80 (w), tubeWarn 3 (s), tubeLaunchMaxK 0.5, tubeSlideMul 0.5, tubeExitGrace 1.2 (s), viewScaleBlend 40 (w, view only)`.
 - Speed: `speedRelax 1.2, speedStepDist 400 (w), levelSpeedStep 1.5, speedCap 70, endlessWaveSpeed 10, endlessSpeedStep 2.5, overdriveStep 1, overdriveDist 1000 (w), speedMax 80, nitroMul 1.5, stumbleSpeedMul 0.75, reviveSpeedMul 0.8`.
-- Steering: `steerSpeed 15, steerRate 11, steerReverseMul 1.5, crouchSpeedMul 1.75, crouchRateMul 2, duckTime 0.8 (s), duckRearm 0.3 (s), wallSlide 7, airSteerSpeed 10, airSteerRate 6.5, lipMinSpeed 4, lipKick 7.5, lipDropSpeed 7.5, lipLandMargin 1.5 (r)`.
+- Steering: `steerSpeed 15, steerRate 11, steerReverseMul 1.5, crouchSpeedMul 1.75, crouchRateMul 2, duckTime 0.8 (s), duckRearm 0.3 (s), wallSlide 7, airSteerSpeed 10, airSteerRate 6.5, lipMinSpeed 4, lipKick 7.5, lipDropSpeed 7.5, lipRearmFrac 0.3, lipLandMargin 1.5 (r)`.
 - Air: `jumpVy 11, gravity 30, jumpBufferTicks 12, chargeTicksFull 48, chargeJumpMul 1.1, lipVy 13, rampVy 15, ventVy 17, perfectMul 1.2, perfectEarlyTicks 12, perfectLateTicks 6, perfectBonus 50`.
 - Tricks and combo: `spinRateDeg 500, flipRateDeg 560, squareRateDeg 500, landToleranceDeg 45, cleanLandDeg 12, cleanBonus 100, staleMul 0.5, grabScorePerSec 300, grabMinTicks 10, grabIndex 1, trickLevel 99, comboTime 5 (s), comboStep 0.5, comboMax 5`.
 - Score: `coinScore 10, gemScore 100, tubeLoopScore 500, nearMissScore 25, smashScore 50, sharkDodgeScore 100, boltScore 100, waxFullScore 100, finishBonus 500`.

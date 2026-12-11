@@ -41,6 +41,7 @@ export const PROMPTS: Record<string, PromptDef> = {
   'hint.loop': { icon: 'loop', text: { touch: 'Steer up the wall and keep going round: LOOP IT!' } },
   'hint.shark': { icon: 'crouch', text: { touch: 'Shark leaping! Press the POWER pad to duck', keys: 'Shark leaping! S to duck', pad: 'Shark leaping! B to duck' } },
   'hint.spin': { icon: 'spin', text: { touch: 'In the air: draw a circle with your steering thumb to spin!', keys: 'In the air: hold Q or E to spin', pad: 'In the air: hold LB or RB to spin', tilt: 'In the air: draw a circle on the screen to spin' } },
+  'hint.snap': { icon: 'up', text: { touch: 'One air per climb: ride down the wave, then back up to launch again' } },
   'hint.flip': { icon: 'flip', text: { touch: 'Flips! Flick your steering thumb up (front) or down (back) as you leave the lip', keys: 'Flips! Hold W (front) or S (back) as you leave the lip', pad: 'Flips! Push the stick up (front) or down (back) as you leave the lip', tilt: 'Flips! Flick a finger up (front) or down (back) as you leave the lip' } },
 };
 

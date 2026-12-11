@@ -216,7 +216,7 @@ like the round orange pause button. Icons never rely on colour alone.
 | Bottom left (default) or bottom right (Settings: Controls side) | the control cluster `#ctl`: the POWER pad `#powerpad` (172 x 368 px pill, less on a small screen: at most 34% of the width and 40% of the height, chevrons up, "HOLD / SWIPE UP"; its bar `#powerfill` is the sim's jump charge, gold, glowing when full) and the round GRAB button `#grabbtn` (140 px, at most 27% of the width, beside it toward the middle, bright only in the air) |
 | Bottom corners, behind the buttons | foam froth `#foam` and a draining bar while the foam chases after a stumble |
 | Full screen | `#flash` (lightning, only if Flashes is on), `#fps` |
-With the cluster showing, the picture is slid away from its side (8.5% of the
+With the cluster showing, the picture is slid away from its side (11% of the
 width in portrait, 7% in landscape; `CAMERA_TUNING.padShift*`), so the rider
 is not under the pad when he rides that wall.
 The middle of the screen stays empty. The old lead meter is gone. During the
@@ -268,7 +268,7 @@ the same elements keep their corners; the pad is shorter (150 px). Everything re
 **One scheme is taught: steer with one thumb, act with the other.**
 - **Touch (default).** Hold the left or right side of the screen to steer;
   the newest finger wins. With "Analog touch" on (default) the steer grows
-  with distance from the middle: nothing within 4% of the width, 0.4 just
+  with distance from the middle: nothing within 4% of the width, 0.3 just
   outside it, full at 30% of the width; inside a tube any hold is a full
   hold. **The middle is the middle of the play area beside the power pad**
   (the pad's column is not steering area, so neutral sits under the steering

@@ -17,8 +17,8 @@ describe('touchSteer (pure)', () => {
     expect(touchSteer(200 + 0.04 * W, 0, W, true, 1, false)).toBe(0);
     expect(touchSteer(200 - 0.039 * W, 0, W, true, 1, false)).toBe(0);
   });
-  it('0.4 just outside the dead zone, full at 30% of the width, sign = side', () => {
-    expect(touchSteer(200 + 0.041 * W, 0, W, true, 1, false)).toBeCloseTo(0.4, 1);
+  it('touchMin just outside the dead zone, full at 30% of the width, sign = side', () => {
+    expect(touchSteer(200 + 0.041 * W, 0, W, true, 1, false)).toBeCloseTo(D.touchMin, 1);
     expect(touchSteer(200 + 0.3 * W, 0, W, true, 1, false)).toBeCloseTo(1, 9);
     expect(touchSteer(200 - 0.3 * W, 0, W, true, 1, false)).toBeCloseTo(-1, 9);
     expect(touchSteer(0, 0, W, true, 1, false)).toBe(-1);

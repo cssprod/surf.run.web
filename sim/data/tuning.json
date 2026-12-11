@@ -38,6 +38,7 @@
   "lipMinSpeed": 4,
   "lipKick": 7.5,
   "lipDropSpeed": 7.5,
+  "lipRearmFrac": 0.3,
   "lipLandMargin": 1.5,
   "jumpVy": 11,
   "gravity": 30,

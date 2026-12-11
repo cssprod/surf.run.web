@@ -166,6 +166,8 @@ export interface SimState {
   launch: Launch; launchTick: number; launchVy: number; perfect: boolean;
   /** the lip a lip air left (-1 left, 1 right), 0 otherwise: the lip drop of 6.4 */
   lipSide: number;
+  /** the lip will launch: cleared by a lip launch, set again low on the face (lipRearmFrac) */
+  lipArmed: boolean;
   spin: number; flip: number; spinDir: number; grabTicks: number;
   points: number; coins: number; gems: number; gemMask: number;
   combo: number; comboT: number; bestCombo: number;
@@ -190,7 +192,7 @@ export const EV = Object.freeze({
   LAUNCH: 1, LAND: 2, WIPE: 4, FINISH: 8, PICKUP: 16, STUMBLE: 32, SHIELD: 64, REVIVE: 128,
   SPEEDUP: 256, TUBE_WARN: 512, TUBE_IN: 1024, LOOP: 2048, TUBE_OPEN: 4096, TUBE_OUT: 8192,
   PERFECT: 16384, NEAR: 32768, SMASH: 65536, LEAP: 131072, DODGE: 262144, BOOST: 524288,
-  COMBO_BREAK: 1048576, PUSH: 2097152,
+  COMBO_BREAK: 1048576, PUSH: 2097152, SNAP: 4194304,
 } as const);
 export type EvName = keyof typeof EV;
 
