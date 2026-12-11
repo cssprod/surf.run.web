@@ -7,6 +7,7 @@ import { CAMPAIGN } from '../../../../levels/index';
 import { btn, esc, icon, type IconName } from '../../ui';
 import { hasScreen, register } from '../router';
 import { app } from '../state';
+import { openTrickBook } from './tricks';
 
 let newerAsked = false;
 
@@ -41,7 +42,8 @@ register('home', {
       html: `<div class="home">
         <div class="homebar"><span class="group"><span class="cur"><i class="coin"></i><b class="num">${s.coins.toLocaleString('en-US')}</b></span>
           <span class="cur"><i class="gem"></i><b class="num">${s.gems.toLocaleString('en-US')}</b></span></span>
-          <button class="roundbtn blue sm" data-act="settings" aria-label="Settings">${icon('settings')}</button></div>
+          <span class="group">${hasScreen('tricks') ? `<button class="roundbtn blue sm" data-act="tricks" aria-label="Trick Book">${icon('book')}</button>` : ''}
+          <button class="roundbtn blue sm" data-act="settings" aria-label="Settings">${icon('settings')}</button></span></div>
         <img class="emblem" src="./art/logo-sm.webp" width="760" height="750" alt="Surf Run" />
         <div class="spacer"></div>
         <div class="homeplay">${btn('play', 'Play', { cls: 'primary big wide', icon: 'play' })}
@@ -59,6 +61,7 @@ register('home', {
         shop: () => app.router.show('shop'),
         ranks: () => app.router.show('ranks'),
         settings: () => app.router.show('settings', { back: 'home' }),
+        tricks: () => openTrickBook('home'),
         keepnewer: () => { newerAsked = true; app.router.refresh(); },
         fresh: () => { newerAsked = true; app.store.startFresh(); app.router.refresh(); },
       },

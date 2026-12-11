@@ -23,6 +23,18 @@ const FIRST_NEW = boards.find((b) => b.price > 0);   // the Shortboard, 500 coin
 
 const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : 'n/a');
 const median = (a) => (a.length ? [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] : 'n/a');
+/**
+ * A whole export, or a piece of one copied out of the text box: a run of
+ * events (`{...},{...}`), with or without the closing `]}` (testers paste what
+ * they selected). Unreadable input throws.
+ */
+function parseExport(text) {
+  const t = text.trim();
+  try { return JSON.parse(t); } catch { /* a piece: below */ }
+  let body = t.slice(t.indexOf('{"t":'));
+  body = body.replace(/\]\s*\}\s*$/, '').replace(/,\s*$/, '');
+  return { events: JSON.parse(`[${body}]`) };
+}
 const levels = new Map();
 // level id -> Map(metre -> wipeouts and revives there): the same metre is the same obstacle
 const spots = new Map();
@@ -48,7 +60,7 @@ let custom = 0;
 const count = (m, k) => m.set(k, (m.get(k) ?? 0) + 1);
 
 for (const f of files) {
-  const { events = [] } = JSON.parse(fs.readFileSync(f, 'utf8'));
+  const { events = [] } = parseExport(fs.readFileSync(f, 'utf8'));
   testers += 1;
   const days = [...new Set(events.map((e) => new Date(e.t).toISOString().slice(0, 10)))].sort();
   if (days.length > 1 && new Date(days[1]) - new Date(days[0]) === 864e5) returned += 1;

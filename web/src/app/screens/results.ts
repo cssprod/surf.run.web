@@ -7,6 +7,7 @@ import { TRICKS } from '@sim';
 import { btn, countUp, esc, icon, money, stars } from '../../ui';
 import { hasScreen, register } from '../router';
 import { parOf } from '../runplan';
+import { openTrickBook } from './tricks';
 import { app, deviceNow } from '../state';
 import { controlNames, fmt } from './common';
 
@@ -19,7 +20,7 @@ function trickHow(name: string): string {
   if (!t) return '';
   if (t.kind === 'spin') return `In the air: ${n.spin}`;
   if (t.kind === 'flip') return `In the air: ${name === 'Front Flip' ? n.front : n.back}. Land it!`;
-  return `In the air: ${n.grab} (equip it in the Trick Book)`;
+  return `In the air: ${n.grab}. Your best grab is used, or pick one in the Trick Book.`;
 }
 
 register('results', {
@@ -76,6 +77,7 @@ register('results', {
       for (const name of r.tricksUnlocked) {
         xpHtml += `<div class="card levelup trick"><b class="out">New trick: ${esc(name)}</b><small>${esc(trickHow(name))}</small></div>`;
       }
+      if (r.tricksUnlocked.length && hasScreen('tricks')) xpHtml += btn('tricks', 'Trick Book', { cls: 'sm', icon: 'book' });
     }
 
     // missions: the ones finished by this run, then today's progress
@@ -97,6 +99,7 @@ register('results', {
       retry: () => app.run.start(plan.kind, plan.level),
       menu: () => app.router.show('home'),
       shop: () => app.router.show('shop'),
+      tricks: () => openTrickBook('results'),
       back: () => app.router.show('home'),
     };
     if (next) acts.next = () => app.run.start('level', next);

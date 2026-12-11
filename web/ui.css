@@ -198,7 +198,7 @@
 
 /* --- tabs, segmented control, switch, slider --------------------------------- */
 .tabs, .seg { display: flex; gap: 4px; padding: 4px; border-radius: 18px; background: rgb(13 24 54 / .55); box-shadow: 0 0 0 2.5px var(--outline); }
-.tabs button, .seg button { flex: 1; min-height: 44px; padding: 4px 12px 6px; border: 0; border-radius: 14px; background: transparent; cursor: pointer;
+.tabs button, .seg button { flex: 1; min-width: 48px; min-height: 44px; padding: 4px 12px 6px; border: 0; border-radius: 14px; background: transparent; cursor: pointer;
   font-size: 17px; --stroke: 3.5px; --drop: 2px; opacity: .8; }
 .tabs button[aria-selected='true'], .seg button[aria-pressed='true'] { opacity: 1; background: linear-gradient(var(--orange-hi), var(--orange) 50%, var(--orange-lo));
   box-shadow: inset 0 0 0 2px var(--orange-rim), 0 0 0 2.5px var(--outline), 0 3px 0 2.5px var(--orange-edge); }

@@ -304,3 +304,9 @@ h3.out, h3.section { margin: 6px 0 0; font-size: 24px; --stroke: 4.5px; --drop: 
 #panel .changed { color: var(--sun); }
 #panel input[type=number] { width: 100%; box-sizing: border-box; background: #14427e; color: #fff; border: 1px solid var(--line); border-radius: 4px; font: inherit; }
 #panel button { margin: 8px 8px 8px 0; padding: 4px 12px; font: 600 12px system-ui; color: #fff; background: #14427e; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+/* Trick Book */
+.panel.tricks { align-items: stretch; gap: 10px; text-align: left; }
+.panel.tricks h3 { margin: 8px 0 0; font: 900 20px/1.1 var(--display); color: var(--sun); }
+.panel.tricks .xprow { width: 100%; }
+.li.trick .ic { width: 30px; height: 30px; flex: none; }
+.li.trick.locked { opacity: .55; }

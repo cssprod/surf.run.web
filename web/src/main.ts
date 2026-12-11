@@ -29,6 +29,7 @@ import './app/screens/results';
 import './app/screens/settings';
 import './app/screens/shop';
 import './app/screens/today';
+import './app/screens/tricks';
 import './app/screens/ranks';
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;

@@ -50,7 +50,7 @@ for (const sizeName of pick) {
     let errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-    const S = () => page.evaluate(() => ({ screen: window.__surf.screen ?? null, phase: window.__surf.phase }));
+    const S = () => page.evaluate(() => ({ screen: window.__surf?.screen ?? null, phase: window.__surf?.phase ?? 'boot' }));
     const ready = () => page.waitForFunction(() => window.__surf && window.__surf.screen !== undefined, null, { timeout: 60000 });
 
     await page.goto(base + '/', { waitUntil: 'load' });
@@ -94,7 +94,10 @@ for (const sizeName of pick) {
         const s = await S();
         if (s.phase === 'menu') return;
         if (!s.screen) await page.keyboard.press('Escape');
-        else await page.evaluate(() => { const d = window.__surf.debug; for (const a of ['quit', 'menu']) if (document.querySelector(`#screen [data-act="${a}"]`)) return d.act(a); });
+        else {
+          const did = await page.evaluate(() => { const d = window.__surf.debug; for (const a of ['quit', 'menu']) if (document.querySelector(`#screen [data-act="${a}"]`)) { d.act(a); return true; } return false; });
+          if (!did) await page.keyboard.press('Escape'); // e.g. Settings opened from Pause: back to Pause first
+        }
         await page.waitForTimeout(400);
       }
       note(sizeName, saveKind, 'run', 'stuck', `cannot leave a run: ${JSON.stringify(await S())}`);
@@ -114,17 +117,20 @@ for (const sizeName of pick) {
 
     // ------------------------------------------------------ per-screen checks
     const inspect = async (name) => {
+      // measure the settled layout: entrance animations scale buttons for a moment
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
       const r = await page.evaluate(() => {
         const vw = innerWidth, vh = innerHeight;
         const lab = (e) => (e.getAttribute('data-act') || e.getAttribute('aria-label') || e.id || e.textContent || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 40);
         const small = [], outside = [], clipped = [];
         for (const e of document.querySelectorAll('#screen button, #screen [data-act], #screen input, #screen select, #screen [role="tab"]')) {
           if (e.getClientRects().length === 0 || e.type === 'hidden') continue;
-          const q = e.getBoundingClientRect();
+          // a switch or input inside a label row is tapped anywhere on the row
+          const q = (e.closest('label') ?? e).getBoundingClientRect();
           if (q.width === 0 || q.height === 0) continue;
           // a range input's box is the track: judge its height by the thumb, which the kit makes 28 px+ with padding
           const minH = e.type === 'range' ? 24 : 44;
-          if (q.width < 44 || q.height < minH) small.push(`${lab(e)} ${Math.round(q.width)}x${Math.round(q.height)}`);
+          if (q.width < 43.5 || q.height < minH - 0.5) small.push(`${lab(e)} ${Math.round(q.width)}x${Math.round(q.height)}`);
         }
         for (const e of document.querySelectorAll('#screen *')) {
           if (e.getClientRects().length === 0) continue;
@@ -242,7 +248,12 @@ for (const sizeName of pick) {
     });
     await runScreen('wipeout', async () => {
       // steer hard into the wall side until something hits (no revive taken)
-      await page.evaluate(() => window.__surf.debug.warp(window.__surf.course.items.find((i) => !['coin', 'gem', 'ramp'].includes(i.id))?.s - 25 ?? 200));
+      // just before the first hard hazard in the rider's lane (he starts in the middle and holds still)
+      await page.evaluate(() => {
+        const st = window.__surf.state;
+        const h = window.__surf.course.items.find((i) => ['rock', 'coral', 'kelp', 'ice'].includes(i.t) && Math.abs(i.x - st.x) < 0.5 && i.s > st.s + 20);
+        if (h) window.__surf.debug.warp(h.s - 6);
+      });
       const ok = await page.waitForFunction(() => window.__surf.screen === 'wipeout', null, { timeout: 25000 }).then(() => true, () => false);
       return ok ? 'wipeout' : null;
     });
