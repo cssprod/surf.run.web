@@ -45,8 +45,12 @@
     "replays/endless-seed5-tricks.json": "49da10d59388b744",
     "replays/index.json": "8fad0c09d061926c",
     "asset-list.md": "5c50bfc03ee143f2",
-    "README.md": "85b2b458ce796752",
+    "economy.md": "4ffed49d1ef5661f",
+    "ART_DIRECTION.md": "78c780bcb80da21b",
+    "android-release-plan.md": "ea90efb2060ca19b",
+    "README.md": "94dd56e0911412a7",
     "sim-spec.md": "c943c3cdb8c9597b",
-    "beta-findings.md": "1c3c7b419617b683"
+    "beta-findings.md": "1c3c7b419617b683",
+    "unity-android.md": "ed4bdf2bc61317ec"
   }
 }

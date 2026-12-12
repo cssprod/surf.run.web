@@ -32,7 +32,12 @@ recorded web runs exactly.
   `npm run handoff` (`tools/handoff-gen.ts`, bots in `tools/bots.ts`).
 - `docs/ART_DIRECTION.md` art direction for the Unity build (realistic,
   physically based; replaces plan decision 4). The web build stays placeholder.
-- `docs/economy.md` economy design. `window.__surf` exposes state for
+- `docs/android-release-plan.md` Unity 6 Android plan (Phases 5-8);
+  `handoff/unity-android.md` the Unity technical guide (hand-written).
+- `docs/economy.md` economy v2 (revises decision 5: opt-in rewarded ads,
+  Surf Club, cosmetic-only Shells, Surf Pass; nothing sold changes a run).
+  `npm run handoff` copies economy, art direction and the release plan into
+  `handoff/`. `window.__surf` exposes state for
   browser play-tests.
 
 ## Commands

@@ -18,7 +18,10 @@ in the web repo and replace this folder.
 | Golden replays | `replays/*.json`, `replays/index.json` | Parity tests: the C# sim must reproduce each result |
 | Beta findings | `beta-findings.md` | Art and polish priorities |
 | Asset and audio list | `asset-list.md` | The art and audio contract |
-| Economy design | `../docs/economy.md` in the web repo | Ads and purchase rules for Phase 6 |
+| Economy design (v2) | `economy.md` (copy of `docs/economy.md`) | Currencies, ads, purchases, Surf Pass, remote config keys |
+| Art direction | `ART_DIRECTION.md` (copy of `docs/`) | Look, device tiers, art passes |
+| Android release plan | `android-release-plan.md` (copy of `docs/`) | Phases 5 to 8, gates, Play Store work, risks |
+| Unity technical guide | `unity-android.md` | Repo and assembly layout, code map, run loop, save schema, Android settings, CI |
 
 `MANIFEST.json` lists every file with the first 16 hex digits of its SHA-256,
 so two copies of the package can be compared.
@@ -30,6 +33,8 @@ the rules is `sim/src/index.ts` and `sim/src/replay.ts`; where this package and
 that code disagree, the code and the golden replays win.
 
 ## Suggested order for Phase 5
+The full version is `android-release-plan.md` section 4 and
+`unity-android.md`; in short:
 1. Port `sim-spec.md` to plain C# (no MonoBehaviour), `double` throughout.
 2. Write the JSON importers and load `data/` and `levels/`.
 3. Run the golden replays in the Unity Test Framework. Start with

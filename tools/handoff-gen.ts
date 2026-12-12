@@ -181,7 +181,11 @@ export function build(root: string, opts: { frozen: boolean }): string {
   write('replays/index.json', JSON.stringify(index, null, 2) + '\n');
   write('asset-list.md', assetList());
 
-  for (const doc of ['README.md', 'sim-spec.md', 'beta-findings.md']) {
+  // Design docs the separate Unity repo needs, copied so they carry a hash.
+  for (const doc of ['economy.md', 'ART_DIRECTION.md', 'android-release-plan.md']) {
+    write(doc, fs.readFileSync(path.join(root, 'docs', doc), 'utf8'));
+  }
+  for (const doc of ['README.md', 'sim-spec.md', 'beta-findings.md', 'unity-android.md']) {
     const p = path.join(out, doc);
     if (fs.existsSync(p)) files[doc] = sha(fs.readFileSync(p, 'utf8'));
   }
