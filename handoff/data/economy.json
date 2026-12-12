@@ -1,0 +1,757 @@
+{
+ "about": "Economy v2 catalog and rules (docs/economy.md). Never affects a run. Copied to handoff/data/economy.json.",
+ "rules": {
+  "adsRewardedDailyCap": 8,
+  "adsFirstOfferRun": 3,
+  "adsShellsPerAd": 10,
+  "adsShellsAdDailyCap": 3,
+  "adsDailyGiftCap": 1,
+  "adPreviewSec": 5,
+  "continueOfferSec": 5,
+  "starterOfferRun": 5,
+  "starterOfferHours": 72,
+  "shellsFirstClear": 20,
+  "swellXpPerMetre": 0.1,
+  "swellXpPerPoint": 0.02,
+  "swellXpPerClear": 50,
+  "passTierXp": 200,
+  "adsInterstitialEnabled": false,
+  "adsInterstitialMinRun": 15,
+  "adsInterstitialMinGapSec": 180
+ },
+ "skus": [
+  {
+   "id": "surfrun.club",
+   "name": "Surf Club",
+   "type": "non-consumable",
+   "price": "$3.99",
+   "desc": "No ad prompts ever. Every ad bonus is yours automatically.",
+   "cosmetics": [
+    "skin.club"
+   ]
+  },
+  {
+   "id": "surfrun.starter",
+   "name": "Starter Pack",
+   "type": "non-consumable",
+   "price": "$1.99",
+   "desc": "Founder board skin, 500 Shells and 300 coins. Once per player.",
+   "shells": 500,
+   "coins": 300,
+   "cosmetics": [
+    "skin.founder"
+   ]
+  },
+  {
+   "id": "surfrun.shells.s",
+   "name": "Handful of Shells",
+   "type": "consumable",
+   "price": "$0.99",
+   "shells": 100
+  },
+  {
+   "id": "surfrun.shells.m",
+   "name": "Bucket of Shells",
+   "type": "consumable",
+   "price": "$4.99",
+   "shells": 550
+  },
+  {
+   "id": "surfrun.shells.l",
+   "name": "Chest of Shells",
+   "type": "consumable",
+   "price": "$9.99",
+   "shells": 1200
+  },
+  {
+   "id": "surfrun.shells.xl",
+   "name": "Shipwreck of Shells",
+   "type": "consumable",
+   "price": "$19.99",
+   "shells": 2600
+  },
+  {
+   "id": "surfrun.pass.s1",
+   "name": "Surf Pass: Lava Season premium",
+   "type": "non-consumable",
+   "price": "$4.99",
+   "pass": 1
+  }
+ ],
+ "cosmetics": [
+  {
+   "id": "skin.woodgrain",
+   "name": "Woodgrain",
+   "kind": "skin",
+   "price": 150,
+   "source": "shop",
+   "colors": {
+    "board": "#b07a46",
+    "nose": "#e8c48c"
+   }
+  },
+  {
+   "id": "skin.retro",
+   "name": "Retro Stripe",
+   "kind": "skin",
+   "price": 200,
+   "source": "shop",
+   "colors": {
+    "board": "#f25f5c",
+    "nose": "#ffe066"
+   }
+  },
+  {
+   "id": "skin.mint",
+   "name": "Mint Chip",
+   "kind": "skin",
+   "price": 200,
+   "source": "shop",
+   "colors": {
+    "board": "#7ee8c3",
+    "nose": "#2b2d42"
+   }
+  },
+  {
+   "id": "skin.midnight",
+   "name": "Midnight",
+   "kind": "skin",
+   "price": 250,
+   "source": "shop",
+   "colors": {
+    "board": "#1d2a44",
+    "nose": "#8ecae6"
+   }
+  },
+  {
+   "id": "skin.sunrise",
+   "name": "Sunrise Fade",
+   "kind": "skin",
+   "price": 300,
+   "source": "shop",
+   "colors": {
+    "board": "#ff9f1c",
+    "nose": "#ff4d6d"
+   }
+  },
+  {
+   "id": "skin.reef",
+   "name": "Reef Camo",
+   "kind": "skin",
+   "price": 300,
+   "source": "shop",
+   "colors": {
+    "board": "#2a9d8f",
+    "nose": "#e9c46a"
+   }
+  },
+  {
+   "id": "skin.glow",
+   "name": "Glow Night",
+   "kind": "skin",
+   "price": 400,
+   "source": "shop",
+   "colors": {
+    "board": "#33e1ff",
+    "nose": "#d0fffb"
+   }
+  },
+  {
+   "id": "skin.storm",
+   "name": "Storm Cell",
+   "kind": "skin",
+   "price": 400,
+   "source": "shop",
+   "colors": {
+    "board": "#5c677d",
+    "nose": "#fff06a"
+   }
+  },
+  {
+   "id": "skin.glacier",
+   "name": "Glacier",
+   "kind": "skin",
+   "price": 450,
+   "source": "shop",
+   "colors": {
+    "board": "#dff6ff",
+    "nose": "#4f8fc0"
+   }
+  },
+  {
+   "id": "skin.tiger",
+   "name": "Tiger Stripe",
+   "kind": "skin",
+   "price": 500,
+   "source": "shop",
+   "colors": {
+    "board": "#ff8c00",
+    "nose": "#111111"
+   }
+  },
+  {
+   "id": "skin.chrome",
+   "name": "Chrome",
+   "kind": "skin",
+   "price": 600,
+   "source": "shop",
+   "colors": {
+    "board": "#c0c7d0",
+    "nose": "#ffffff"
+   }
+  },
+  {
+   "id": "skin.gold",
+   "name": "Gold Leaf",
+   "kind": "skin",
+   "price": 600,
+   "source": "shop",
+   "colors": {
+    "board": "#d4a017",
+    "nose": "#fff1a8"
+   }
+  },
+  {
+   "id": "suit.spring",
+   "name": "Spring Suit",
+   "kind": "suit",
+   "price": 200,
+   "source": "shop",
+   "colors": {
+    "suit": "#264653"
+   }
+  },
+  {
+   "id": "suit.full",
+   "name": "Full Suit",
+   "kind": "suit",
+   "price": 250,
+   "source": "shop",
+   "colors": {
+    "suit": "#0b0b0f"
+   }
+  },
+  {
+   "id": "suit.shorts",
+   "name": "Boardshorts",
+   "kind": "suit",
+   "price": 200,
+   "source": "shop",
+   "colors": {
+    "suit": "#e76f51"
+   }
+  },
+  {
+   "id": "suit.neon",
+   "name": "Neon Rash Vest",
+   "kind": "suit",
+   "price": 300,
+   "source": "shop",
+   "colors": {
+    "suit": "#b8f500"
+   }
+  },
+  {
+   "id": "suit.coral",
+   "name": "Coral Suit",
+   "kind": "suit",
+   "price": 400,
+   "source": "shop",
+   "colors": {
+    "suit": "#ff5a36"
+   }
+  },
+  {
+   "id": "suit.arctic",
+   "name": "Arctic Hood",
+   "kind": "suit",
+   "price": 500,
+   "source": "shop",
+   "colors": {
+    "suit": "#e0fbfc"
+   }
+  },
+  {
+   "id": "suit.storm",
+   "name": "Storm Shell",
+   "kind": "suit",
+   "price": 600,
+   "source": "shop",
+   "colors": {
+    "suit": "#3a506b"
+   }
+  },
+  {
+   "id": "suit.royal",
+   "name": "Royal Blue",
+   "kind": "suit",
+   "price": 800,
+   "source": "shop",
+   "colors": {
+    "suit": "#2f6bff"
+   }
+  },
+  {
+   "id": "trail.white",
+   "name": "Classic Spray",
+   "kind": "trail",
+   "price": 300,
+   "source": "shop",
+   "colors": {
+    "trail": "#ffffff"
+   }
+  },
+  {
+   "id": "trail.aqua",
+   "name": "Aqua Spray",
+   "kind": "trail",
+   "price": 350,
+   "source": "shop",
+   "colors": {
+    "trail": "#5ee6ff"
+   }
+  },
+  {
+   "id": "trail.pink",
+   "name": "Pink Spray",
+   "kind": "trail",
+   "price": 400,
+   "source": "shop",
+   "colors": {
+    "trail": "#ff7ad9"
+   }
+  },
+  {
+   "id": "trail.glitter",
+   "name": "Glitter",
+   "kind": "trail",
+   "price": 600,
+   "source": "shop",
+   "colors": {
+    "trail": "#ffe066"
+   }
+  },
+  {
+   "id": "trail.bio",
+   "name": "Bioluminescent",
+   "kind": "trail",
+   "price": 700,
+   "source": "shop",
+   "colors": {
+    "trail": "#33ffb5"
+   }
+  },
+  {
+   "id": "celebration.shaka",
+   "name": "Shaka",
+   "kind": "celebration",
+   "price": 250,
+   "source": "shop"
+  },
+  {
+   "id": "celebration.fist",
+   "name": "Fist Pump",
+   "kind": "celebration",
+   "price": 300,
+   "source": "shop"
+  },
+  {
+   "id": "celebration.hop",
+   "name": "Board Hop",
+   "kind": "celebration",
+   "price": 400,
+   "source": "shop"
+  },
+  {
+   "id": "celebration.wave",
+   "name": "Wave to Camera",
+   "kind": "celebration",
+   "price": 500,
+   "source": "shop"
+  },
+  {
+   "id": "skin.founder",
+   "name": "Founder",
+   "kind": "skin",
+   "price": 0,
+   "source": "starter",
+   "colors": {
+    "board": "#14213d",
+    "nose": "#fca311"
+   }
+  },
+  {
+   "id": "skin.club",
+   "name": "Surf Club",
+   "kind": "skin",
+   "price": 0,
+   "source": "club",
+   "colors": {
+    "board": "#ffffff",
+    "nose": "#2f6bff"
+   }
+  },
+  {
+   "id": "skin.ember",
+   "name": "Ember",
+   "kind": "skin",
+   "price": 0,
+   "source": "pass-free",
+   "colors": {
+    "board": "#5a1a0c",
+    "nose": "#ff7a1a"
+   }
+  },
+  {
+   "id": "trail.ash",
+   "name": "Ash Trail",
+   "kind": "trail",
+   "price": 0,
+   "source": "pass-free",
+   "colors": {
+    "trail": "#9a8c84"
+   }
+  },
+  {
+   "id": "skin.magma",
+   "name": "Magma",
+   "kind": "skin",
+   "price": 0,
+   "source": "pass",
+   "colors": {
+    "board": "#b8431c",
+    "nose": "#ffd166"
+   }
+  },
+  {
+   "id": "suit.obsidian",
+   "name": "Obsidian Suit",
+   "kind": "suit",
+   "price": 0,
+   "source": "pass",
+   "colors": {
+    "suit": "#1a1a1a"
+   }
+  },
+  {
+   "id": "celebration.flex",
+   "name": "Flex",
+   "kind": "celebration",
+   "price": 0,
+   "source": "pass"
+  },
+  {
+   "id": "skin.basalt",
+   "name": "Basalt",
+   "kind": "skin",
+   "price": 0,
+   "source": "pass",
+   "colors": {
+    "board": "#3d3d3d",
+    "nose": "#ff4d00"
+   }
+  },
+  {
+   "id": "suit.lava",
+   "name": "Lava Suit",
+   "kind": "suit",
+   "price": 0,
+   "source": "pass",
+   "colors": {
+    "suit": "#ff4d00"
+   }
+  },
+  {
+   "id": "skin.volcano",
+   "name": "Volcano",
+   "kind": "skin",
+   "price": 0,
+   "source": "pass",
+   "colors": {
+    "board": "#2a0a05",
+    "nose": "#ff9a1f"
+   }
+  },
+  {
+   "id": "trail.lava",
+   "name": "Lava Trail",
+   "kind": "trail",
+   "price": 0,
+   "source": "pass",
+   "colors": {
+    "trail": "#ff6a00"
+   }
+  }
+ ],
+ "dailyGift": [
+  {
+   "coins": 20
+  },
+  {
+   "coins": 30
+  },
+  {
+   "coins": 40
+  },
+  {
+   "coins": 50
+  },
+  {
+   "coins": 60
+  },
+  {
+   "coins": 80
+  },
+  {
+   "coins": 100,
+   "shells": 30
+  }
+ ],
+ "pass": {
+  "season": 1,
+  "name": "Lava Season",
+  "sku": "surfrun.pass.s1",
+  "tiers": [
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "coins": 100
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "shells": 50
+    }
+   },
+   {
+    "free": {
+     "shells": 50
+    },
+    "premium": {
+     "cosmetic": "skin.magma"
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "shells": 50
+    }
+   },
+   {
+    "free": {
+     "shells": 50
+    },
+    "premium": {
+     "coins": 100
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "shells": 50
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "cosmetic": "suit.obsidian"
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "shells": 50
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "coins": 100
+    }
+   },
+   {
+    "free": {
+     "cosmetic": "skin.ember"
+    },
+    "premium": {
+     "shells": 50
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "coins": 100
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "cosmetic": "celebration.flex"
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "coins": 100
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "shells": 50
+    }
+   },
+   {
+    "free": {
+     "shells": 50
+    },
+    "premium": {
+     "coins": 100
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "cosmetic": "skin.basalt"
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "coins": 100
+    }
+   },
+   {
+    "free": {
+     "shells": 50
+    },
+    "premium": {
+     "shells": 50
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "coins": 100
+    }
+   },
+   {
+    "free": {
+     "shells": 50
+    },
+    "premium": {
+     "cosmetic": "suit.lava"
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "coins": 100
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "shells": 50
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "coins": 100
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "cosmetic": "skin.volcano"
+    }
+   },
+   {
+    "free": {
+     "cosmetic": "trail.ash"
+    },
+    "premium": {
+     "coins": 100
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "shells": 50
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "coins": 100
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "shells": 50
+    }
+   },
+   {
+    "free": {
+     "coins": 40
+    },
+    "premium": {
+     "coins": 100
+    }
+   },
+   {
+    "free": {
+     "shells": 50
+    },
+    "premium": {
+     "cosmetic": "trail.lava"
+    }
+   }
+  ]
+ }
+}

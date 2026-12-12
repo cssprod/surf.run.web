@@ -175,6 +175,8 @@ export function build(root: string, opts: { frozen: boolean }): string {
   for (const name of ['tuning', 'tricks', 'boards']) {
     write(`data/${name}.json`, fs.readFileSync(path.join(root, 'sim/data', `${name}.json`), 'utf8'));
   }
+  // Economy catalog and rules: never affect a run, tuned in the web preview.
+  write('data/economy.json', fs.readFileSync(path.join(root, 'econ/economy.json'), 'utf8'));
   for (const l of ALL_LEVELS) write(`levels/${l.id}.json`, fs.readFileSync(path.join(root, 'levels', `${l.id}.json`), 'utf8'));
   write('levels/campaign.json', JSON.stringify({
     campaign: CAMPAIGN.map((l) => l.id), bonus: BONUS.map((l) => l.id), endlessPool: ALL_LEVELS.map((l) => l.id),

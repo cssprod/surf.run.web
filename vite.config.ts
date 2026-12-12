@@ -7,11 +7,11 @@ export default defineConfig({
   root: 'web',
   base: './',
   define: { __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16)) },
-  resolve: { alias: { '@sim': at('./sim/src/index.ts') } },
+  resolve: { alias: { '@sim': at('./sim/src/index.ts'), '@econ': at('./econ/src/economy.ts') } },
   build: {
     outDir: '../dist',
     emptyOutDir: true,
     rollupOptions: { input: { index: at('./web/index.html'), editor: at('./web/editor.html') } },
   },
-  test: { root: '.', include: ['sim/test/**/*.test.ts'], environment: 'node' },
+  test: { root: '.', include: ['sim/test/**/*.test.ts', 'econ/test/**/*.test.ts'], environment: 'node' },
 });
