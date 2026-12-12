@@ -82,6 +82,11 @@ function itemGeometry(shape: string): THREE.BufferGeometry {
   }
 }
 
+/** Colours (CSS strings) and the celebration id from the equipped cosmetics; empty = default. */
+export interface Look { board?: string; nose?: string; suit?: string; trail?: string; celebration?: string }
+const DEFAULT_LOOK: Required<Look> = { board: '#ff4d6d', nose: '#ffd166', suit: '#222b33', trail: '', celebration: '' };
+const TRAIL = 48;
+
 export class View {
   readonly renderer = new THREE.WebGLRenderer({ antialias: true });
   private scene = new THREE.Scene();
@@ -101,6 +106,14 @@ export class View {
   private body: THREE.Mesh;
   private bodyMat = new THREE.MeshBasicMaterial({ color: 0x222b33 });
   private boardMat = new THREE.MeshBasicMaterial({ color: 0xff4d6d });
+  private noseMat = new THREE.MeshBasicMaterial({ color: 0xffd166 });
+  private look: Required<Look> = { ...DEFAULT_LOOK };
+  // Wake trail (cosmetic): pooled spray quads dropped behind the board.
+  private trailMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false });
+  private trail: Array<{ m: THREE.Mesh; life: number }> = [];
+  private trailNext = 0;
+  private trailAcc = 0;
+  private celebrateT = 0;
   private pools = new Map<string, THREE.Mesh[]>();
   private first = 0;
   private camTheta = 0;
@@ -134,15 +147,19 @@ export class View {
 
     const board = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 1.9), this.boardMat);
     board.position.y = 0.06;
-    const nose = new THREE.Mesh(
-      new THREE.BoxGeometry(0.3, 0.09, 0.4),
-      new THREE.MeshBasicMaterial({ color: 0xffd166 }),
-    );
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.09, 0.4), this.noseMat);
     nose.position.set(0, 0.07, -0.9);
     this.body = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.1, 0.4), this.bodyMat);
     this.rig.add(board, nose, this.body);
     this.surfer.add(this.rig);
     this.scene.add(this.surfer);
+    const drop = new THREE.PlaneGeometry(0.35, 0.35);
+    for (let i = 0; i < TRAIL; i++) {
+      const m = new THREE.Mesh(drop, this.trailMat);
+      m.visible = false;
+      this.trail.push({ m, life: 0 });
+      this.scene.add(m);
+    }
 
     // Object pools: every item mesh is created once here and recycled.
     for (const [type, st] of Object.entries(ITEM_STYLE)) {
@@ -188,6 +205,20 @@ export class View {
   reset(): void {
     this.first = 0;
     this.camTheta = 0;
+    this.celebrateT = 0;
+    for (const d of this.trail) { d.life = 0; d.m.visible = false; }
+  }
+
+  /** Equipped cosmetics. Power-up and stun tints still override them, for readability. */
+  setLook(l: Look): void {
+    this.look = { ...DEFAULT_LOOK, ...Object.fromEntries(Object.entries(l).filter(([, v]) => v)) };
+    this.noseMat.color.set(this.look.nose);
+    this.trailMat.color.set(this.look.trail || '#ffffff');
+  }
+
+  /** Short view-only celebration after a finish (the cosmetic landing celebration). */
+  celebrate(): void {
+    this.celebrateT = 1.6;
   }
 
   render(
@@ -248,10 +279,17 @@ export class View {
     this.rig.rotation.y = air ? st.spin * DEG : 0;
     this.rig.rotation.x = st.mode === 'wiped' ? 1.2 : air ? st.flip * DEG : 0;
     this.rig.rotation.z = air || st.mode === 'wiped' ? 0 : -carve * 0.35;
+    this.body.scale.x = 1;
     this.body.scale.y = air && st.grabTicks > 0 ? 0.55 : 1;
     this.body.position.y = 0.1 + 0.55 * this.body.scale.y;
-    this.bodyMat.color.setHex(st.stunT > 0 ? 0xd94bff : 0x222b33);
-    this.boardMat.color.setHex(st.nitroT > 0 ? 0xff9a1f : st.foilT > 0 ? 0x2f6bff : st.magnetT > 0 ? 0xff2f6b : 0xff4d6d);
+    this.rig.position.y = 0;
+    if (this.celebrateT > 0 && st.mode === 'done') this.animateCelebration(frameDt);
+    if (st.stunT > 0) this.bodyMat.color.setHex(0xd94bff);
+    else this.bodyMat.color.set(this.look.suit);
+    if (st.nitroT > 0 || st.foilT > 0 || st.magnetT > 0) {
+      this.boardMat.color.setHex(st.nitroT > 0 ? 0xff9a1f : st.foilT > 0 ? 0x2f6bff : 0xff2f6b);
+    } else this.boardMat.color.set(this.look.board);
+    this.updateTrail(st, frameDt);
 
     this.foam.position.set(-20, 10, st.gap);
 
@@ -303,5 +341,43 @@ export class View {
       this.camera.updateProjectionMatrix();
     }
     this.renderer.render(this.scene, this.camera);
+  }
+
+  private updateTrail(st: SimState, frameDt: number): void {
+    if (this.look.trail) {
+      this.trailAcc += frameDt;
+      // Drops are spawned at the board and drift back (+z) as the world scrolls past.
+      while (st.mode === 'ride' && this.trailAcc > 1 / 40) {
+        this.trailAcc -= 1 / 40;
+        const d = this.trail[this.trailNext]!;
+        this.trailNext = (this.trailNext + 1) % this.trail.length;
+        d.life = 0.6;
+        d.m.position.set(this.surfer.position.x + (Math.random() - 0.5) * 0.3, this.surfer.position.y + 0.15, 0.9);
+        d.m.visible = true;
+      }
+      if (st.mode !== 'ride') this.trailAcc = 0;
+    }
+    for (const d of this.trail) {
+      if (d.life <= 0) continue;
+      d.life -= frameDt;
+      d.m.position.z += st.v * frameDt;
+      d.m.position.y += 0.6 * frameDt;
+      d.m.scale.setScalar(0.4 + d.life);
+      d.m.quaternion.copy(this.camera.quaternion);
+      if (d.life <= 0) d.m.visible = false;
+    }
+  }
+
+  private animateCelebration(frameDt: number): void {
+    this.celebrateT = Math.max(0, this.celebrateT - frameDt);
+    const k = Math.sin((1.6 - this.celebrateT) * Math.PI * 2.5) * Math.min(1, this.celebrateT);
+    switch (this.look.celebration) {
+      case 'celebration.shaka': this.rig.rotation.z = 0.35 * k; break;
+      case 'celebration.fist': this.body.scale.y = 1 + 0.25 * Math.abs(k); break;
+      case 'celebration.hop': this.rig.position.y = 0.6 * Math.abs(k); break;
+      case 'celebration.wave': this.rig.rotation.y = 0.8 * k; break;
+      case 'celebration.flex': this.body.scale.x = 1 + 0.5 * Math.abs(k); break;
+      default: this.rig.position.y = 0.25 * Math.abs(k);
+    }
   }
 }

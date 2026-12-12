@@ -37,7 +37,12 @@ recorded web runs exactly.
 - `docs/economy.md` economy v2 (revises decision 5: opt-in rewarded ads,
   Surf Club, cosmetic-only Shells, Surf Pass; nothing sold changes a run).
   `npm run handoff` copies economy, art direction and the release plan into
-  `handoff/`. `window.__surf` exposes state for
+  `handoff/`.
+- `econ/` economy preview: `economy.json` catalog + rules (copied to
+  `handoff/data/economy.json`), `src/economy.ts` pure logic, tests. Web
+  screens in `web/src/shop.ts`, fake ads and purchases in `web/src/fakeads.ts`
+  (never real), shared screen helpers in `web/src/ui.ts`. The rewarded
+  continue is the sim rule `revive()`; replays record it in `revives`. `window.__surf` exposes state for
   browser play-tests.
 
 ## Commands

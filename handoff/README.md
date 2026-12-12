@@ -13,6 +13,7 @@ in the web repo and replace this folder.
 | Movement and rules spec | `sim-spec.md` | Source for the C# port: state, tick order, every formula |
 | Tuning values | `data/tuning.json` | Load directly or import into a ScriptableObject |
 | Boards, tricks, prices | `data/boards.json`, `data/tricks.json` | Same |
+| Economy catalog and rules | `data/economy.json` | Cosmetics, products, daily gift, Surf Pass, ad caps; tuned in the web preview |
 | Level chunks | `levels/<id>.json` | Editor script imports into level assets |
 | Campaign order | `levels/campaign.json` | Campaign, bonus and Endless pool lists |
 | Golden replays | `replays/*.json`, `replays/index.json` | Parity tests: the C# sim must reproduce each result |

@@ -94,7 +94,7 @@ at one purchase per account and is smaller than one board, so rule 1 holds.
   and weekly challenges ("land 10 Stalefish", "clear Hurricane Alley without
   a stun"). No paid tier skips at launch.
 - Free track: coins, Shells (about 300 per season), 2 cosmetics.
-- Premium track: 6 to 8 themed cosmetics, about 600 Shells, a season trail.
+- Premium track: 7 themed cosmetics, about 500 Shells, a season trail.
   A player who buys the pass and finishes it earns back more than half its
   price in Shells.
 - Each season launches with new content (a level pack, Lava Tubes as season
@@ -144,8 +144,20 @@ the Play Console, never in config.
 amount), `cosmetic_equip` (item), `pass_tier` (season, tier, premium),
 `run_continue` (level, tick).
 
-## What the web build does
-The web build has no ads, no purchases and no Shells. It tracks coins earned
-per run and the wallet total so beta data can check the "first board in 3 to
-5 runs" target. Boards and their prices stay in `sim/data/boards.json`;
-cosmetics and IAP live only in the Unity build.
+## Web preview (try it before Android)
+The web build plays the whole model with **simulated** ads and purchases, so
+it can be judged and tuned before any SDK exists. Settings > "Economy
+preview" turns it on or off (on by default).
+- Catalog and rules: `econ/economy.json` (the numbers in this document) and
+  `econ/src/economy.ts` (pure logic, tested in `econ/test/`). `npm run
+  handoff` copies the catalog to `handoff/data/economy.json`, so this repo is
+  the source of truth for economy numbers; Unity owns the ad and store SDKs.
+- A fake ad is a 5-second card that names its reward and can always be
+  closed; a fake purchase is a sheet that says no money is charged.
+- The continue is the sim rule `revive()` (`handoff/sim-spec.md` section 6b);
+  continued runs replay exactly and never set a best score.
+- Settings tools for testing: "Simulate a new day" (daily gift, ad caps),
+  "Give 1000 Shells", "Reset economy".
+- Every economy event carries `preview: true`; `tools/beta-report.mjs`
+  prints ad watch rates, continues, would-pay testers, favourite products and
+  runs-to-first-board with and without doubled coins.

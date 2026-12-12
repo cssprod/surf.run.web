@@ -40,6 +40,8 @@ Changes go into `sim/data/tuning.json`, `boards.json`, `tricks.json` and
 4. Did you use tricks? Which ones?
 5. Would you install this on your phone? (yes / maybe / no) Why?
 6. Device and browser you played on.
+7. (Economy preview) Did any ad offer feel pushy, or come at a bad moment?
+8. (Economy preview) Which purchase would you actually pay for, and at what price?
 
 ## Events recorded
 `session_start`, `session_end` (seconds, runs), `run_start` (level, board,

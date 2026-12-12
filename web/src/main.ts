@@ -1,17 +1,21 @@
 import {
   BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, buildEndless, comboMult, compileLevel, createState,
-  decodeFrames, playerLevel, quantize, replayMatches, score, step, xpForLevel,
+  decodeFrames, playerLevel, quantize, replayMatches, replayRevive, revive, score, step, xpForLevel,
   type Course, type Input, type LevelData, type Replay, type SimState, type Tuning,
 } from '@sim';
 import { ALL_LEVELS, BONUS, CAMPAIGN } from '../../levels/index';
 import { GameAudio } from './audio';
 import { InputSource } from './input';
+import {
+  ECON, autoGrant, canOfferAd, dailyGift, migrateEcon, newEconSave, noteRun, passTier, starterOfferActive, type EconSave,
+} from '@econ';
+import { modalOpen } from './fakeads';
 import { ITEM_STYLE } from './items';
 import { addSection, store } from './panel';
+import { lookOf, shellsText, showDailyGift, showPass, showShop, watchFor, type EconCtx } from './shop';
 import { exportEvents, track } from './track';
+import { $, actions, btn, esc, hideScreen, onScreenClick, screen, showScreen } from './ui';
 import { DEFAULT_VIEW, View, type ViewTuning } from './view';
-
-const $ = (id: string): HTMLElement => document.getElementById(id)!;
 
 // --- data ---------------------------------------------------------------------
 const custom = store.get<LevelData | null>('surfrun.custom', null);
@@ -28,11 +32,19 @@ interface Save {
   best: Record<string, { score: number; dist: number; done: boolean }>;
   boards: string[];
   board: string;
-  settings: { volume: number; sens: number; fps: boolean; flash: boolean; unlockAll: boolean; tester: string };
+  /** economy v2 preview: Shells, looks, pass, ad caps, simulated purchases */
+  econ: EconSave;
+  settings: {
+    volume: number; sens: number; fps: boolean; flash: boolean; unlockAll: boolean; tester: string;
+    /** show the economy preview (fake ads and purchases) */
+    econ: boolean;
+    /** whole days added to the clock by "Simulate a new day" */
+    dayOffset: number;
+  };
 }
 const save: Save = {
-  coins: 0, xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id,
-  settings: { volume: 0.7, sens: 1, fps: false, flash: true, unlockAll: false, tester: '' },
+  coins: 0, xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id, econ: newEconSave(),
+  settings: { volume: 0.7, sens: 1, fps: false, flash: true, unlockAll: false, tester: '', econ: true, dayOffset: 0 },
 };
 {
   const s = store.get<Partial<Save>>('surfrun.save', {});
@@ -42,6 +54,7 @@ const save: Save = {
   if (s.boards?.length) save.boards = s.boards;
   if (s.board && save.boards.includes(s.board)) save.board = s.board;
   Object.assign(save.settings, s.settings);
+  save.econ = migrateEcon(s.econ);
 }
 const persist = (): void => store.set('surfrun.save', save);
 const campaignDone = (): boolean => CAMPAIGN.every((l) => save.best[l.id]?.done);
@@ -69,12 +82,26 @@ const applySettings = (): void => {
 };
 applySettings();
 
+// --- economy preview ------------------------------------------------------------
+const econNow = (): number => Date.now() + save.settings.dayOffset * 864e5;
+const econ: EconCtx = {
+  save,
+  persist: () => persist(),
+  track: (e, d = {}) => track(e, { ...d, preview: true }),
+  sound: (n) => audio.play(n),
+  back: () => showMenu(),
+  applyLook: () => view.setLook(save.settings.econ ? lookOf(save.econ) : {}),
+  now: econNow,
+  day: () => Math.floor(econNow() / 864e5),
+};
+econ.applyLook();
+
 const panel = $('panel');
 addSection(panel, 'Sim (tuning.json)', 'surfrun.tuning', DEFAULT_TUNING, liveTuning);
 addSection(panel, 'Camera', 'surfrun.view', DEFAULT_VIEW, viewTuning);
 
 // --- run state ----------------------------------------------------------------
-type Phase = 'menu' | 'run' | 'replay' | 'pause' | 'over';
+type Phase = 'menu' | 'run' | 'replay' | 'pause' | 'offer' | 'over';
 let phase: Phase = 'menu';
 let resumeTo: Phase = 'run';
 let levelIndex = 0;
@@ -120,6 +147,7 @@ function start(i: number): void {
   playback = null;
   phase = 'run';
   runStart = performance.now();
+  econ.applyLook();
   track('run_start', { level: course.id, board: save.board, plevel: t.trickLevel, seed });
   hideScreen();
 }
@@ -134,47 +162,33 @@ function startReplay(r: Replay): void {
 }
 
 // --- screens ------------------------------------------------------------------
-const screen = $('screen');
-const actions: Record<string, () => void> = {};
-function showScreen(html: string, acts: Record<string, () => void>): void {
-  for (const k of Object.keys(actions)) delete actions[k];
-  Object.assign(actions, acts);
-  screen.innerHTML = html;
-  screen.hidden = false;
-  screen.scrollTop = 0;
-  $('hud').classList.add('dim');
-}
-function hideScreen(): void {
-  screen.hidden = true;
-  $('hud').classList.remove('dim');
-}
-screen.addEventListener('click', (e) => {
-  const el = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
-  if (!el || el.hasAttribute('disabled')) return;
-  audio.unlock();
-  actions[el.dataset.act!]?.();
-});
-const btn = (act: string, label: string, cls = '', off = false): string =>
-  `<button data-act="${act}" class="${cls}" ${off ? 'disabled' : ''}>${label}</button>`;
-const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+onScreenClick(() => audio.unlock());
 
 function showMenu(): void {
   phase = 'menu';
   const lvl = playerLevel(save.xp);
   const next = Math.max(0, CAMPAIGN.findIndex((l, i) => unlocked(i) && !save.best[l.id]?.done));
+  const ec = save.settings.econ;
   showScreen(
     `<h1>SURF RUN</h1><p class="sub">closed beta · placeholder art</p>
      <div class="col">${btn('play', campaignDone() ? 'Play' : `Play: ${CAMPAIGN[next]!.name}`, 'primary')}
      ${btn('levels', 'Level select')}
      ${btn('endless', unlocked(ENDLESS) ? 'Endless mode' : 'Endless (finish the campaign)', '', !unlocked(ENDLESS))}
-     ${btn('shop', 'Board shop')}${btn('tricks', 'Trick book')}${btn('settings', 'Settings')}
+     ${ec ? btn('pass', `Surf Pass · tier ${passTier(save.econ.pass.xp)}`) : ''}
+     ${btn('shop', ec ? 'Shop' : 'Board shop')}${btn('tricks', 'Trick book')}${btn('settings', 'Settings')}
      <a class="btn" href="./editor.html">Level editor</a></div>
-     <p class="wallet">● ${save.coins} coins · level ${lvl} · ${board().name}</p>`,
+     ${ec && dailyGift(save.econ, econ.day()) ? btn('gift', '🎁 Daily gift ready', 'gift') : ''}
+     ${ec && starterOfferActive(save.econ, econ.now()) ? btn('starter', '★ Starter Pack offer', 'gift') : ''}
+     <p class="wallet">● ${save.coins} coins${ec ? ` · ${shellsText(save.econ.shells)}` : ''} · level ${lvl} · ${board().name}</p>
+     ${ec ? '<p class="tag">Economy preview · ads and purchases are simulated</p>' : ''}`,
     {
+      pass: () => showPass(econ),
+      gift: () => showDailyGift(econ),
+      starter: () => showShop(econ, 'shells'),
       play: () => start(next),
       levels: showLevels,
       endless: () => start(ENDLESS),
-      shop: showShop,
+      shop: () => showShop(econ),
       tricks: showTricks,
       settings: () => showSettings(showMenu),
     },
@@ -197,35 +211,6 @@ function showLevels(): void {
     BONUS.includes(l) ? 'Locked: finish the campaign' : 'Locked: finish the level before',
   )).join('') + card(ENDLESS, 'Endless', '#1b2a35', '#ffd166', 'endless', 'Locked: finish the campaign');
   showScreen(`<h2>Levels</h2><div class="cards">${cards}</div><div class="row">${btn('back', 'Back')}</div>`, acts);
-}
-
-function showShop(): void {
-  phase = 'menu';
-  const acts: Record<string, () => void> = { back: showMenu };
-  const stat = (label: string, v: number): string => `<span>${label} ${v > 1 ? '▲' : v < 1 ? '▼' : '='}</span>`;
-  const cards = BOARDS.map((b) => {
-    const owned = save.boards.includes(b.id);
-    acts[`b-${b.id}`] = () => {
-      if (!owned) {
-        if (save.coins < b.price) return;
-        save.coins -= b.price;
-        save.boards.push(b.id);
-        track('purchase', { item: b.id, price: b.price, wallet: save.coins });
-        audio.play('power');
-      }
-      save.board = b.id;
-      persist();
-      showShop();
-    };
-    const label = save.board === b.id ? 'Selected' : owned ? 'Select' : `Buy · ${b.price} coins`;
-    return `<div class="card board"><b>${b.name}</b><span>${b.desc}</span>
-      <span class="stats">${stat('Carve', b.turn)}${stat('Landing', b.land)}${stat('Flat speed', 1 + b.flat)}</span>
-      ${btn(`b-${b.id}`, label, save.board === b.id ? 'primary' : '', save.board === b.id || (!owned && save.coins < b.price))}</div>`;
-  }).join('');
-  showScreen(
-    `<h2>Board shop</h2><p class="wallet">● ${save.coins} coins</p><div class="cards">${cards}</div>
-     <div class="row">${btn('back', 'Back')}</div>`, acts,
-  );
 }
 
 const TRICK_LIST: Array<{ name: string; level: number; how: string }> = [
@@ -259,15 +244,21 @@ function showSettings(back: () => void): void {
      <label class="set">Touch sensitivity <input id="s-sens" type="range" min="0.5" max="2" step="0.1" value="${s.sens}"></label>
      ${check('s-flash', 'Lightning flashes', s.flash)}${check('s-fps', 'Show frame rate', s.fps)}
      ${check('s-unlock', 'Unlock all levels (testing)', s.unlockAll)}
+     ${check('s-econ', 'Economy preview (simulated ads and purchases)', s.econ)}
      <label class="set">Tester name <input id="s-tester" type="text" value="${esc(s.tester)}" placeholder="for beta data"></label>
      <label class="set">Load replay file <input id="s-import" type="file" accept="application/json,.json"></label>
-     <div class="row">${btn('data', 'Export beta data')}${btn('tune', 'Tuning panel')}${btn('reset', 'Reset progress')}${btn('back', 'Back', 'primary')}</div>`,
+     <div class="row">${btn('data', 'Export beta data')}${btn('tune', 'Tuning panel')}${btn('reset', 'Reset progress')}${btn('back', 'Back', 'primary')}</div>
+     ${s.econ ? `<div class="row small">${btn('day', `Simulate a new day (+${s.dayOffset})`)}${btn('shells', 'Give 1000 Shells (test)')}${btn('reecon', 'Reset economy')}</div>` : ''}`,
     {
       back,
       data: () => showData(() => showSettings(back)),
       tune: () => { panel.hidden = !panel.hidden; },
+      day: () => { s.dayOffset += 1; persist(); showSettings(back); },
+      shells: () => { save.econ.shells += 1000; persist(); showSettings(back); },
+      reecon: () => { save.econ = newEconSave(); s.dayOffset = 0; persist(); econ.applyLook(); showSettings(back); },
       reset: () => {
-        Object.assign(save, { coins: 0, xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id });
+        Object.assign(save, { coins: 0, xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id, econ: newEconSave() });
+        econ.applyLook();
         persist();
         back();
       },
@@ -280,6 +271,7 @@ function showSettings(back: () => void): void {
   on('s-fps', (el) => { s.fps = el.checked; });
   on('s-flash', (el) => { s.flash = el.checked; });
   on('s-unlock', (el) => { s.unlockAll = el.checked; });
+  on('s-econ', (el) => { s.econ = el.checked; econ.applyLook(); showSettings(back); });
   on('s-tester', (el) => { s.tester = el.value.trim(); });
   $('s-import').addEventListener('change', async (e) => {
     const file = (e.target as HTMLInputElement).files?.[0];
@@ -347,12 +339,59 @@ const CAUSES: Record<string, string> = {
   crash: 'Crashed into another rider',
 };
 
+/** Wipeout in a run: offer the rewarded continue (sim rule revive) before the results. */
+function offerContinue(): boolean {
+  const e = save.econ;
+  if (!save.settings.econ || state.revives >= tuning.revivesPerRun) return false;
+  const club = autoGrant(e, 'continue');
+  if (!club && !canOfferAd(e, 'continue', econ.day())) return false;
+  phase = 'offer';
+  const secs = ECON.rules.continueOfferSec;
+  const until = performance.now() + secs * 1000;
+  let timer = 0;
+  const stop = (): void => { clearInterval(timer); };
+  const decline = (): void => { stop(); if (phase === 'offer') finish(); };
+  const accept = async (): Promise<void> => {
+    stop();
+    if (!(await watchFor(econ, 'continue', 'Continue this run'))) return finish();
+    recorder.revive(state.tick);
+    state = revive(state, tuning, course);
+    econ.track('run_continue', { level: course.id, tick: state.tick, club });
+    phase = 'run';
+    last = performance.now();
+    acc = 0;
+    hideScreen();
+  };
+  showScreen(
+    `<h2>Wipeout!</h2><p>${CAUSES[state.cause] ?? ''}</p><p class="tag">Economy preview</p>
+     <p>Keep your ${score(state)} points and ${state.coins} coins and carry on from here.</p>
+     <div class="countdown"><div id="cd" style="width:100%"></div></div>
+     <div class="row">${btn('yes', club ? 'Continue (Surf Club)' : '▶ Watch ad to continue', 'primary')}${btn('no', 'No thanks')}</div>
+     <p class="sub">A continued run still pays coins and XP, but does not count for best scores.</p>`,
+    { yes: () => { void accept(); }, no: decline },
+  );
+  timer = window.setInterval(() => {
+    const left = until - performance.now();
+    const bar = document.getElementById('cd');
+    if (bar) bar.style.width = `${Math.max(0, (100 * left) / (secs * 1000))}%`;
+    if (left <= 0 && !modalOpen()) decline();
+  }, 100);
+  return true;
+}
+
+interface Result { done: boolean; pts: number; coins: number; note: string; doubled: boolean; canDouble: boolean; extra: string }
+let result: Result | null = null;
+
 function finish(): void {
-  const wasRun = phase === 'run';
+  const wasRun = phase === 'run' || phase === 'offer';
   const done = state.mode === 'done';
   const pts = score(state);
   const endless = levelIndex === ENDLESS;
+  const revived = state.revives > 0;
   let note = '';
+  let extra = '';
+  let doubled = false;
+  let canDouble = false;
   if (wasRun) {
     lastReplay = recorder.finish(course, tuning, state, endless ? seed : undefined);
     store.set('surfrun.replay', lastReplay);
@@ -360,9 +399,14 @@ function finish(): void {
     save.coins += state.coins;
     save.xp += pts;
     const after = playerLevel(save.xp);
-    const first = !save.best[course.id];
+    const first = !save.best[course.id] && !revived;
     const b = save.best[course.id];
-    if (!b || pts > b.score) {
+    const firstClear = done && !b?.done;
+    if (revived) {
+      note = '<p class="sub">Continued run: coins and XP count, best score does not.</p>';
+      if (done && b) b.done = true;
+      else if (done) save.best[course.id] = { score: 0, dist: Math.floor(state.s), done: true };
+    } else if (!b || pts > b.score) {
       note = b ? '<p class="ok">New best score!</p>' : '';
       save.best[course.id] = { score: pts, dist: Math.floor(state.s), done: done || !!b?.done };
     } else if (done) b.done = true;
@@ -370,30 +414,64 @@ function finish(): void {
       const got = TRICK_LIST.filter((t) => t.level > before && t.level <= after).map((t) => t.name);
       note += `<p class="ok">Level ${after}!${got.length ? ` New trick: ${got.join(', ')}` : ''}</p>`;
     }
+    if (save.settings.econ) {
+      const e = save.econ;
+      const tierBefore = passTier(e.pass.xp);
+      const r = noteRun(e, { dist: Math.floor(state.s), points: Math.floor(state.points), done, firstClear }, econ.now());
+      extra += `<tr><td>Swell XP</td><td>+${r.xp} · tier ${tierBefore + r.tiersGained}${r.tiersGained ? ' ▲' : ''}</td></tr>`;
+      if (r.shells) {
+        extra += `<tr><td>First clear</td><td>${shellsText(r.shells)}</td></tr>`;
+        econ.track('shells_earn', { source: 'first_clear', amount: r.shells });
+      }
+      if (state.coins > 0 && autoGrant(e, 'double')) {
+        save.coins += state.coins;
+        doubled = true;
+      } else canDouble = state.coins > 0 && canOfferAd(e, 'double', econ.day());
+    }
     persist();
     track('run_end', {
       level: course.id, done, first, cause: state.cause, dist: Math.floor(state.s), chunk: course.segs[state.seg]!.id,
       score: pts, coins: state.coins, wallet: save.coins, combo: state.bestCombo, board: save.board,
-      seconds: Math.round((performance.now() - runStart) / 1000),
+      seconds: Math.round((performance.now() - runStart) / 1000), revives: state.revives,
     });
+    if (done) view.celebrate();
   } else if (playback) {
     note = replayMatches(playback.replay, state)
       ? '<p class="ok">Replay matched the recorded result</p>'
       : '<p class="bad">Replay DIVERGED from the recorded result</p>';
   }
   phase = 'over';
+  result = { done, pts, coins: state.coins, note, doubled, canDouble, extra };
+  showResults(wasRun);
+}
+
+function showResults(wasRun: boolean): void {
+  const r = result!;
+  const endless = levelIndex === ENDLESS;
   const next = !endless && levelIndex + 1 < LEVELS.length && unlocked(levelIndex + 1) ? levelIndex + 1 : -2;
   const row = (k: string, v: string): string => `<tr><td>${k}</td><td>${v}</td></tr>`;
+  const coinText = `+${r.coins}${r.doubled ? ` x2 = +${2 * r.coins}` : ''}${wasRun ? ` (total ${save.coins})` : ''}`;
   showScreen(
-    `<h2>${done ? `${esc(levelName)} complete!` : state.mode === 'wiped' ? 'Wipeout' : 'Replay stopped'}</h2>${note}
-     <table>${row('Score', String(pts))}${row('Coins', `+${state.coins}${wasRun ? ` (total ${save.coins})` : ''}`)}
+    `<h2>${r.done ? `${esc(levelName)} complete!` : state.mode === 'wiped' ? 'Wipeout' : 'Replay stopped'}</h2>${r.note}
+     <table>${row('Score', String(r.pts))}${row('Coins', coinText)}
+     ${r.doubled && autoGrant(save.econ, 'double') ? row('Surf Club bonus', 'coins doubled') : ''}
      ${row('Distance', endless ? `${Math.floor(state.s)} m` : `${Math.floor(state.s)} m of ${course.length} m`)}
      ${row('Best combo', state.bestCombo > 0 ? `${state.bestCombo} tricks` : 'none')}
-     ${state.mode === 'wiped' ? row('Wipeout', CAUSES[state.cause] ?? state.cause) : ''}</table>
-     <div class="row">${done && next >= 0 ? btn('next', 'Next level', 'primary') + btn('retry', 'Play again') : btn('retry', 'Retry', 'primary')}
+     ${state.mode === 'wiped' ? row('Wipeout', CAUSES[state.cause] ?? state.cause) : ''}${wasRun ? r.extra : ''}</table>
+     ${r.canDouble && !r.doubled ? `<div class="row">${btn('double', `▶ Watch ad: double to ${2 * r.coins} coins`, 'primary')}</div>` : ''}
+     <div class="row">${r.done && next >= 0 ? btn('next', 'Next level', r.canDouble && !r.doubled ? '' : 'primary') + btn('retry', 'Play again') : btn('retry', 'Retry', r.canDouble && !r.doubled ? '' : 'primary')}
      ${btn('menu', 'Menu')}</div>
      <div class="row small">${lastReplay ? btn('replay', 'Watch replay') + btn('export', 'Export replay') : ''}</div>`,
     {
+      double: async () => {
+        if (!(await watchFor(econ, 'double', `Double this run's coins (+${r.coins})`))) return showResults(wasRun);
+        save.coins += r.coins;
+        r.doubled = true;
+        r.canDouble = false;
+        persist();
+        audio.play('power');
+        showResults(wasRun);
+      },
       next: () => start(next),
       retry: () => start(levelIndex),
       menu: showMenu,
@@ -405,8 +483,9 @@ function finish(): void {
 
 input.onKey = (code) => {
   audio.unlock();
+  if (modalOpen()) return;
   if (code === 'Backquote') { panel.hidden = !panel.hidden; return; }
-  if (code === 'Escape' || code === 'KeyP') {
+  if ((code === 'Escape' || code === 'KeyP') && phase !== 'offer') {
     if (phase === 'pause') actions.resume?.();
     else pause();
     return;
@@ -492,6 +571,8 @@ function onTick(now: number): void {
   }
   if (state.event === 'wipe') audio.play('wipe');
   if (state.event === 'finish') audio.play('finish');
+  if (state.event === 'wipe' && phase === 'replay' && playback?.replay.revives?.includes(state.tick)) return;
+  if (state.event === 'wipe' && phase === 'run' && offerContinue()) return;
   if (state.event === 'wipe' || state.event === 'finish') finish();
 }
 
@@ -509,6 +590,7 @@ view.renderer.setAnimationLoop((now) => {
         const next = playback.inputs[playback.i++];
         if (!next) { finish(); break; }
         lastInput = next;
+        state = replayRevive(playback.replay, state, course);
       } else {
         lastInput = quantize(input.sample(state.mode));
         recorder.push(lastInput);

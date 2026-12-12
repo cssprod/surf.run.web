@@ -268,8 +268,10 @@ the minimum spec from Play Console device catalogue data in soft launch.
 4. A Unity pull request that changes rules without a matching handoff
    change is rejected.
 
-Cosmetics, prices of Shells items, Surf Pass contents and remote config live
-only in the Unity repo: they never touch a run.
+Cosmetics, Shells prices, Surf Pass contents and ad caps are tuned in the
+web economy preview (`econ/economy.json`) and arrive as
+`handoff/data/economy.json`; remote config overrides them live. They never
+touch a run. Store prices and the SDKs live only in the Unity repo.
 
 ## 10. Risks
 
