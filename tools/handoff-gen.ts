@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ALL_LEVELS, BONUS, CAMPAIGN } from '../levels/index';
 import {
-  BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, buildEndless, compileLevel, createState, quantize, step,
+  BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, buildEndless, compileLevel, createState, quantize, revive, step,
   type Course, type Replay, type Tuning,
 } from '../sim/src/index';
 import { ITEM_STYLE, hex } from '../web/src/items';
@@ -18,11 +18,15 @@ const HOLD_STORM = [60, 100];
 const MUST_TOUCH = ['dollar', 'pearl', 'wax', 'rock', 'coral', 'kelp', 'jelly', 'ice', 'jetski', 'surfer', 'foil', 'magnet', 'nitro', 'gust', 'berg', 'bolt', 'vent'];
 const touched: Record<string, number> = {};
 
-function record(name: string, about: string, c: Course, t: Tuning, bot: Bot, seed?: number): Replay {
+function record(name: string, about: string, c: Course, t: Tuning, bot: Bot, seed?: number, continues = 0): Replay {
   let st = createState(c, t);
   const rec = new Recorder();
   const checkpoints: NonNullable<Replay['checkpoints']> = [];
-  while (st.tick < MAX_TICKS && st.mode !== 'wiped' && st.mode !== 'done') {
+  while (st.tick < MAX_TICKS && st.mode !== 'done' && (st.mode !== 'wiped' || st.revives < continues)) {
+    if (st.mode === 'wiped') {
+      rec.revive(st.tick);
+      st = revive(st, t, c);
+    }
     const inp = quantize(bot(st));
     rec.push(inp);
     st = step(st, inp, t, c);
@@ -56,6 +60,9 @@ function goldenReplays(): Replay[] {
     cove, T, jumper((s) => ({ spin: Math.abs(s.spin) < 170 ? 1 : 0 }))));
   out.push(record('tricks-level2', 'Tail Grab and backflip attempted at player level 2: the grab counts, the flip is ignored.',
     cove, { ...T, trickLevel: 2 }, jumper(() => ({ carve: -1, grab: 2 }))));
+  const coveLine = linerBot(cove);
+  out.push(record('revive-rock', 'No input into the first reef rock, one continue, then the coin-following bot to the end.',
+    cove, T, (st) => (st.revives > 0 ? coveLine(st) : idle(st)), undefined, 1));
   out.push(record('kelp-then-magnet', 'Hold 60 degrees into the kelp, then drop to 30 for the magnet and let it collect.',
     cove, T, (st) => hold(st.s < 800 ? 60 : 30)(st)));
   for (const [id, th] of [['arctic-fjord', HOLD_ARCTIC], ...HOLD_STORM.map((h) => ['hurricane-alley', h] as const)] as const) {

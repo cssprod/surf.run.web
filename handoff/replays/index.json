@@ -264,6 +264,18 @@
     "cause": ""
   },
   {
+    "file": "revive-rock.json",
+    "level": "sunset-cove",
+    "seed": null,
+    "about": "No input into the first reef rock, one continue, then the coin-following bot to the end.",
+    "ticks": 5615,
+    "s": 960.0074623146883,
+    "score": 1080,
+    "coins": 66,
+    "mode": "done",
+    "cause": ""
+  },
+  {
     "file": "kelp-then-magnet.json",
     "level": "sunset-cove",
     "seed": null,

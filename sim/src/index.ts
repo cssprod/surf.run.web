@@ -186,7 +186,7 @@ export function itemTheta(it: Item, tick: number, t: Tuning): number {
 // --- state --------------------------------------------------------------------
 export type Mode = 'ride' | 'air' | 'wiped' | 'done';
 export type WipeCause = '' | 'foam' | 'landing' | 'rock' | 'coral' | 'ice' | 'crash';
-export type SimEvent = '' | 'launch' | 'land' | 'wipe' | 'finish';
+export type SimEvent = '' | 'launch' | 'land' | 'wipe' | 'finish' | 'revive';
 
 export interface SimState {
   tick: number;
@@ -235,6 +235,10 @@ export interface SimState {
   gustEnd: number;
   /** angle the surfer returns to the face at after this jump */
   landTheta: number;
+  /** seconds of protection from hazards and the foam ball after a revive */
+  graceT: number;
+  /** times this run was continued after a wipeout */
+  revives: number;
 }
 
 const NONE: readonly number[] = [];
@@ -247,6 +251,7 @@ export function createState(c: Course, t: Tuning = DEFAULT_TUNING): SimState {
     airH: 0, airVy: 0, spin: 0, flip: 0, grab: 0, grabTicks: 0,
     points: 0, coins: 0, combo: 0, comboT: 0, bestCombo: 0, lastTrick: 0, lastLabel: '',
     stunT: 0, foilT: 0, magnetT: 0, nitroT: 0, gustPush: 0, gustEnd: 0, landTheta: 0,
+    graceT: 0, revives: 0,
   };
 }
 
@@ -339,7 +344,7 @@ function touch(st: SimState, it: Item, t: Tuning): boolean {
     case 'nitro': if (!pick()) return false; st.nitroT = t.nitroTime; return true;
     case 'rock':
     case 'coral':
-      if (st.foilT > 0 || !near(t.rockHalfWidthDeg)) return false;
+      if (st.foilT > 0 || st.graceT > 0 || !near(t.rockHalfWidthDeg)) return false;
       wipe(st, it.t);
       return true;
     case 'kelp':
@@ -350,7 +355,7 @@ function touch(st: SimState, it: Item, t: Tuning): boolean {
     case 'jetski':
     case 'surfer': {
       const half = it.t === 'ice' ? t.iceHalfWidthDeg : t.crashHalfWidthDeg;
-      if (st.mode !== 'ride' || Math.abs(st.theta - itemTheta(it, st.tick, t)) > half) return false;
+      if (st.mode !== 'ride' || st.graceT > 0 || Math.abs(st.theta - itemTheta(it, st.tick, t)) > half) return false;
       wipe(st, it.t === 'ice' ? 'ice' : 'crash');
       return true;
     }
@@ -396,6 +401,7 @@ export function step(prev: SimState, rawInput: Input, t: Tuning, c: Course): Sim
   st.foilT = Math.max(0, st.foilT - dt);
   st.magnetT = Math.max(0, st.magnetT - dt);
   st.nitroT = Math.max(0, st.nitroT - dt);
+  st.graceT = Math.max(0, st.graceT - dt);
   const carve = clamp(input.carve, -1, 1);
 
   if (st.mode === 'ride') {
@@ -459,12 +465,31 @@ export function step(prev: SimState, rawInput: Input, t: Tuning, c: Course): Sim
   // 9. Caught by the foam ball, or reached the end of the level.
   if (st.gap <= 0) {
     st.gap = 0;
-    wipe(st, 'foam');
+    if (st.graceT <= 0) wipe(st, 'foam');
   } else if (st.s >= c.length) {
     st.mode = 'done';
     st.event = 'finish';
   }
   return st;
+}
+
+/**
+ * Continue a run after a wipeout (the rewarded "continue"). Not a tick: the
+ * tick count does not change. Back on the face in the trough at the wave's
+ * start speed, with at least reviveGap of lead and reviveGraceSec in which
+ * hazards and the foam ball cannot wipe the surfer out. The trick chain is
+ * dropped. How many revives a run allows (revivesPerRun) is the game's rule.
+ */
+export function revive(prev: SimState, t: Tuning, c: Course): SimState {
+  if (prev.mode !== 'wiped') return prev;
+  const seg = c.segs[prev.seg]!;
+  return {
+    ...prev, mode: 'ride', cause: '', event: 'revive', hits: NONE,
+    v: seg.waveSpeed + t.startLead, theta: 0, gap: Math.max(prev.gap, t.reviveGap),
+    airH: 0, airVy: 0, spin: 0, flip: 0, grab: 0, grabTicks: 0,
+    combo: 0, comboT: 0, stunT: 0, gustPush: 0, gustEnd: 0,
+    graceT: t.reviveGraceSec, revives: prev.revives + 1,
+  };
 }
 
 export * from './replay';

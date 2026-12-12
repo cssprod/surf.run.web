@@ -1,7 +1,7 @@
 // Input recording. A replay is the full recipe for a run: tuning, level id
 // and every tick's input, plus the result the sim must reproduce.
 import {
-  createState, score, step,
+  createState, revive, score, step,
   type Course, type Input, type Mode, type SimState, type Tuning, type WipeCause,
 } from './index';
 
@@ -15,6 +15,8 @@ export interface Replay {
   seed?: number;
   tuning: Tuning;
   frames: Frame[];
+  /** ticks at which the wiped-out run was continued (revive), in order; absent when none */
+  revives?: number[];
   /** golden replays only: label, and state sampled every 300 ticks to locate a divergence */
   name?: string;
   about?: string;
@@ -34,6 +36,11 @@ export function quantize(i: Input): Input {
 
 export class Recorder {
   frames: Frame[] = [];
+  revives: number[] = [];
+  /** Note a continue at this tick (call it when revive() is applied). */
+  revive(tick: number): void {
+    this.revives.push(tick);
+  }
   push(i: Input): void {
     const c = Math.round(i.carve * 100);
     const f = (i.stall ? 1 : 0) | (i.grab << 1);
@@ -44,6 +51,7 @@ export class Recorder {
   finish(course: Course, tuning: Tuning, end: SimState, seed?: number): Replay {
     return {
       version: 2, level: course.id, ...(seed === undefined ? {} : { seed }), tuning: { ...tuning }, frames: this.frames,
+      ...(this.revives.length ? { revives: [...this.revives] } : {}),
       expect: { ticks: end.tick, s: end.s, score: score(end), coins: end.coins, mode: end.mode, cause: end.cause },
     };
   }
@@ -58,9 +66,14 @@ export function decodeFrames(frames: Frame[]): Input[] {
   return out;
 }
 
+/** Apply the replay's continue, if it has one at this state's tick. Call before every step. */
+export function replayRevive(r: Replay, st: SimState, course: Course): SimState {
+  return st.mode === 'wiped' && r.revives?.includes(st.tick) ? revive(st, r.tuning, course) : st;
+}
+
 export function runReplay(r: Replay, course: Course): SimState {
   let st = createState(course, r.tuning);
-  for (const inp of decodeFrames(r.frames)) st = step(st, inp, r.tuning, course);
+  for (const inp of decodeFrames(r.frames)) st = step(replayRevive(r, st, course), inp, r.tuning, course);
   return st;
 }
 

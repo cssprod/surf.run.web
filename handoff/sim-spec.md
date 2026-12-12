@@ -59,7 +59,7 @@ final `S`.
 | `tick` | 0 | Ticks stepped |
 | `mode` | `ride` | `ride`, `air`, `wiped`, `done` (lowercase strings) |
 | `cause` | `""` | Wipeout cause: `foam`, `landing`, `rock`, `coral`, `ice`, `crash` (lowercase strings; empty string when not wiped out) |
-| `event` | empty | This tick only: launch, land, wipe, finish |
+| `event` | empty | This tick only: launch, land, wipe, finish; `revive` right after a revive (section 6b) |
 | `hits` | empty | This tick only: indices of items touched |
 | `s` | 0 | Distance along the wave, m |
 | `v` | first segment's wave speed + `startLead` | Forward speed, m/s |
@@ -76,6 +76,8 @@ final `S`.
 | `stunT`, `foilT`, `magnetT`, `nitroT` | 0 | Seconds remaining |
 | `gustPush`, `gustEnd` | 0 | Push on theta (deg/s) while `s < gustEnd` |
 | `landTheta` | 0 | Angle to return to after the current jump |
+| `graceT` | 0 | Seconds after a revive in which hazards and the foam ball cannot wipe out |
+| `revives` | 0 | Times this run was continued |
 
 Score shown to the player: `floor(s) + floor(points)`.
 Combo multiplier for a chain of `n` tricks: `min(comboMax, 1 + comboStep * (n - 1))`.
@@ -90,7 +92,7 @@ cleared). Otherwise `tick += 1`, clear `event` and `hits`, then:
 - `wave = segment.waveSpeed * (closing ? closeOutSpeedMul : 1)`.
 - If `stunT > 0` the input for this tick is replaced by "no input". (Test
   `stunT` before decreasing it.)
-- `stunT`, `foilT`, `magnetT`, `nitroT` each become `max(0, x - dt)`.
+- `stunT`, `foilT`, `magnetT`, `nitroT`, `graceT` each become `max(0, x - dt)`.
 - `carve = clamp(input.carve, -1, 1)`; `lip = lipAngleDeg`.
 
 **If riding:**
@@ -153,7 +155,7 @@ Spin", "Backflip" or "`<n>`x Backflip", and the grab name, joined by " + ".
    Items see the state as it is at that moment: `theta`, `mode` and `s` after
    steps 1 to 7, and after any earlier item in the same tick (a vent that
    launches the surfer makes later items in that tick see `mode = air`).
-9. If `gap <= 0`: `gap = 0`, wipe out with cause foam. Otherwise if
+9. If `gap <= 0`: `gap = 0`, and unless `graceT > 0` wipe out with cause foam. Otherwise if
    `s >= course length`: `mode = done`, `event = finish`.
 
 "Wipe out" means `mode = wiped`, set `cause`, `event = wipe`.
@@ -169,11 +171,11 @@ air, or (no `air`) `near(pickupHalfWidthDeg)`.
 | `pearl` | `pick` | `coins += pearlValue` |
 | `wax` | `pick` | If `combo > 0`: `comboT = min(comboTimeMax, comboT + waxTime)` |
 | `foil` / `magnet` / `nitro` | `pick` | `foilT = foilTime` / `magnetT = magnetTime` / `nitroT = nitroTime` |
-| `rock`, `coral` | `foilT <= 0` and `near(rockHalfWidthDeg)` | Wipe out, cause rock or coral |
+| `rock`, `coral` | `foilT <= 0`, `graceT <= 0` and `near(rockHalfWidthDeg)` | Wipe out, cause rock or coral |
 | `kelp` | `foilT <= 0` and `near(kelpHalfWidthDeg)` | `v -= kelpSlow` |
 | `jelly` | in the air | `stunT = stunTime` |
-| `ice` | riding and `abs(theta - angle(item, tick)) <= iceHalfWidthDeg` | Wipe out, cause ice |
-| `jetski`, `surfer` | riding and `abs(theta - angle(item, tick)) <= crashHalfWidthDeg` | Wipe out, cause crash |
+| `ice` | riding, `graceT <= 0` and `abs(theta - angle(item, tick)) <= iceHalfWidthDeg` | Wipe out, cause ice |
+| `jetski`, `surfer` | riding, `graceT <= 0` and `abs(theta - angle(item, tick)) <= crashHalfWidthDeg` | Wipe out, cause crash |
 | `gust` | always | `gustPush = item.push ?? gustPushDeg`; `gustEnd = item.s + (item.len ?? gustLen)` |
 | `berg` | always | Same with `bergPushDeg` and `bergLen` |
 | `bolt` | always | If riding and `theta >= boltMinThetaDeg`: `nitroT = max(nitroT, boltTime)` |
@@ -193,6 +195,21 @@ Foil does not protect against ice, jet skis or surfers.
 - Everything else: `item.th`.
 
 The view uses the same function to draw them.
+
+## 6b. Revive (continue after a wipeout)
+`revive(state)` is not a tick: `tick` does not change and nothing else is
+stepped. It applies only when `mode == wiped` (otherwise it returns the state
+unchanged). With `wave = segs[seg].waveSpeed` (no close-out multiplier):
+`mode = ride`, `cause = ""`, `event = revive`, `hits` empty,
+`v = wave + startLead`, `theta = 0`, `gap = max(gap, reviveGap)`,
+`airH = airVy = spin = flip = grab = grabTicks = 0`, `combo = comboT = 0`,
+`stunT = 0`, `gustPush = gustEnd = 0`, `graceT = reviveGraceSec`,
+`revives += 1`. Everything else (including `s`, `points`, `coins`,
+`nextItem`, `foilT`, `magnetT`, `nitroT`) is kept.
+
+`graceT` does not protect against a bad landing. The game allows at most
+`revivesPerRun` revives per run; that limit is the game's rule, not the sim's.
+A revived run does not count for best scores or leaderboards.
 
 ## 7. Boards
 `data/boards.json`: `{ id, name, price, desc, turn, land, flat }`. A board
@@ -250,7 +267,7 @@ A replay of an Endless run stores the seed.
 ## 10. Replays and the parity tests
 A replay file (`replays/*.json`):
 ```
-{ version: 2, level, seed?, tuning, frames, expect, name, about, checkpoints }
+{ version: 2, level, seed?, tuning, frames, revives?, expect, name, about, checkpoints }
 ```
 - `tuning` is the complete tuning the run used (board and player level already
   applied). Load it from the replay, not from `data/tuning.json`.
@@ -258,6 +275,10 @@ A replay file (`replays/*.json`):
   where `spin` is -1, 0 or 1 as is, `flags` bit 0 is stall and bits 1 to 2 are
   the grab (`grab = flags >> 1`). `carve = first / 100`. Apply the same input
   for `count` ticks. The counts add up to `expect.ticks`.
+- `revives` (optional, absent when the run had none) lists the ticks at which
+  the run was revived. Before stepping each frame's input, if the state is
+  wiped and its `tick` is in `revives`, apply `revive` first. Golden replay
+  `revive-rock` covers it.
 - `level` is a level id, or `endless` (build with `seed`). `seed` is absent
   for level replays (`null` in `index.json`).
 - `expect` is `{ ticks, s, score, coins, mode, cause }` after the last frame.

@@ -3,7 +3,7 @@ import { ALL_LEVELS } from '../../levels/index';
 import { hold, jumper, linerBot, pumper, type Bot } from '../../tools/bots';
 import {
   BOARDS, DEFAULT_TUNING as T, NO_INPUT, Recorder, applyBoard, buildEndless, compileLevel, createState,
-  itemTheta, playerLevel, quantize, replayMatches, runReplay, step, xpForLevel,
+  itemTheta, playerLevel, quantize, replayMatches, revive, runReplay, step, xpForLevel,
   type Course, type Item, type Tuning,
 } from '../src/index';
 
@@ -164,6 +164,57 @@ describe('biome rules', () => {
     const seen = new Set<number>();
     for (let k = 0; k < 400; k += 20) seen.add(Math.round(itemTheta(jet, k, T) / 10));
     expect(seen.size).toBeGreaterThan(4);
+  });
+});
+
+describe('revive', () => {
+  const rocks = course([{ t: 'rock', s: 30, th: 0 }, { t: 'rock', s: 40, th: 0 }, { t: 'rock', s: 400, th: 0 }], {}, 600);
+  it('only a wiped-out run can be revived', () => {
+    const st = createState(rocks, T);
+    expect(revive(st, T, rocks)).toBe(st);
+  });
+  it('puts the surfer back on the face with lead and a grace period, same tick', () => {
+    const wiped = run(() => NO_INPUT, 600, rocks).st;
+    expect(wiped.cause).toBe('rock');
+    const r = revive(wiped, T, rocks);
+    expect(r).toMatchObject({ mode: 'ride', cause: '', event: 'revive', tick: wiped.tick, theta: 0, revives: 1, combo: 0 });
+    expect(r.gap).toBeGreaterThanOrEqual(T.reviveGap);
+    expect(r.graceT).toBe(T.reviveGraceSec);
+  });
+  it('grace passes through hazards, then expires so the next one wipes out', () => {
+    let st = revive(run(() => NO_INPUT, 600, rocks).st, T, rocks);
+    let passedSecond = false;
+    while (st.mode === 'ride' && st.tick < 60 * 120) {
+      st = step(st, NO_INPUT, T, rocks);
+      if (st.s > 40 && st.mode === 'ride') passedSecond = true;
+    }
+    expect(passedSecond).toBe(true);
+    expect(st.graceT).toBe(0);
+    expect(st.mode).toBe('wiped');
+  });
+  it('grace holds off the foam ball', () => {
+    let st = { ...createState(OPEN, T), gap: 0.01, graceT: 1 };
+    st = step(st, NO_INPUT, T, OPEN);
+    expect(st.mode).toBe('ride');
+  });
+  it('a run with a continue replays exactly', () => {
+    let st = createState(rocks, T);
+    const rec = new Recorder();
+    while (st.mode !== 'done' && st.tick < 60 * 60) {
+      if (st.mode === 'wiped') {
+        if (st.revives >= T.revivesPerRun) break;
+        rec.revive(st.tick);
+        st = revive(st, T, rocks);
+      }
+      const inp = quantize(st.revives > 0 ? hold(50)(st) : NO_INPUT);
+      rec.push(inp);
+      st = step(st, inp, T, rocks);
+    }
+    expect(st.revives).toBe(1);
+    expect(st.mode).toBe('done');
+    const replay = JSON.parse(JSON.stringify(rec.finish(rocks, T, st)));
+    expect(replay.revives).toEqual([rec.revives[0]]);
+    expect(replayMatches(replay, runReplay(replay, rocks))).toBe(true);
   });
 });
 

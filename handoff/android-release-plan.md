@@ -42,11 +42,10 @@ layouts will change, and the sync process (section 9) re-imports them in
 minutes. Freeze before Phase 6 content production, not before Phase 5.
 
 Web-side prerequisites to finish in this repo before Unity needs them:
-1. **Revive rule** for the rewarded continue (economy v2): add `revive(state,
-   tuning)` to `sim/` (back to `ride`, `gap = reviveGap`, short
-   `reviveGraceSec` with no foam wipe), constants in `tuning.json`, a test, a
-   replay format change (`revives: [tick]` in the replay, `replayVersion 3`),
-   a section in `sim-spec.md`, and a regenerated handoff.
+1. **Revive rule** for the rewarded continue: done. `revive()` in `sim/`,
+   tuning keys `reviveGap`, `reviveGraceSec`, `revivesPerRun`, optional
+   `revives` list in replays (version stays 2), `sim-spec.md` section 6b,
+   golden replay `revive-rock`.
 2. **Daily challenge seed**: Endless already builds from a seed; document the
    date-to-seed function in `sim-spec.md` section 9 so web and Unity agree.
 3. **Trick-chain balance risk** in `handoff/beta-findings.md` (the 60,000

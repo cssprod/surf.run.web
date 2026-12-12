@@ -5,15 +5,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ALL_LEVELS } from '../../levels/index';
-import { buildEndless, compileLevel, createState, decodeFrames, replayMatches, step, type Replay } from '../src/index';
+import { buildEndless, compileLevel, createState, decodeFrames, replayMatches, replayRevive, step, type Replay } from '../src/index';
 
 const dir = path.resolve(__dirname, '../../handoff/replays');
 const names = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'index.json') : [];
 
 describe('golden replays', () => {
-  it('the package holds 20 to 30 replays', () => {
+  it('the package holds 20 to 35 replays', () => {
     expect(names.length).toBeGreaterThanOrEqual(20);
-    expect(names.length).toBeLessThanOrEqual(30);
+    expect(names.length).toBeLessThanOrEqual(35);
   });
   for (const f of names) {
     it(f, () => {
@@ -24,7 +24,7 @@ describe('golden replays', () => {
       let st = createState(course, r.tuning);
       const marks = new Map(r.checkpoints!.map((c) => [c.tick, c]));
       for (const inp of decodeFrames(r.frames)) {
-        st = step(st, inp, r.tuning, course);
+        st = step(replayRevive(r, st, course), inp, r.tuning, course);
         const m = marks.get(st.tick);
         if (m) expect({ tick: st.tick, s: st.s, v: st.v, theta: st.theta, gap: st.gap, points: st.points, coins: st.coins, mode: st.mode }).toEqual(m);
       }
