@@ -45,8 +45,10 @@
     "replays/endless-seed5-tricks.json": "49da10d59388b744",
     "replays/index.json": "8fad0c09d061926c",
     "asset-list.md": "5c50bfc03ee143f2",
-    "README.md": "85b2b458ce796752",
-    "sim-spec.md": "c943c3cdb8c9597b",
+    "vectors/cos.json": "a3e41881f2332581",
+    "vectors/endless.json": "75ba57150f7e5e59",
+    "README.md": "c1337e1fa4d78c30",
+    "sim-spec.md": "4992422910482f33",
     "beta-findings.md": "1c3c7b419617b683"
   }
 }

@@ -152,6 +152,9 @@ tutorial prompt, trick and biome toast, pause button.
 `;
 }
 
+/** Seeds whose full Endless course is in handoff/vectors/endless.json (default tuning). */
+const ENDLESS_VECTOR_SEEDS = [1, 7, 4294967295];
+
 const sha = (text: string): string => createHash('sha256').update(text).digest('hex').slice(0, 16);
 
 export function build(root: string, opts: { frozen: boolean }): string {
@@ -163,7 +166,7 @@ export function build(root: string, opts: { frozen: boolean }): string {
     fs.writeFileSync(p, text);
     files[rel] = sha(text);
   };
-  for (const dir of ['data', 'levels', 'replays']) fs.rmSync(path.join(out, dir), { recursive: true, force: true });
+  for (const dir of ['data', 'levels', 'replays', 'vectors']) fs.rmSync(path.join(out, dir), { recursive: true, force: true });
 
   for (const name of ['tuning', 'tricks', 'boards']) {
     write(`data/${name}.json`, fs.readFileSync(path.join(root, 'sim/data', `${name}.json`), 'utf8'));
@@ -180,6 +183,19 @@ export function build(root: string, opts: { frozen: boolean }): string {
   });
   write('replays/index.json', JSON.stringify(index, null, 2) + '\n');
   write('asset-list.md', assetList());
+
+  // Test vectors for the port: fdlibm cos and mulberry32 bit patterns, and
+  // whole Endless courses (every segment and item) for a few seeds, so the
+  // course builder is checked far past where the golden runs end.
+  write('vectors/cos.json', fs.readFileSync(path.join(root, 'sim/test/cos-vectors.json'), 'utf8'));
+  write('vectors/endless.json', JSON.stringify(ENDLESS_VECTOR_SEEDS.map((seed) => {
+    const c = buildEndless(ALL_LEVELS, seed, DEFAULT_TUNING);
+    return {
+      seed, length: c.length,
+      segs: c.segs.map((g) => [g.id, g.biome, g.s0, g.s1, g.waveSpeed, g.radius, g.close0, g.close1]),
+      items: c.items.map((it) => [it.t, it.s, it.th]),
+    };
+  })) + '\n');
 
   for (const doc of ['README.md', 'sim-spec.md', 'beta-findings.md']) {
     const p = path.join(out, doc);

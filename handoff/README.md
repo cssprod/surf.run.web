@@ -16,6 +16,7 @@ in the web repo and replace this folder.
 | Level chunks | `levels/<id>.json` | Editor script imports into level assets |
 | Campaign order | `levels/campaign.json` | Campaign, bonus and Endless pool lists |
 | Golden replays | `replays/*.json`, `replays/index.json` | Parity tests: the C# sim must reproduce each result |
+| Test vectors | `vectors/cos.json`, `vectors/endless.json` | fdlibm `cos` and mulberry32 bit patterns; full Endless courses (segments and items) for seeds 1, 7 and 4294967295 with the default tuning |
 | Beta findings | `beta-findings.md` | Art and polish priorities |
 | Asset and audio list | `asset-list.md` | The art and audio contract |
 | Economy design | `../docs/economy.md` in the web repo | Ads and purchase rules for Phase 6 |
