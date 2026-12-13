@@ -199,7 +199,7 @@ function fuzzScenarios(count: number): object[] {
     const t0 = applyBoard(DEFAULT_TUNING, pick(BOARDS));
     const tuning: Tuning = {
       ...t0, trickLevel: 1 + Math.floor(r() * 6), grabMinTicks: Math.floor(r() * 15),
-      startGap: 45, barrelBonusGap: round(r() * 20, 2), comboTime: round(1 + r() * 8, 3),
+      startGap: 45, barrelBonusGap: round(r() * 20, 2), comboTime: round(1 + r() * 8, 3), repeatDecay: pick([1, 0.5, round(r(), 3)]),
       landToleranceDeg: round(t0.landToleranceDeg * (0.5 + r() * 2), 3),
     };
     const course = compileLevel(level, tuning);
@@ -218,7 +218,7 @@ function fuzzScenarios(count: number): object[] {
       }
       rec.push(inp);
       st = step(st, inp, tuning, course);
-      if (st.event || st.hits.length) trace.push([st.tick, st.event, [...st.hits], st.coins, st.points, st.combo, st.lastLabel]);
+      if (st.event || st.hits.length) trace.push([st.tick, st.event, [...st.hits], st.coins, st.points, st.combo, st.lastLabel, st.lastTurns, st.lastFlips, st.lastGrab, [...st.chain]]);
     }
     const { hits: _h, event: _e, ...end } = st;
     out.push({ level, tuning, frames: rec.frames, end, trace });

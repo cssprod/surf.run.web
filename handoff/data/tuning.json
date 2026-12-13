@@ -35,6 +35,7 @@
   "comboTimeMax": 10,
   "comboStep": 0.5,
   "comboMax": 5,
+  "repeatDecay": 0.5,
   "waxTime": 3,
   "barrelBonusGap": 6,
   "barrelBonusPerSec": 20,

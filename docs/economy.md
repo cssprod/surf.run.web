@@ -14,7 +14,7 @@ One soft currency: coins. There is no second currency and no coin packs.
 | Sand dollar | 1 | Lines follow the ideal racing line |
 | Pearl | 5 (`pearlValue`) | High lines near the lip only |
 | Rewarded ad: double the run's coins | +100% of that run | Offered on the results screen, never forced |
-| Rewarded ad: continue once after a wipeout | none | One per run; Phase 3 decides whether it ships |
+| Rewarded ad: continue once after a wipeout | none | Not at launch (decided 13 Dec 2026): it changes a run's result, needs a new sim input and breaks fair replay comparison |
 
 Current levels pay roughly 70 to 150 coins for a full clear (Sunset Cove about
 100 placed, Coral Shallows about 150), less for a typical first run.
@@ -33,10 +33,32 @@ run's difficulty is the same for every player and replays stay comparable.
 - Rewarded video only, always opt-in, at most one prompt per results screen.
 - No interstitials and no banners.
 - "Remove ads" one-time purchase: grants the rewarded bonuses without watching
-  (coin doubling becomes automatic). It does not sell power.
-- Not child-directed: no behavioural ad targeting assumptions are made here;
-  the ad SDK is configured for a general audience with a neutral age screen if
-  the stores require one. Store forms are Phase 6 work.
+  (coin doubling becomes automatic). It does not sell power. Decided 13 Dec
+  2026:
+  - The automatic doubling counts against the same daily cap as watched
+    rewarded ads, so a payer gets exactly what a free player gets by watching
+    every allowed ad.
+  - It applies from the purchase on; runs played before it are not doubled.
+- The daily cap on rewarded ads is counted per device, not per account (no
+  sync rule needed); the remove-ads doubling follows the same per-device cap.
+  The cap value goes in `sim/data/tuning.json` with the ads work.
+- Not child-directed: declare 13+ on Google Play and keep the listing art and
+  copy non-child-directed; no age screen unless that declaration changes. The
+  ad SDK is configured for a general audience. Store forms are Phase 6 work.
+- iOS (later port): no App Tracking Transparency prompt; non-personalised ads
+  only.
+
+## Later (decided 13 Dec 2026)
+- Cosmetic-only purchases (board skins, trails, wetsuits at a fixed price,
+  never stats) only after launch and only if retention holds.
+- After launch: a monthly Endless remix with a fixed seed. No quarterly new
+  biomes until retention is proven.
+- Difficulty help, if testers need it, is a visible assist option, never
+  hidden dynamic difficulty.
+- Play Games Level Up: not enrolled at launch. The game still meets its
+  cheap items (Play Games Services at startup, 10+ achievements, cloud save,
+  Vulkan, 60 fps, Game Stats, Sidekick). Reward offers stay out because they
+  grant coins or items outside play. Revisit about 3 months after launch.
 
 ## What the web build does
 The web build has no ads and no purchases. It tracks coins earned per run and
@@ -63,3 +85,14 @@ Open questions for the owner (the tests report them; nothing is re-tuned):
    skilled player gets there in 2 runs, faster than the target.
 2. Should the target also hold for players who are not skilled liners? Without
    ads the trickster needs 6 runs and the weaker player 8 (5 with doubling).
+
+## Cloud save (Unity build)
+The Unity build syncs progress through Play Games Saved Games (rules in
+`docs/unity-android.md` of `cssprod/surf_run_android`, "Cloud save and
+achievements"). Coins are counted per device as earned counters and summed
+across devices; spending comes from the boards owned, so a board bought on two
+devices is charged once. If two offline devices spend the same coins on
+different boards, both purchases stand and a negative wallet is forgiven to 0:
+the only coin source outside play and ads. Achievements grant no coins or
+items. The remove-ads purchase is restored from the store, never from the
+save.

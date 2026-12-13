@@ -73,12 +73,15 @@ final `S`.
 | `coins` | 0 | Coins collected this run |
 | `combo`, `comboT`, `bestCombo` | 0 | Tricks in the chain; seconds until it drops; best chain |
 | `lastTrick`, `lastLabel` | 0, empty | Points and name of the last landing |
+| `lastTurns`, `lastFlips`, `lastGrab` | 0 | What the last landing held: whole spins, whole flips, grab (1-based; 0 = none or held too briefly). Set by every landing, plain ones included |
+| `chain` | empty list | Trick keys of the scoring landings in the current chain, in order |
 | `stunT`, `foilT`, `magnetT`, `nitroT` | 0 | Seconds remaining |
 | `gustPush`, `gustEnd` | 0 | Push on theta (deg/s) while `s < gustEnd` |
 | `landTheta` | 0 | Angle to return to after the current jump |
 
 Score shown to the player: `floor(s) + floor(points)`.
 Combo multiplier for a chain of `n` tricks: `min(comboMax, 1 + comboStep * (n - 1))`.
+Trick key: `turns * 10000 + flips * 100 + grab` (grab 1-based, 0 when it does not count).
 
 ## 5. Tick order
 If `mode` is wiped or done, nothing changes (only `event` and `hits` are
@@ -106,7 +109,8 @@ cleared). Otherwise `tick += 1`, clear `event` and `hits`, then:
    If `stall` and `v > floor`: `v = max(floor, v - stallRate * dt)`.
    If `nitroT > 0`: `v = max(v, wave + nitroBoost)`.
    `v = clamp(v, wave + minSpeedOffset, wave + maxSpeedOffset)`.
-5. Chain timer. If `combo > 0`: `comboT -= dt`; if `comboT <= 0`: `combo = 0`, `comboT = 0`.
+5. Chain timer. If `combo > 0`: `comboT -= dt`; if `comboT <= 0`: `combo = 0`, `comboT = 0`,
+   `chain` = empty.
 6. Lip launch. If not `closing` and `theta >= lip` and `carve > 0` and
    `v >= wave + launchMinOffset`: launch with
    `airVy = launchVy + launchVyPerSpeed * (v - (wave + launchMinOffset))` and
@@ -133,15 +137,22 @@ Landing: `off(d) = m = abs(d) mod 360; min(m, 360 - m)`.
   `grab.mult` is `grabs[grab - 1].mult` (do not index when `grab == 0`).
   `pts = turns * spin.score + flips * flip.score`
   `+ (grab counts ? grabTicks * dt * grabScorePerSec * grab.mult : 0)`.
-- If `pts > 0`: if `o <= perfectLandDeg` then `pts += landBonus`; `combo += 1`;
-  `comboT = comboTime`; `bestCombo = max(bestCombo, combo)`;
-  `pts *= multiplier(combo)`; `points += pts`.
+- If `pts > 0`: if `o <= perfectLandDeg` then `pts += landBonus`. `key` = the
+  trick key of (`turns`, `flips`, grab if it counts else 0). `rep = 1`, then
+  `rep *= repeatDecay` once for each entry of `chain` equal to `key` (repeated
+  multiplication in list order, never `pow`). If `rep < 1` the label gets
+  "Repeat" in front; otherwise `combo += 1`.
+  Append `key` to `chain`. `comboT = comboTime`; `bestCombo = max(bestCombo, combo)`;
+  `pts *= multiplier(combo) * rep`; `points += pts`.
+- `lastTurns = turns`, `lastFlips = flips`, `lastGrab` = grab if it counts else 0.
 - `lastTrick = pts`. `v += landBoost` (not clamped until the next riding tick).
   `theta = landTheta`. Zero `spin`, `flip`, `grab`, `grabTicks`. `mode = ride`,
   `event = land`.
 
-`lastLabel` is display text only: "Clean" (if the bonus applied), "`<turns*360>`
-Spin", "Backflip" or "`<n>`x Backflip", and the grab name, joined by " + ".
+`lastLabel` is display text only: "Repeat" (if `rep < 1`), "Clean" (if the bonus
+applied), "`<turns*360>` Spin", "Backflip" or "`<n>`x Backflip", and the grab
+name, joined by " + ". Achievements and other game logic read `lastTurns`,
+`lastFlips` and `lastGrab`, never the label.
 
 **Both modes continue:**
 
@@ -259,7 +270,9 @@ A replay file (`replays/*.json`):
 { version: 2, level, seed?, tuning, frames, expect, name, about, checkpoints }
 ```
 - `tuning` is the complete tuning the run used (board and player level already
-  applied). Load it from the replay, not from `data/tuning.json`.
+  applied). Load it from the replay, not from `data/tuning.json`. A setting the
+  sim gained after the replay was recorded takes the value that gives the old
+  rules: a missing `repeatDecay` is 1 (`replayTuning` in `replay.ts`).
 - `frames` is run-length encoded input: `[carve x 100, spin, flags, count]`,
   where `spin` is -1, 0 or 1 as is, `flags` bit 0 is stall and bits 1 to 2 are
   the grab (`grab = flags >> 1`). `carve = first / 100`. Apply the same input
