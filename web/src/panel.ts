@@ -16,7 +16,12 @@ export const store = {
 export function addSection<T extends Record<string, number>>(
   panel: HTMLElement, title: string, storeKey: string, defaults: T, live: T,
 ): void {
-  Object.assign(live, store.get<Partial<T>>(storeKey, {}));
+  // Only keys that still exist: a key renamed or removed from the defaults
+  // must not leak into the live tuning (and from there into exported replays).
+  const saved = store.get<Record<string, unknown>>(storeKey, {});
+  for (const k of Object.keys(defaults)) {
+    if (typeof saved[k] === 'number') (live as Record<string, number>)[k] = saved[k] as number;
+  }
   const sec = document.createElement('section');
   const head = document.createElement('h3');
   head.textContent = title;

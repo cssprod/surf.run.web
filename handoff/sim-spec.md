@@ -10,7 +10,7 @@ web repo. Names in `code style` are keys in `data/tuning.json` unless stated.
 - It advances in fixed ticks of `dt = 1 / tickHz` seconds (60 per second). The
   view may render at any rate; it never changes the state.
 - All numbers are 64-bit floats (`double`). Angles are in degrees and are
-  converted with `rad = deg * PI / 180` only inside `cos`.
+  converted with `rad = deg * PI / 180` only inside `cos` (fdlibm's, see section 11).
 - The only randomness is the seeded generator in section 9, used only to build
   Endless courses. Nothing in `step` is random.
 - All speeds in the tuning that end in `Offset` are relative to the current
@@ -245,7 +245,10 @@ The run starts on `transition-0`, so the starting speed is that segment's wave
 speed plus `startLead`.
 
 Every segment records its biome index `b`. Items are sorted as in section 3.
-A replay of an Endless run stores the seed.
+A replay of an Endless run stores the seed. `vectors/endless.json` holds the
+whole course (segments `[id, biome, s0, s1, waveSpeed, radius, close0, close1]`
+and items `[t, s, th]`) for a few seeds with the default tuning; a port must
+build exactly these.
 
 ## 10. Replays and the parity tests
 A replay file (`replays/*.json`):
@@ -272,9 +275,13 @@ its expected result.
 ## 11. Porting notes (where C# differs from JavaScript)
 - `round(x)` here is `floor(x + 0.5)`. C#'s `Math.Round` rounds halves to even;
   do not use it.
-- `cos` is the only library maths function in `step`. If a replay drifts by a
-  few 1e-12 and then diverges at an item edge, compare `Math.Cos` results
-  first.
+- `cos` is the only transcendental function in `step`, and it is **not** the
+  platform's: both builds use fdlibm's `cos` (web `sim/src/fdlibm.ts`, a port
+  of the algorithm Node 22's V8 uses). `Math.cos` and `System.Math.Cos` differ
+  between engines, C libraries and phones in the last bit, and one such bit
+  changes a run. Port fdlibm `cos` (with `__kernel_cos`, `__kernel_sin` and the
+  `__ieee754_rem_pio2` reduction for |x| up to 2^19 * pi/2) and test it
+  against the web repo's `sim/test/cos-vectors.json`.
 - `mod` everywhere in this spec is the truncated remainder (the `%` operator
   of JavaScript and C#; `math.fmod` in Python), whose result takes the sign of
   the left operand. The ice angle's double-mod form makes it non-negative;

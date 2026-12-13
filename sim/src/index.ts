@@ -4,6 +4,7 @@
 import defaultTuning from '../data/tuning.json';
 import tricks from '../data/tricks.json';
 import boards from '../data/boards.json';
+import { fdlibmCos } from './fdlibm';
 
 export type Tuning = typeof defaultTuning;
 export const DEFAULT_TUNING: Tuning = defaultTuning;
@@ -406,7 +407,7 @@ export function step(prev: SimState, rawInput: Input, t: Tuning, c: Course): Sim
     const th = clamp(th0 + (carve * turn - t.wavePushDeg + gust) * dt, 0, lip);
     st.theta = th;
     // 2. Gravity along the wall: climbing costs speed, dropping pays more back.
-    const dh = seg.radius * (Math.cos(th0 * DEG) - Math.cos(th * DEG));
+    const dh = seg.radius * (fdlibmCos(th0 * DEG) - fdlibmCos(th * DEG));
     st.v -= (dh > 0 ? t.climbCost : t.dropGain) * dh;
     // 3. Speed settles toward a cruise speed that is higher on a high line.
     const cruise = wave + t.cruiseOffset + t.highLineBonus * (th / lip) + t.flatBonus * (1 - th / lip);

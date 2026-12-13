@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ALL_LEVELS, BONUS, CAMPAIGN } from '../levels/index';
 import {
-  BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, buildEndless, compileLevel, createState, quantize, step,
-  type Course, type Replay, type Tuning,
+  BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, buildEndless, compileLevel, createState, quantize, rng, step,
+  type Course, type Item, type LevelData, type Replay, type SimState, type Tuning,
 } from '../sim/src/index';
 import { ITEM_STYLE, hex } from '../web/src/items';
 import { hold, idle, jumper, linerBot, tricksterBot, type Bot } from './bots';
@@ -152,6 +152,73 @@ tutorial prompt, trick and biome toast, pause button.
 `;
 }
 
+/** Seeds whose full Endless course is in handoff/vectors/endless.json (default tuning). */
+const ENDLESS_VECTOR_SEEDS = [1, 7, 4294967295];
+
+// Weighted by repetition: mostly pickups and power-ups, so runs last long
+// enough to combine rules, but every type appears.
+const FUZZ_TYPES = ['dollar', 'dollar', 'pearl', 'wax', 'wax', 'wax', 'foil', 'foil', 'magnet', 'nitro', 'nitro',
+  'rock', 'coral', 'kelp', 'kelp', 'jelly', 'jelly', 'ice', 'jetski', 'surfer', 'gust', 'gust', 'berg', 'bolt',
+  'bolt', 'vent', 'vent', 'prompt', 'unknown'];
+
+/**
+ * Rule fuzz scenarios for the port: random one-level courses holding every
+ * item type, random tuning variations and random input. Each records the
+ * whole end state and every tick with an event or hits, so a port that drops
+ * or bends any rule (foil, wax, bolt, grab choice, chain timeout...) fails.
+ */
+function fuzzScenarios(count: number): object[] {
+  const r = rng(20261212);
+  const pick = <T,>(a: readonly T[]): T => a[Math.floor(r() * a.length)]!;
+  const round = (x: number, k: number): number => Math.round(x * k) / k;
+  const out: object[] = [];
+  for (let n = 0; n < count; n++) {
+    const chunks = Array.from({ length: 1 + Math.floor(r() * 3) }, (_, ci) => {
+      const length = 150 + Math.floor(r() * 250);
+      const items: Item[] = Array.from({ length: 10 + Math.floor(r() * 40) }, () => {
+        const it: Item = { t: pick(FUZZ_TYPES), s: round(r() * length, 4), th: round(r() * 150, 2) };
+        if (r() < 0.25) it.air = true;
+        if ((it.t === 'gust' || it.t === 'berg') && r() < 0.5) { it.push = round(r() * 200 - 60, 2); it.len = round(r() * 50, 2); }
+        return it;
+      });
+      return {
+        id: `fz${n}-${ci}`, length, items,
+        ...(r() < 0.5 ? { waveSpeed: round(8 + r() * 8, 2) } : {}),
+        ...(r() < 0.3 ? { radius: round(3 + r() * 3, 2) } : {}),
+        ...(r() < 0.3 ? { closeOut: [round(r() * 100, 2), round(100 + r() * 100, 2)] } : {}),
+      };
+    });
+    const level: LevelData = { id: `fuzz-${n}`, name: 'fuzz', sky: '', water: '', chunks };
+    const t0 = applyBoard(DEFAULT_TUNING, pick(BOARDS));
+    const tuning: Tuning = {
+      ...t0, trickLevel: 1 + Math.floor(r() * 6), grabMinTicks: Math.floor(r() * 15),
+      startGap: 45, barrelBonusGap: round(r() * 20, 2), comboTime: round(1 + r() * 8, 3),
+      landToleranceDeg: round(t0.landToleranceDeg * (0.5 + r() * 2), 3),
+    };
+    const course = compileLevel(level, tuning);
+    const rec = new Recorder();
+    let st: SimState = createState(course, tuning);
+    const trace: unknown[] = [];
+    let left = 0;
+    let inp = quantize({ carve: 0, stall: false, spin: 0, grab: 0 });
+    for (let k = 0; k < 2400 && st.mode !== 'wiped' && st.mode !== 'done'; k++) {
+      if (left-- <= 0) {
+        left = 1 + Math.floor(r() * 40);
+        inp = quantize({
+          carve: r() < 0.5 ? pick([1, 1, -1, 0]) : r() * 2 - 1, stall: r() < 0.1,
+          spin: pick([-1, 0, 0, 1]), grab: pick([0, 0, 1, 2, 3]),
+        });
+      }
+      rec.push(inp);
+      st = step(st, inp, tuning, course);
+      if (st.event || st.hits.length) trace.push([st.tick, st.event, [...st.hits], st.coins, st.points, st.combo, st.lastLabel]);
+    }
+    const { hits: _h, event: _e, ...end } = st;
+    out.push({ level, tuning, frames: rec.frames, end, trace });
+  }
+  return out;
+}
+
 const sha = (text: string): string => createHash('sha256').update(text).digest('hex').slice(0, 16);
 
 export function build(root: string, opts: { frozen: boolean }): string {
@@ -163,7 +230,7 @@ export function build(root: string, opts: { frozen: boolean }): string {
     fs.writeFileSync(p, text);
     files[rel] = sha(text);
   };
-  for (const dir of ['data', 'levels', 'replays']) fs.rmSync(path.join(out, dir), { recursive: true, force: true });
+  for (const dir of ['data', 'levels', 'replays', 'vectors']) fs.rmSync(path.join(out, dir), { recursive: true, force: true });
 
   for (const name of ['tuning', 'tricks', 'boards']) {
     write(`data/${name}.json`, fs.readFileSync(path.join(root, 'sim/data', `${name}.json`), 'utf8'));
@@ -180,6 +247,20 @@ export function build(root: string, opts: { frozen: boolean }): string {
   });
   write('replays/index.json', JSON.stringify(index, null, 2) + '\n');
   write('asset-list.md', assetList());
+
+  // Test vectors for the port: fdlibm cos and mulberry32 bit patterns, and
+  // whole Endless courses (every segment and item) for a few seeds, so the
+  // course builder is checked far past where the golden runs end.
+  write('vectors/cos.json', fs.readFileSync(path.join(root, 'sim/test/cos-vectors.json'), 'utf8'));
+  write('vectors/endless.json', JSON.stringify(ENDLESS_VECTOR_SEEDS.map((seed) => {
+    const c = buildEndless(ALL_LEVELS, seed, DEFAULT_TUNING);
+    return {
+      seed, length: c.length,
+      segs: c.segs.map((g) => [g.id, g.biome, g.s0, g.s1, g.waveSpeed, g.radius, g.close0, g.close1]),
+      items: c.items.map((it) => [it.t, it.s, it.th]),
+    };
+  })) + '\n');
+  write('vectors/fuzz.json', JSON.stringify(fuzzScenarios(300)) + '\n');
 
   for (const doc of ['README.md', 'sim-spec.md', 'beta-findings.md']) {
     const p = path.join(out, doc);
