@@ -62,6 +62,16 @@ run's difficulty is the same for every player and replays stay comparable.
 - Not child-directed: declare 13+ on Google Play and keep the listing art and
   copy non-child-directed; no age screen unless that declaration changes. The
   ad SDK is configured for a general audience. Store forms are Phase 6 work.
+- SDKs (decided 13 Dec 2026, replacing the earlier LevelPlay / Unity Cloud
+  Diagnostics choice): Google AdMob for the rewarded ad (no mediation at
+  launch) with Google's User Messaging Platform (UMP) for ad consent; Unity
+  Analytics (Unity Gaming Services) as the one analytics stack, collecting
+  only after the player's consent where a consent message applies; no
+  crash-reporting SDK at launch (Play Console's Android vitals on Android,
+  App Store Connect / Xcode Organizer crash reports on iOS). Unity IAP sells
+  Remove ads; Play Games Services and Apple GameKit keep cloud save and
+  achievements. Built in the Unity repo (`docs/unity-android.md`, "Phase 6:
+  store SDKs"); the daily cap `adDailyCap` (10) is unchanged.
 - iOS (later port): no App Tracking Transparency prompt; non-personalised ads
   only.
 
