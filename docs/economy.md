@@ -41,14 +41,24 @@ run's difficulty is the same for every player and replays stay comparable.
   - It applies from the purchase on; runs played before it are not doubled.
 - The daily cap on rewarded ads is counted per device, not per account (no
   sync rule needed); the remove-ads doubling follows the same per-device cap.
-  The cap is `adDailyCap` in `sim/data/tuning.json`: **5** rewarded bonuses
+  The cap is `adDailyCap` in `sim/data/tuning.json`: **10** rewarded bonuses
   (watched ads plus automatic remove-ads doublings) per local calendar day
-  (provisional, owner to confirm). Watched ads and automatic remove-ads
+  (decided 13 Dec 2026: a typical day's play of 6 to 10 runs never meets it,
+  so a payer is rarely capped, while coin farming is still stopped). Watched ads and automatic remove-ads
   doublings both count; once the day's count reaches it, no offer is shown
   and remove-ads runs are not doubled until the next day. It is an economy
   number: the sim never reads it, and a replay recorded without it gets 0
   (`replayTuning`). The web build shows no ads; the Unity build enforces it
   (`Offers`, device-only save fields).
+- Clock changes (decided 13 Dec 2026): a clock set back one day keeps
+  counting against the stored day; a clock set ahead and then corrected locks
+  the cap for at most a day. Switching the date by two or more days refills
+  the cap; that is accepted, because it only gives a cheater coins in their own
+  single-player game, while the stricter rule (keep the latest day seen)
+  would lock honest players out for days after a wrong clock or travel.
+- A player who buys Remove ads on the results screen is not offered a video
+  for that run (decided 13 Dec 2026): a payer is never asked to watch, and the
+  next run is doubled automatically.
 - Not child-directed: declare 13+ on Google Play and keep the listing art and
   copy non-child-directed; no age screen unless that declaration changes. The
   ad SDK is configured for a general audience. Store forms are Phase 6 work.
@@ -106,4 +116,6 @@ the only coin source outside play and ads. Achievements grant no coins or
 items. The store stays the authority for the remove-ads purchase (Restore
 Purchases on both stores); the save also carries it, merged by union, so it
 holds offline and reaches the player's other devices at once. A refunded
-purchase is not revoked today: owner to decide.
+purchase is not revoked (decided 13 Dec 2026): the price is small and
+wrongly revoking a paying player costs more than refund abuse. Revisit if
+Play Console or App Store refund rates are notable.
