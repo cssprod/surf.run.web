@@ -58,7 +58,6 @@
   "jetskiPeriod": 4.5,
   "surferAmpDeg": 60,
   "surferPeriod": 7,
-  "adDailyCap": 5,
   "crashHalfWidthDeg": 12,
   "gustPushDeg": 45,
   "gustLen": 40,
