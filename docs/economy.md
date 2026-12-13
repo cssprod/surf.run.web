@@ -41,3 +41,14 @@ run's difficulty is the same for every player and replays stay comparable.
 ## What the web build does
 The web build has no ads and no purchases. It tracks coins earned per run and
 the wallet total so beta data can check the "first board in 3 to 5 runs" target.
+
+## Cloud save (Unity build)
+The Unity build syncs progress through Play Games Saved Games (rules in
+`docs/unity-android.md` of `cssprod/surf_run_android`, "Cloud save and
+achievements"). Coins are counted per device as earned counters and summed
+across devices; spending comes from the boards owned, so a board bought on two
+devices is charged once. If two offline devices spend the same coins on
+different boards, both purchases stand and a negative wallet is forgiven to 0:
+the only coin source outside play and ads. Achievements grant no coins or
+items. The remove-ads purchase is restored from the store, never from the
+save.
