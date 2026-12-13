@@ -50,6 +50,8 @@ recorded web runs exactly.
 - Any change to sim rules, tuning, tricks, boards or levels breaks
   `sim/test/golden.test.ts` on purpose: update `handoff/sim-spec.md` if a rule
   changed, then run `npm run handoff` and commit the regenerated package.
+- One Claude session per repo at a time, or give parallel sessions
+  separate phases (two sessions once built the same phase twice).
 
 ## Status
 Phases 0-4 are built. Not done, because they need people: the Phase 1 and 2
