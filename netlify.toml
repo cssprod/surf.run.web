@@ -1,0 +1,7 @@
+# Closed-beta hosting for the web build (economy preview included).
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
