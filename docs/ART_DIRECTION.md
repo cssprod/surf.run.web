@@ -273,8 +273,16 @@ the one non-photographic element, and it is kept small and consistent.
   with a clean bow wave; magnet pulls coin streaks toward the board; boost
   adds heat-haze and elongated spray. Stun adds a brief electric crawl.
 - **Telegraphs:** gusts show as a visible squall line of spray crossing the
-  face before they arrive; lightning is preceded by a sky brightening for
-  0.4 s; a berg cracks audibly and visibly before the shockwave.
+  face before they arrive; a berg cracks audibly and visibly before the
+  shockwave. Lightning has two stages, both before the bolt:
+  1. **Storm cue, from 1.0 s** (the reaction lead, section 1): the cloud
+     overhead darkens and glows from inside, the wind and spray pick up, and
+     a thunder rumble rolls in, rising to full strength at the bolt (Unity
+     telegraph hook `Storm`).
+  2. **Sky flash, over the last 0.4 s:** the sky and key light ramp up to
+     the strike (hook `SkyBrighten`). The mandatory reduced-flash option
+     (section 2) scales only this ramp down (to 0.35 in `look.json`); the storm
+     cue is unchanged.
 - **Review test:** a 0.5 s glimpse of any gameplay frame, desaturated and at
   phone size. The reviewer must name every hazard and the safe line.
 - **Colour-script check:** no coin, hazard, power-up or event colour may share

@@ -14,7 +14,7 @@ in the web repo and replace this folder.
 | Tuning values | `data/tuning.json` | Load directly or import into a ScriptableObject |
 | Boards, tricks, prices | `data/boards.json`, `data/tricks.json` | Same |
 | Level chunks | `levels/<id>.json` | Editor script imports into level assets |
-| Campaign order | `levels/campaign.json` | Campaign, bonus and Endless pool lists |
+| Campaign order | `levels/campaign.json` | Campaign, bonus and Endless pool lists (launch Endless pool = the 5 campaign biomes) |
 | Golden replays | `replays/*.json`, `replays/index.json` | Parity tests: the C# sim must reproduce each result |
 | Test vectors | `vectors/cos.json`, `vectors/endless.json` | fdlibm `cos` and mulberry32 bit patterns; full Endless courses (segments and items) for seeds 1, 7 and 4294967295 with the default tuning; `vectors/fuzz.json`: 300 random rule scenarios (course, tuning, input, full end state, every event) |
 | Beta findings | `beta-findings.md` | Art and polish priorities |

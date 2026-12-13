@@ -324,28 +324,28 @@
     "cause": ""
   },
   {
-    "file": "endless-seed2-clear.json",
+    "file": "endless-seed11-clear.json",
     "level": "endless",
-    "seed": 2,
+    "seed": 11,
     "about": "Endless course from this seed; coin-following bot for 200 s or until a wipeout.",
-    "ticks": 12000,
-    "s": 2953.090684352082,
-    "score": 2953,
-    "coins": 239,
-    "mode": "ride",
-    "cause": ""
+    "ticks": 7986,
+    "s": 1830.1420235377009,
+    "score": 1830,
+    "coins": 95,
+    "mode": "wiped",
+    "cause": "crash"
   },
   {
     "file": "endless-seed4-tricks.json",
     "level": "endless",
     "seed": 4,
     "about": "Endless course from this seed; trick bot.",
-    "ticks": 1294,
-    "s": 330.09734665481295,
-    "score": 584,
-    "coins": 21,
-    "mode": "wiped",
-    "cause": "rock"
+    "ticks": 12000,
+    "s": 2372.34749880289,
+    "score": 4138,
+    "coins": 181,
+    "mode": "ride",
+    "cause": ""
   },
   {
     "file": "endless-seed5-tricks.json",
@@ -353,9 +353,9 @@
     "seed": 5,
     "about": "Endless course from this seed; trick bot.",
     "ticks": 12000,
-    "s": 2726.0447353381874,
-    "score": 10670,
-    "coins": 172,
+    "s": 2736.427482321213,
+    "score": 12588,
+    "coins": 161,
     "mode": "ride",
     "cause": ""
   }

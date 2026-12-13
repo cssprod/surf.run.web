@@ -211,6 +211,9 @@ Player level from lifetime score `xp` (the sum of every run's score):
 `buildEndless(levels, seed, tuning, total = 30000)` builds one long course.
 `levels` is the list in `levels/campaign.json` `endlessPool`, in that order;
 the course's biome list is that list.
+At launch `endlessPool` is the 5 campaign biomes only (decision 7); Lava
+Tubes (bonus) joins it with its post-launch update, which changes Endless
+courses for every seed. Read the list from the file, never hard-code it.
 
 Generator (mulberry32), all arithmetic on unsigned 32-bit integers:
 ```

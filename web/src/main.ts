@@ -3,7 +3,7 @@ import {
   decodeFrames, playerLevel, quantize, replayMatches, score, step, xpForLevel,
   type Course, type Input, type LevelData, type Replay, type SimState, type Tuning,
 } from '@sim';
-import { ALL_LEVELS, BONUS, CAMPAIGN } from '../../levels/index';
+import { ALL_LEVELS, BONUS, CAMPAIGN, ENDLESS_POOL } from '../../levels/index';
 import { bankRun, campaignDone as allDone, campaignUnlocked, nextLevel } from '../../sim/src/progression';
 import { GameAudio } from './audio';
 import { InputSource } from './input';
@@ -100,7 +100,7 @@ function load(i: number, t: Tuning, endlessSeed: number): void {
   seed = endlessSeed;
   tuning = t;
   if (i === ENDLESS) {
-    course = buildEndless(ALL_LEVELS, seed, tuning);
+    course = buildEndless(ENDLESS_POOL, seed, tuning);
     levelName = 'Endless';
   } else {
     course = compileLevel(LEVELS[i]!, tuning);

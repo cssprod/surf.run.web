@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ALL_LEVELS, BONUS, CAMPAIGN } from '../levels/index';
+import { ALL_LEVELS, BONUS, CAMPAIGN, ENDLESS_POOL } from '../levels/index';
 import {
   BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, buildEndless, compileLevel, createState, quantize, rng, step,
   type Course, type Item, type LevelData, type Replay, type SimState, type Tuning,
@@ -64,13 +64,18 @@ function goldenReplays(): Replay[] {
     const c = compileLevel(ALL_LEVELS.find((l) => l.id === id)!, T);
     out.push(record(`${id}-hold${th}`, `Hold a fixed line at ${th} degrees and ignore every hazard.`, c, T, hold(th)));
   }
-  for (const seed of [1, 2]) {
-    const c = buildEndless(ALL_LEVELS, seed, T);
+  // Seed 11's liner wipes on another rider in its second biome, under the speed
+  // ramp: keeps an Endless wipeout (tick and cause) in the parity set.
+  for (const seed of [1, 11]) {
+    const c = buildEndless(ENDLESS_POOL, seed, T);
     out.push(record(`endless-seed${seed}-clear`, 'Endless course from this seed; coin-following bot for 200 s or until a wipeout.', c, T, linerBot(c), seed));
   }
   for (const seed of [4, 5]) {
-    const c = buildEndless(ALL_LEVELS, seed, T);
+    const c = buildEndless(ENDLESS_POOL, seed, T);
     out.push(record(`endless-seed${seed}-tricks`, 'Endless course from this seed; trick bot.', c, T, tricksterBot(c, seed), seed));
+  }
+  if (!out.some((r) => r.seed !== undefined && r.expect.mode === 'wiped')) {
+    throw new Error('no Endless golden replay ends in a wipeout: pick a seed whose bot wipes on the Endless pool');
   }
   const missing = MUST_TOUCH.filter((t) => !touched[t]);
   if (missing.length) throw new Error(`golden replays never touch: ${missing.join(', ')}`);
@@ -268,7 +273,7 @@ export function build(root: string, opts: BuildOptions): string {
   }
   for (const l of ALL_LEVELS) write(`levels/${l.id}.json`, fs.readFileSync(path.join(root, 'levels', `${l.id}.json`), 'utf8'));
   write('levels/campaign.json', JSON.stringify({
-    campaign: CAMPAIGN.map((l) => l.id), bonus: BONUS.map((l) => l.id), endlessPool: ALL_LEVELS.map((l) => l.id),
+    campaign: CAMPAIGN.map((l) => l.id), bonus: BONUS.map((l) => l.id), endlessPool: ENDLESS_POOL.map((l) => l.id),
   }, null, 2) + '\n');
 
   const replays = goldenReplays();
@@ -284,7 +289,7 @@ export function build(root: string, opts: BuildOptions): string {
   // course builder is checked far past where the golden runs end.
   write('vectors/cos.json', fs.readFileSync(path.join(root, 'sim/test/cos-vectors.json'), 'utf8'));
   write('vectors/endless.json', JSON.stringify(ENDLESS_VECTOR_SEEDS.map((seed) => {
-    const c = buildEndless(ALL_LEVELS, seed, DEFAULT_TUNING);
+    const c = buildEndless(ENDLESS_POOL, seed, DEFAULT_TUNING);
     return {
       seed, length: c.length,
       segs: c.segs.map((g) => [g.id, g.biome, g.s0, g.s1, g.waveSpeed, g.radius, g.close0, g.close1]),
