@@ -20,8 +20,14 @@ gameplay change flows **web -> handoff -> Unity**, never the other way.
    `npm run check` again and commit the regenerated `handoff/`.
 6. In the Unity repo: `tools/sync-handoff.sh ../surf.run.web`, port the
    rule to `Packages/com.surfrun.sim/Runtime/` (same names as `sim/src/index.ts`),
-   then `dotnet test dotnet/SurfRun.sln`. Commit both repos and name the web
+   then `dotnet test dotnet/SurfRun.sln`. The sync also regenerates
+   `docs/assets.json` (CI fails if it is stale), and a placeholder colour
+   change must be copied into `Assets/SurfRun/Game/ItemStyles.cs` (a test
+   compares it with `asset-list.md`). Commit both repos and name the web
    commit in the Unity commit message.
+   Before syncing, check this branch has every web commit the Unity handoff
+   was built from (`git log` on both): a sync from a branch that lacks them
+   drops files such as `handoff/vectors/`.
 
 Both repos are cloned side by side in the cloud environment
 (`/home/user/surf.run.web`, `/home/user/surf_run_android`), so step 6 can run
