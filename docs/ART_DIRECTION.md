@@ -277,6 +277,22 @@ the one non-photographic element, and it is kept small and consistent.
   0.4 s; a berg cracks audibly and visibly before the shockwave.
 - **Review test:** a 0.5 s glimpse of any gameplay frame, desaturated and at
   phone size. The reviewer must name every hazard and the safe line.
+- **Colour-script check:** no coin, hazard, power-up or event colour may share
+  a hue (within 20° in Oklab, when both are clearly coloured) with, or sit
+  closer than 0.12 Oklab to, its biome's sky or water. The Unity repo enforces
+  this in `ColourScript`; the web build runs the same rule in
+  `web/test/colours.test.ts` against the placeholder colours in
+  `web/src/items.ts` and every level's sky and water. Items that share a
+  level must also stay at least 0.1 Oklab apart when one is a hazard or event
+  and the other a different kind (ice versus berg, a coin versus a vent), and
+  a coin versus a hazard or event also for deuteranopia and protanopia
+  (Machado 2009); the Unity repo's colour-blind pairs (`Palettes`) must stay
+  more than 0.1 apart for their vision. Those placeholders only have to pass
+  these rules (which is why the nitro pickup is mustard, ice is violet and
+  the vent's steam is cream there); final art decides the real colours, and
+  must pass them too. The power-up chips and the board tint keep the 10.1
+  power-up tokens (boost `#FF9A1F`), not the pickup colours, on purpose: the
+  tokens are UI, the pickups sit on the water and answer to the biome.
 
 ---
 

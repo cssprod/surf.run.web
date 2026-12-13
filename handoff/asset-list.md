@@ -8,22 +8,22 @@ readability, not for style. The last column is for the art and audio contract.
 | Id in level data | What it is | Kind | Web placeholder | Final asset / owner |
 | --- | --- | --- | --- | --- |
 | `dollar` | Sand dollar | coin | disc, #ffd23f, size 0.45 |  |
-| `pearl` | Pearl | coin | sphere, #fff0fb, size 0.4 |  |
-| `wax` | Wax bar | coin | box, #39d5ff, size 0.4 |  |
-| `rock` | Reef rock | hazard | rock, #6b2a2a, size 1 |  |
-| `coral` | Coral head | hazard | cone, #ff5a36, size 0.9 |  |
+| `pearl` | Pearl | coin | sphere, #feb6ee, size 0.4 |  |
+| `wax` | Wax bar | coin | box, #cbf138, size 0.4 |  |
+| `rock` | Reef rock | hazard | rock, #6d2736, size 1 |  |
+| `coral` | Coral head | hazard | cone, #de6ba2, size 0.9 |  |
 | `kelp` | Kelp | hazard | cone, #1f8a3b, size 0.6 |  |
 | `jelly` | Jellyfish (air) | hazard | sphere, #d94bff, size 0.7 |  |
-| `ice` | Ice chunk (drifts down) | hazard | box, #dff6ff, size 0.8 |  |
-| `jetski` | Jet ski (crosses) | hazard | box, #e63946, size 0.9 |  |
+| `ice` | Ice chunk (drifts down) | hazard | box, #c69bfa, size 0.8 |  |
+| `jetski` | Jet ski (crosses) | hazard | box, #d40064, size 0.9 |  |
 | `surfer` | Surfer (crosses) | hazard | cone, #9b5de5, size 0.7 |  |
-| `gust` | Wind gust zone | event | ring, #c8d6e5, size 0.9 |  |
-| `berg` | Iceberg shockwave | event | rock, #ffffff, size 3.2 |  |
-| `bolt` | Lightning | event | gem, #fff06a, size 0.8 |  |
-| `vent` | Steam vent | event | ring, #ff7a1a, size 0.9 |  |
-| `foil` | Hydro-foil fin | power | gem, #2f6bff, size 0.55 |  |
+| `gust` | Wind gust zone | event | ring, #a6eaa4, size 0.9 |  |
+| `berg` | Iceberg shockwave | event | rock, #c6ffb5, size 3.2 |  |
+| `bolt` | Lightning | event | gem, #f7ffb0, size 0.8 |  |
+| `vent` | Steam vent | event | ring, #ffffc4, size 0.9 |  |
+| `foil` | Hydro-foil fin | power | gem, #5164fc, size 0.55 |  |
 | `magnet` | Pelican magnet | power | ring, #ff2f6b, size 0.5 |  |
-| `nitro` | Nitro spray | power | gem, #ff9a1f, size 0.55 |  |
+| `nitro` | Nitro spray | power | gem, #c3b116, size 0.55 |  |
 
 ## Characters and boards
 | Asset | Web placeholder | Notes | Final asset / owner |

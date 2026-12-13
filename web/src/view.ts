@@ -2,7 +2,7 @@
 // world scrolls past. Reads state, never writes it.
 import * as THREE from 'three';
 import { itemTheta, type Course, type SimState, type Tuning } from '@sim';
-import { ITEM_STYLE } from './items';
+import { ITEM_STYLE, POWER_TOKEN } from './items';
 
 export const DEFAULT_VIEW = {
   fov: 75,
@@ -251,7 +251,7 @@ export class View {
     this.body.scale.y = air && st.grabTicks > 0 ? 0.55 : 1;
     this.body.position.y = 0.1 + 0.55 * this.body.scale.y;
     this.bodyMat.color.setHex(st.stunT > 0 ? 0xd94bff : 0x222b33);
-    this.boardMat.color.setHex(st.nitroT > 0 ? 0xff9a1f : st.foilT > 0 ? 0x2f6bff : st.magnetT > 0 ? 0xff2f6b : 0xff4d6d);
+    this.boardMat.color.setHex(st.nitroT > 0 ? POWER_TOKEN.nitro : st.foilT > 0 ? POWER_TOKEN.foil : st.magnetT > 0 ? POWER_TOKEN.magnet : 0xff4d6d);
 
     this.foam.position.set(-20, 10, st.gap);
 

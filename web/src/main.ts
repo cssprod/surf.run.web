@@ -6,7 +6,7 @@ import {
 import { ALL_LEVELS, BONUS, CAMPAIGN } from '../../levels/index';
 import { GameAudio } from './audio';
 import { InputSource } from './input';
-import { ITEM_STYLE } from './items';
+import { ITEM_STYLE, POWER_TOKEN, hex } from './items';
 import { addSection, store } from './panel';
 import { exportEvents, track } from './track';
 import { DEFAULT_VIEW, View, type ViewTuning } from './view';
@@ -532,9 +532,10 @@ view.renderer.setAnimationLoop((now) => {
     hud.comboFill.style.width = `${(100 * state.comboT) / tuning.comboTimeMax}%`;
   }
   const chips: string[] = [];
-  if (state.foilT > 0) chips.push(`<i style="background:#2f6bff">FOIL ${state.foilT.toFixed(1)}</i>`);
-  if (state.magnetT > 0) chips.push(`<i style="background:#ff2f6b">MAGNET ${state.magnetT.toFixed(1)}</i>`);
-  if (state.nitroT > 0) chips.push(`<i style="background:#ff9a1f">BOOST ${state.nitroT.toFixed(1)}</i>`);
+  // Same colours as the board tint in view.ts (POWER_TOKEN, art direction 10.1).
+  if (state.foilT > 0) chips.push(`<i style="background:${hex(POWER_TOKEN.foil)}">FOIL ${state.foilT.toFixed(1)}</i>`);
+  if (state.magnetT > 0) chips.push(`<i style="background:${hex(POWER_TOKEN.magnet)}">MAGNET ${state.magnetT.toFixed(1)}</i>`);
+  if (state.nitroT > 0) chips.push(`<i style="background:${hex(POWER_TOKEN.nitro)}">BOOST ${state.nitroT.toFixed(1)}</i>`);
   if (state.stunT > 0) chips.push('<i style="background:#d94bff">STUNNED</i>');
   const seg = course.segs[state.seg]!;
   if (state.s >= seg.close0 - 40 && state.s < seg.close1) chips.push('<i style="background:#14324a">CLOSE-OUT</i>');
