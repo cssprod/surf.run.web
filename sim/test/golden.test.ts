@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ALL_LEVELS } from '../../levels/index';
-import { buildEndless, compileLevel, createState, decodeFrames, replayMatches, step, type Replay } from '../src/index';
+import { buildEndless, compileLevel, createState, decodeFrames, replayMatches, replayTuning, step, type Replay } from '../src/index';
 
 const dir = path.resolve(__dirname, '../../handoff/replays');
 const names = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'index.json') : [];
@@ -18,6 +18,7 @@ describe('golden replays', () => {
   for (const f of names) {
     it(f, () => {
       const r = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) as Replay;
+      r.tuning = replayTuning(r);
       const course = r.level === 'endless'
         ? buildEndless(ALL_LEVELS, r.seed!, r.tuning)
         : compileLevel(ALL_LEVELS.find((l) => l.id === r.level)!, r.tuning);

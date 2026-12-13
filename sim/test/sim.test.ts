@@ -3,8 +3,8 @@ import { ALL_LEVELS } from '../../levels/index';
 import { hold, jumper, linerBot, pumper, type Bot } from '../../tools/bots';
 import {
   BOARDS, DEFAULT_TUNING as T, NO_INPUT, Recorder, applyBoard, buildEndless, compileLevel, createState,
-  itemTheta, playerLevel, quantize, replayMatches, runReplay, step, xpForLevel,
-  type Course, type Item, type Tuning,
+  itemTheta, playerLevel, quantize, replayMatches, replayTuning, runReplay, step, trickKey, xpForLevel,
+  type Course, type Item, type Replay, type Tuning,
 } from '../src/index';
 
 const course = (items: Item[], extra: object = {}, length = 2000): Course =>
@@ -58,11 +58,66 @@ describe('tricks', () => {
     expect(run(jumper((s) => ({ spin: Math.abs(s.spin) < 170 ? 1 : 0 })), 60 * 9).st.cause).toBe('landing');
   });
   it('chained tricks raise the multiplier, and the chain times out', () => {
-    const { st } = run(jumper((s) => ({ spin: Math.abs(s.spin) < 355 ? 1 : 0 })), 60 * 14);
+    let k = 0;
+    let was = false;
+    const alt = jumper((s) => (k % 2 ? { spin: Math.abs(s.spin) < 355 ? 1 : 0, grab: 1 } : { spin: Math.abs(s.spin) < 355 ? 1 : 0 }));
+    const { st } = run((s) => { if (s.mode === 'air' && !was) k++; was = s.mode === 'air'; return alt(s); }, 60 * 14);
     expect(st.bestCombo).toBeGreaterThan(1);
     let later = st;
     for (let i = 0; i < 60 * 12 && later.mode !== 'wiped'; i++) later = step(later, NO_INPUT, T, OPEN);
     expect(later.combo).toBe(0);
+  });
+});
+
+describe('repeat decay', () => {
+  const spin = jumper((s) => ({ spin: Math.abs(s.spin) < 355 ? 1 : 0 }));
+  it('repeating a trick in a chain halves it each time and does not grow the chain', () => {
+    let st = createState(OPEN, T);
+    const got: Array<{ pts: number; combo: number; label: string }> = [];
+    for (let i = 0; i < 60 * 14 && st.mode !== 'wiped'; i++) {
+      st = step(st, spin(st), T, OPEN);
+      if (st.event === 'land' && st.lastTrick > 0) got.push({ pts: st.lastTrick, combo: st.combo, label: st.lastLabel });
+    }
+    expect(got.length).toBeGreaterThan(2);
+    expect(got.every((g) => g.combo === 1)).toBe(true);
+    // same landing quality each time is not guaranteed, so compare without the clean bonus: each copy is at most half the first
+    expect(got[1]!.pts).toBeLessThanOrEqual(got[0]!.pts * T.repeatDecay);
+    expect(got[2]!.pts).toBeLessThanOrEqual(got[0]!.pts * T.repeatDecay * T.repeatDecay);
+    expect(got[1]!.label.startsWith('Repeat')).toBe(true);
+  });
+  it('a new trick grows the chain; the chain list resets when it drops', () => {
+    let st = createState(OPEN, T);
+    let k = 0;
+    let was = false;
+    const alt = jumper((s) => (k % 2 ? { spin: Math.abs(s.spin) < 355 ? 1 : 0, grab: 1 } : { spin: Math.abs(s.spin) < 355 ? 1 : 0 }));
+    for (let i = 0; i < 60 * 9 && st.mode !== 'wiped'; i++) {
+      if (st.mode === 'air' && !was) k++;
+      was = st.mode === 'air';
+      st = step(st, alt(st), T, OPEN);
+    }
+    expect(st.bestCombo).toBe(2);
+    expect(st.chain.length).toBeGreaterThan(1);
+    for (let i = 0; i < 60 * 12 && st.mode !== 'wiped'; i++) st = step(st, NO_INPUT, T, OPEN);
+    expect(st.combo).toBe(0);
+    expect(st.chain.length).toBe(0);
+  });
+  it('a landing records what it held, plain landings included', () => {
+    let st = createState(OPEN, T);
+    const grab = jumper((s) => ({ spin: Math.abs(s.spin) < 355 ? 1 : 0, grab: 2 }));
+    for (let i = 0; i < 60 * 9 && st.event !== 'land'; i++) st = step(st, grab(st), T, OPEN);
+    expect([st.lastTurns, st.lastFlips, st.lastGrab]).toEqual([1, 0, 2]);
+    expect(st.chain).toEqual([trickKey(1, 0, 2)]);
+  });
+  it('repeatDecay 1 gives the old rules: every scoring landing grows the chain', () => {
+    const t = { ...T, repeatDecay: 1 };
+    let st = createState(OPEN, t);
+    for (let i = 0; i < 60 * 14 && st.mode !== 'wiped'; i++) st = step(st, spin(st), t, OPEN);
+    expect(st.bestCombo).toBeGreaterThan(2);
+  });
+  it('a replay recorded before repeatDecay existed replays with the old rules', () => {
+    const { repeatDecay: _, ...old } = T;
+    const r = { version: 2, level: 'x', tuning: old, frames: [], expect: {} } as unknown as Replay;
+    expect(replayTuning(r).repeatDecay).toBe(1);
   });
 });
 

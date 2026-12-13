@@ -30,7 +30,7 @@
     "about": "Coin-following bot with seeded random jumps, tricks, analog carve and stalls.",
     "ticks": 5737,
     "s": 960.0213283440853,
-    "score": 5793,
+    "score": 3829,
     "coins": 66,
     "mode": "done",
     "cause": ""
@@ -66,7 +66,7 @@
     "about": "Coin-following bot with seeded random jumps, tricks, analog carve and stalls.",
     "ticks": 5038,
     "s": 1090.0881067684415,
-    "score": 5161,
+    "score": 4236,
     "coins": 60,
     "mode": "done",
     "cause": ""
@@ -90,7 +90,7 @@
     "about": "Coin-following bot with seeded random jumps, tricks, analog carve and stalls.",
     "ticks": 4147,
     "s": 950.1119281284584,
-    "score": 7310,
+    "score": 4542,
     "coins": 47,
     "mode": "done",
     "cause": ""
@@ -126,7 +126,7 @@
     "about": "Coin-following bot with seeded random jumps, tricks, analog carve and stalls.",
     "ticks": 5007,
     "s": 1190.1254179863276,
-    "score": 9526,
+    "score": 6865,
     "coins": 68,
     "mode": "done",
     "cause": ""
@@ -150,7 +150,7 @@
     "about": "Coin-following bot with seeded random jumps, tricks, analog carve and stalls.",
     "ticks": 5004,
     "s": 1190.204292515176,
-    "score": 3579,
+    "score": 3121,
     "coins": 81,
     "mode": "done",
     "cause": ""
@@ -174,7 +174,7 @@
     "about": "Coin-following bot with seeded random jumps, tricks, analog carve and stalls.",
     "ticks": 1222,
     "s": 310.06150917752433,
-    "score": 2164,
+    "score": 1883,
     "coins": 15,
     "mode": "wiped",
     "cause": "rock"
@@ -186,7 +186,7 @@
     "about": "Pump, launch, 360 spin with Tail Grab, repeated, on the Longboard.",
     "ticks": 4899,
     "s": 960.201364752887,
-    "score": 83358,
+    "score": 1599,
     "coins": 7,
     "mode": "done",
     "cause": ""
@@ -198,7 +198,7 @@
     "about": "Pump, launch, 360 spin with Tail Grab, repeated, on the Shortboard.",
     "ticks": 4739,
     "s": 960.1794252656011,
-    "score": 95351,
+    "score": 1598,
     "coins": 6,
     "mode": "done",
     "cause": ""
@@ -210,7 +210,7 @@
     "about": "Pump, launch, 360 spin with Tail Grab, repeated, on the Fish.",
     "ticks": 4797,
     "s": 960.0393301430427,
-    "score": 89393,
+    "score": 1599,
     "coins": 9,
     "mode": "done",
     "cause": ""
@@ -258,7 +258,7 @@
     "about": "Tail Grab and backflip attempted at player level 2: the grab counts, the flip is ignored.",
     "ticks": 4848,
     "s": 960.0808014522684,
-    "score": 61290,
+    "score": 1399,
     "coins": 12,
     "mode": "done",
     "cause": ""
@@ -354,7 +354,7 @@
     "about": "Endless course from this seed; trick bot.",
     "ticks": 12000,
     "s": 2726.0447353381874,
-    "score": 10670,
+    "score": 6951,
     "coins": 172,
     "mode": "ride",
     "cause": ""
