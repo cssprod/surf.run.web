@@ -53,6 +53,17 @@ recorded web runs exactly.
 - `npm run handoff:dry-run` build provisional and frozen packages in a temp dir and
   check them, including the Unity repo's `sync-handoff.sh --verify --frozen`
 
+## Skills (always use)
+- Load `autonomous-game-builder` and `fable-unity-director` (the owner's
+  account skills) at the start of every session in this repo, together with
+  the project skills in `.claude/skills/`.
+- This file wins where they conflict. Here that means:
+  - `autonomous-game-builder`: use its build-test loop (play-test in a
+    headless browser after each step), but not its single-file and
+    no-asset rules. This repo keeps its `sim/` / `web/` / `levels/` layout.
+  - `fable-unity-director`: its Unity steps apply to `cssprod/surf_run_android`,
+    not here.
+
 ## Rules
 - New mechanics: rule in `sim/` with a test, constants in `tuning.json`,
   visual in `web/`. Any randomness must come from a seeded RNG in sim state.
