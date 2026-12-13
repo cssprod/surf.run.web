@@ -9,6 +9,8 @@ import {
 } from '../sim/src/index';
 import { ITEM_STYLE, hex } from '../web/src/items';
 import { hold, idle, jumper, linerBot, tricksterBot, type Bot } from './bots';
+// @ts-expect-error plain .mjs helper shared with tools/beta-findings.mjs (no type declarations)
+import { findingsProblems } from './beta-lib.mjs';
 
 const MAX_TICKS = 60 * 200;
 // fixed lines chosen so the set includes an ice hit and a crash with a crossing rider
@@ -221,8 +223,37 @@ function fuzzScenarios(count: number): object[] {
 
 const sha = (text: string): string => createHash('sha256').update(text).digest('hex').slice(0, 16);
 
-export function build(root: string, opts: { frozen: boolean }): string {
-  const out = path.join(root, 'handoff');
+export const HAND_WRITTEN = ['README.md', 'sim-spec.md', 'beta-findings.md'];
+
+export interface BuildOptions {
+  frozen: boolean;
+  /** Output folder; default `<root>/handoff`. Elsewhere, the hand-written docs are copied in from `<root>/handoff`. */
+  out?: string;
+  /** Frozen dry run only: build even though beta-findings.md is not filled in (the problems are still reported). */
+  allowEmptyFindings?: boolean;
+}
+
+/** Why `<root>/handoff/beta-findings.md` is not ready for a FROZEN package; empty when it is. */
+export function frozenFindingsProblems(root: string): string[] {
+  const p = path.join(root, 'handoff', 'beta-findings.md');
+  return findingsProblems(fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '') as string[];
+}
+
+export function build(root: string, opts: BuildOptions): string {
+  const home = path.join(root, 'handoff');
+  const out = path.resolve(opts.out ?? home);
+  // A frozen package is the contract for store builds: refuse it while the
+  // beta findings are still the template (the freeze needs people).
+  const problems = opts.frozen ? frozenFindingsProblems(root) : [];
+  if (problems.length && !opts.allowEmptyFindings) {
+    throw new Error(`refusing a FROZEN package: handoff/beta-findings.md ${problems.join('; ')}`);
+  }
+  if (out !== home) {
+    for (const doc of HAND_WRITTEN) {
+      const src = path.join(home, doc);
+      if (fs.existsSync(src)) { fs.mkdirSync(out, { recursive: true }); fs.copyFileSync(src, path.join(out, doc)); }
+    }
+  }
   const files: Record<string, string> = {};
   const write = (rel: string, text: string): void => {
     const p = path.join(out, rel);
@@ -262,7 +293,7 @@ export function build(root: string, opts: { frozen: boolean }): string {
   })) + '\n');
   write('vectors/fuzz.json', JSON.stringify(fuzzScenarios(300)) + '\n');
 
-  for (const doc of ['README.md', 'sim-spec.md', 'beta-findings.md']) {
+  for (const doc of HAND_WRITTEN) {
     const p = path.join(out, doc);
     if (fs.existsSync(p)) files[doc] = sha(fs.readFileSync(p, 'utf8'));
   }
@@ -279,7 +310,9 @@ export function build(root: string, opts: { frozen: boolean }): string {
     a[k] = (a[k] ?? 0) + 1;
     return a;
   }, {});
-  return `handoff/ written: ${Object.keys(files).length} files, ${replays.length} golden replays ` +
+  const where = out === home ? 'handoff/' : out;
+  const warn = problems.length ? `\nWARNING: frozen with unfinished beta findings (dry run only): ${problems.join('; ')}` : '';
+  return `${where} written: ${Object.keys(files).length} files, ${replays.length} golden replays ` +
     `(${Object.entries(causes).map(([k, n]) => `${n} ${k}`).join(', ')}); item hits: ` +
-    MUST_TOUCH.map((t) => `${t} ${touched[t]}`).join(', ');
+    MUST_TOUCH.map((t) => `${t} ${touched[t]}`).join(', ') + warn;
 }

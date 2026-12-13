@@ -41,3 +41,25 @@ run's difficulty is the same for every player and replays stay comparable.
 ## What the web build does
 The web build has no ads and no purchases. It tracks coins earned per run and
 the wallet total so beta data can check the "first board in 3 to 5 runs" target.
+
+## Checked by
+Two tests play a new player from an empty save until the shortboard (the
+cheapest paid board) is affordable, for three player models (skilled liner
+bot, trickster bot, a "weaker" liner that drifts at random) and three modes
+(no ads, always watches the doubling video, Remove ads):
+
+- `sim/test/economy.test.ts` here, using the web sim, `tools/bots.ts` and the
+  banking in `sim/src/progression.ts` (shared with `web/src/main.ts`). A
+  tuning, board or level change that moves the numbers fails it first.
+- `dotnet/SurfRun.Sim.Tests/EconomyTests.cs` in the Unity repo
+  (`surf_run_android`, table in its `docs/economy-sim.md`), through its real
+  `GameFlow`. The web test pins the same table, so the two ports agree.
+
+Both assert the gate: the skilled player without ads affords the first board
+in 3 to 5 runs (today: run 4). Doubling halves it (2 runs).
+
+Open questions for the owner (the tests report them; nothing is re-tuned):
+1. Does the 3 to 5 runs target count doubled coins? With every doubling the
+   skilled player gets there in 2 runs, faster than the target.
+2. Should the target also hold for players who are not skilled liners? Without
+   ads the trickster needs 6 runs and the weaker player 8 (5 with doubling).
