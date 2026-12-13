@@ -273,6 +273,8 @@ A replay file (`replays/*.json`):
   applied). Load it from the replay, not from `data/tuning.json`. A setting the
   sim gained after the replay was recorded takes the value that gives the old
   rules: a missing `repeatDecay` is 1 (`replayTuning` in `replay.ts`).
+  `adDailyCap` (rewarded ads per device per day) is a game setting the sim
+  never reads; a replay without it gets 0.
 - `frames` is run-length encoded input: `[carve x 100, spin, flags, count]`,
   where `spin` is -1, 0 or 1 as is, `flags` bit 0 is stall and bits 1 to 2 are
   the grab (`grab = flags >> 1`). `carve = first / 100`. Apply the same input

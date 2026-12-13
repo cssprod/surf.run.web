@@ -60,11 +60,12 @@ export function decodeFrames(frames: Frame[]): Input[] {
 
 /**
  * The tuning to replay `r` with. Settings added to the sim after a replay was recorded get the
- * value that reproduces the old rules: `repeatDecay` 1 (no repeat decay).
+ * value that reproduces the old rules: `repeatDecay` 1 (no repeat decay). `adDailyCap` is read only by
+ * the game (rewarded ads, Unity build) and never by the sim; a replay without it gets 0.
  */
 export function replayTuning(r: Replay): Tuning {
   const t = r.tuning as Partial<Tuning>;
-  return { ...r.tuning, repeatDecay: t.repeatDecay ?? 1 };
+  return { ...r.tuning, repeatDecay: t.repeatDecay ?? 1, adDailyCap: t.adDailyCap ?? 0 };
 }
 
 export function runReplay(r: Replay, course: Course): SimState {

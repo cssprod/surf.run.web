@@ -119,6 +119,21 @@ describe('repeat decay', () => {
     const r = { version: 2, level: 'x', tuning: old, frames: [], expect: {} } as unknown as Replay;
     expect(replayTuning(r).repeatDecay).toBe(1);
   });
+  it('a replay recorded before adDailyCap existed loads and replays exactly', () => {
+    const c = compileLevel(CAMPAIGN[0]!);
+    const { st, rec } = run(linerBot(c), 60 * 20, c);
+    const { adDailyCap: _, ...old } = T;
+    const r = rec.finish(c, old as Tuning, st);
+    expect('adDailyCap' in r.tuning).toBe(false);
+    expect(replayTuning(r).adDailyCap).toBe(0);
+    expect(replayMatches(r, runReplay(r, c))).toBe(true);
+  });
+  it('adDailyCap is a game number: the sim never reads it', () => {
+    const c = compileLevel(CAMPAIGN[0]!);
+    const a = run(linerBot(c), 60 * 20, c).st;
+    const b = run(linerBot(c), 60 * 20, c, { ...T, adDailyCap: 0 }).st;
+    expect(b).toEqual(a);
+  });
 });
 
 describe('items', () => {

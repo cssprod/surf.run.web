@@ -68,5 +68,6 @@
   "ventVy": 8,
   "ventHalfWidthDeg": 16,
   "endlessBiomeLength": 1000,
-  "endlessSpeedRamp": 0.3
+  "endlessSpeedRamp": 0.3,
+  "adDailyCap": 5
 }

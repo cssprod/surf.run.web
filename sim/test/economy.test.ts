@@ -52,7 +52,7 @@ const PLAYERS: Player[] = [
   { name: 'weaker (Sloppy liner)', bot: (c, run) => sloppyBot(c, 200 + run) },
 ];
 
-interface Result { player: string; mode: Mode; runsToBoard: number; runCoins: number[]; runDone: boolean[]; levels: string[] }
+interface Result { player: string; mode: Mode; runsToBoard: number; runCoins: number[]; runDone: boolean[]; runFirst: boolean[]; levels: string[] }
 
 const cheapestPaid = BOARDS.filter((b) => b.price > 0).sort((a, b) => a.price - b.price)[0]!;
 const campaignIds = CAMPAIGN.map((l) => l.id);
@@ -62,12 +62,15 @@ const campaignIds = CAMPAIGN.map((l) => l.id);
  * web/src/main.ts: nextLevel, the longboard, trickLevel from xp), banks it with
  * bankRun, and with doubling (an ad or Remove ads; the web build has neither)
  * earns the run's coins again, until the cheapest paid board is affordable.
+ * A new player's very first banked run is never offered or doubled (Unity
+ * Offers / GameFlow: no best score yet).
  */
 function simulate(player: Player, mode: Mode): Result {
   const save: Progress = { coins: 0, xp: 0, best: {} };
-  const res: Result = { player: player.name, mode, runsToBoard: -1, runCoins: [], runDone: [], levels: [] };
+  const res: Result = { player: player.name, mode, runsToBoard: -1, runCoins: [], runDone: [], runFirst: [], levels: [] };
   for (let run = 1; run <= MAX_RUNS; run++) {
     const before = save.coins;
+    const first = Object.keys(save.best).length === 0;
     const level = CAMPAIGN[nextLevel(save, campaignIds)]!;
     const t = { ...applyBoard(DEFAULT_TUNING, BOARDS[0]!), trickLevel: playerLevel(save.xp) };
     const course = compileLevel(level, t);
@@ -78,9 +81,11 @@ function simulate(player: Player, mode: Mode): Result {
       st = step(st, quantize(bot(st)), t, course);
     }
     const reward = bankRun(save, course.id, st);
-    if (mode !== 'no ads' && reward.coins > 0) save.coins += reward.coins;
+    const doubled = mode !== 'no ads' && !first;
+    if (doubled && reward.coins > 0) save.coins += reward.coins;
     res.runCoins.push(save.coins - before);
     res.runDone.push(reward.done);
+    res.runFirst.push(mode !== 'no ads' && first);
     res.levels.push(level.id);
     if (save.coins >= cheapestPaid.price) { res.runsToBoard = run; break; }
   }
@@ -90,19 +95,20 @@ function simulate(player: Player, mode: Mode): Result {
 const simulateAll = (): Result[] => PLAYERS.flatMap((p) => MODES.map((m) => simulate(p, m)));
 const results = simulateAll();
 const get = (player: string, mode: Mode): Result => results.find((r) => r.player.startsWith(player) && r.mode === mode)!;
-const each = (r: Result): string => r.runCoins.map((c, i) => `${c}${r.runDone[i] ? '' : 'w'}`).join(', ');
+const each = (r: Result): string =>
+  r.runCoins.map((c, i) => `${c}${r.runDone[i] ? '' : 'w'}${r.runFirst[i] ? 'f' : ''}`).join(', ');
 
-/** surf_run_android docs/economy-sim.md: runs to the shortboard and coins each run ("w" = wiped). */
+/** surf_run_android docs/economy-sim.md: runs to the shortboard and coins each run ("w" = wiped, "f" = first run, never doubled). */
 const UNITY_TABLE: Array<[string, Mode, number, string]> = [
   ['skilled', 'no ads', 4, '86, 89, 73, 107'],
-  ['skilled', 'always watches', 2, '172, 178'],
-  ['skilled', 'Remove ads', 2, '172, 178'],
+  ['skilled', 'always watches', 3, '86f, 178, 146'],
+  ['skilled', 'Remove ads', 3, '86f, 178, 146'],
   ['tricks', 'no ads', 6, '59, 71, 47, 81, 75w, 95w'],
-  ['tricks', 'always watches', 3, '118, 142, 94'],
-  ['tricks', 'Remove ads', 3, '118, 142, 94'],
+  ['tricks', 'always watches', 4, '59f, 142, 94, 162'],
+  ['tricks', 'Remove ads', 4, '59f, 142, 94, 162'],
   ['weaker', 'no ads', 8, '38w, 75, 19w, 36w, 38w, 70, 60, 96'],
-  ['weaker', 'always watches', 5, '76w, 150, 38w, 72w, 76w'],
-  ['weaker', 'Remove ads', 5, '76w, 150, 38w, 72w, 76w'],
+  ['weaker', 'always watches', 5, '38wf, 150, 38w, 72w, 76w'],
+  ['weaker', 'Remove ads', 5, '38wf, 150, 38w, 72w, 76w'],
 ];
 
 describe('economy: runs to the first board', () => {
@@ -119,13 +125,14 @@ describe('economy: runs to the first board', () => {
     expect(simulateAll()).toEqual(results);
   });
 
-  it('doubling never makes it slower, and each run banks exactly twice the coins', () => {
+  it('doubling never makes it slower, and each run but the first banks exactly twice the coins', () => {
     for (const p of PLAYERS) {
       const none = results.find((r) => r.player === p.name && r.mode === 'no ads')!;
       for (const m of ['always watches', 'Remove ads'] as const) {
         const d = results.find((r) => r.player === p.name && r.mode === m)!;
         expect(d.runsToBoard).toBeLessThanOrEqual(none.runsToBoard);
-        d.runCoins.forEach((c, i) => expect(c).toBe(2 * none.runCoins[i]!));
+        d.runCoins.forEach((c, i) => expect(c).toBe((i === 0 ? 1 : 2) * none.runCoins[i]!));
+        expect(d.runFirst).toEqual(d.runCoins.map((_, i) => i === 0));
       }
     }
   });

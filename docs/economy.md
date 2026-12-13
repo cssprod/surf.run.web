@@ -41,7 +41,14 @@ run's difficulty is the same for every player and replays stay comparable.
   - It applies from the purchase on; runs played before it are not doubled.
 - The daily cap on rewarded ads is counted per device, not per account (no
   sync rule needed); the remove-ads doubling follows the same per-device cap.
-  The cap value goes in `sim/data/tuning.json` with the ads work.
+  The cap is `adDailyCap` in `sim/data/tuning.json`: **5** rewarded bonuses
+  (watched ads plus automatic remove-ads doublings) per local calendar day
+  (provisional, owner to confirm). Watched ads and automatic remove-ads
+  doublings both count; once the day's count reaches it, no offer is shown
+  and remove-ads runs are not doubled until the next day. It is an economy
+  number: the sim never reads it, and a replay recorded without it gets 0
+  (`replayTuning`). The web build shows no ads; the Unity build enforces it
+  (`Offers`, device-only save fields).
 - Not child-directed: declare 13+ on Google Play and keep the listing art and
   copy non-child-directed; no age screen unless that declaration changes. The
   ad SDK is configured for a general audience. Store forms are Phase 6 work.
@@ -78,21 +85,25 @@ bot, trickster bot, a "weaker" liner that drifts at random) and three modes
   `GameFlow`. The web test pins the same table, so the two ports agree.
 
 Both assert the gate: the skilled player without ads affords the first board
-in 3 to 5 runs (today: run 4). Doubling halves it (2 runs).
+in 3 to 5 runs (today: run 4). A new player's very first run is never offered
+or doubled, so with every later run doubled it takes 3 runs.
 
 Open questions for the owner (the tests report them; nothing is re-tuned):
 1. Does the 3 to 5 runs target count doubled coins? With every doubling the
-   skilled player gets there in 2 runs, faster than the target.
+   skilled player gets there in 3 runs, at the low end of the target.
 2. Should the target also hold for players who are not skilled liners? Without
    ads the trickster needs 6 runs and the weaker player 8 (5 with doubling).
 
 ## Cloud save (Unity build)
-The Unity build syncs progress through Play Games Saved Games (rules in
+The Unity build syncs progress through Play Games Saved Games on Android and
+Game Center saved games on iOS (rules in
 `docs/unity-android.md` of `cssprod/surf_run_android`, "Cloud save and
 achievements"). Coins are counted per device as earned counters and summed
 across devices; spending comes from the boards owned, so a board bought on two
 devices is charged once. If two offline devices spend the same coins on
 different boards, both purchases stand and a negative wallet is forgiven to 0:
 the only coin source outside play and ads. Achievements grant no coins or
-items. The remove-ads purchase is restored from the store, never from the
-save.
+items. The store stays the authority for the remove-ads purchase (Restore
+Purchases on both stores); the save also carries it, merged by union, so it
+holds offline and reaches the player's other devices at once. A refunded
+purchase is not revoked today: owner to decide.
