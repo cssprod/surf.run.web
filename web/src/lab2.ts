@@ -68,7 +68,7 @@ function makeState(): SimState {
     leapItem: -1, leapTick: 0, leapX1: 0, leapAimed: false, revives: 0,
     nAirs: 0, nTricks: 0, nSpins: 0, n720: 0, nFlips: 0, nGrabs: 0, bestTrick: 0, nLoops: 0, bestTubeLoops: 0, nTubes: 0,
     nPerfect: 0, nNear: 0, nSmash: 0, nDodge: 0, nDuck: 0, nStumble: 0, nShield: 0, nRamp: 0, nLipL: 0, nLipR: 0,
-    airTicks: 0, wallTicks: 0, topSpeed: 0,
+    airTicks: 0, wallTicks: 0, topSpeed: 0, nearStreak: 0, nearT: 0, bestNear: 0, nOver: 0, coinRun: 0, coinT: 0, nCoinRuns: 0, nMilestone: 0,
   };
 }
 

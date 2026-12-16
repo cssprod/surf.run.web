@@ -186,6 +186,9 @@ export interface SimState {
   nLoops: number; bestTubeLoops: number; nTubes: number; nPerfect: number; nNear: number; nSmash: number;
   nDodge: number; nDuck: number; nStumble: number; nShield: number; nRamp: number; nLipL: number; nLipR: number;
   airTicks: number; wallTicks: number; topSpeed: number;
+  // feats (sim-spec 7.3): close-call streak, coin run, distance milestones
+  nearStreak: number; nearT: number; bestNear: number; nOver: number;
+  coinRun: number; coinT: number; nCoinRuns: number; nMilestone: number;
 }
 
 /** Event bits of `SimState.ev` (32-bit). */
@@ -194,6 +197,7 @@ export const EV = Object.freeze({
   SPEEDUP: 256, TUBE_WARN: 512, TUBE_IN: 1024, LOOP: 2048, TUBE_OPEN: 4096, TUBE_OUT: 8192,
   PERFECT: 16384, NEAR: 32768, SMASH: 65536, LEAP: 131072, DODGE: 262144, BOOST: 524288,
   COMBO_BREAK: 1048576, PUSH: 2097152, SNAP: 4194304,
+  OVER: 8388608, COIN_RUN: 16777216, MILESTONE: 33554432,
 } as const);
 export type EvName = keyof typeof EV;
 
@@ -208,6 +212,8 @@ export interface RunSummary {
   loops: number; bestTubeLoops: number; tubes: number; perfects: number; nearMisses: number; smashes: number;
   dodges: number; ducks: number; stumbles: number; shieldsUsed: number; ramps: number; lipLeft: number; lipRight: number;
   airSeconds: number; wallSeconds: number; topSpeed: number; revives: number;
+  /** feats: longest close-call streak, hazards hopped right over, coin runs, distance milestones */
+  bestNearStreak: number; overs: number; coinRuns: number; milestones: number;
   /** no stumble, no shield used, no revive */
   hitless: boolean;
 }

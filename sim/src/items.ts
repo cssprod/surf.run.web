@@ -92,6 +92,20 @@ const HARD_CAUSE: Record<string, Cause> = { rock: 'rock', coral: 'coral', ice: '
 const SMASH = new Set(['rock', 'coral', 'kelp', 'ice']);
 
 /**
+ * A close call (sim-spec 7.3): a hazard passed within nearMissWidth on the
+ * water, or hopped right over. Calls in a row, each within nearStreakTime of
+ * the last, pay more: nearMissScore x the streak (at most nearStreakMax).
+ */
+function closeCall(st: SimState, t: Tuning): void {
+  st.nearStreak = st.nearT > 0 ? st.nearStreak + 1 : 1;
+  st.nearT = t.nearStreakTime;
+  st.bestNear = Math.max(st.bestNear, st.nearStreak);
+  st.points += t.nearMissScore * Math.min(st.nearStreak, t.nearStreakMax) * comboMult(st.combo, t);
+  refreshCombo(st, t);
+  st.nNear += 1;
+}
+
+/**
  * `touch(item)` of sim-spec 7: the rule of item `idx`, tested on the tick the
  * rider passes it. Returns whether it had an effect (for `hits`). The caller
  * checks `st.mode === 'wiped'` afterwards and ends the tick.
@@ -113,7 +127,17 @@ export function touch(st: SimState, it: CItem, idx: number, ctx: TouchCtx, t: Tu
         (it.air ? d <= t.airPickHalfWidth / sc && st.h >= t.airPickMinH : d <= t.pickHalfWidth / sc && st.h <= t.pickMaxH);
       if (!picked) return false;
       st.ev |= EV.PICKUP;
-      if (it.t === 'dollar') st.coins += 1;
+      if (it.t === 'dollar') {
+        st.coins += 1;
+        // a coin run (7.3): coins one after another, each within coinRunGap of the last
+        st.coinRun = st.coinT > 0 ? st.coinRun + 1 : 1;
+        st.coinT = t.coinRunGap;
+        if (st.coinRun % t.coinRunEvery === 0) {
+          st.points += t.coinRunScore * comboMult(st.combo, t);
+          st.nCoinRuns += 1;
+          st.ev |= EV.COIN_RUN;
+        }
+      }
       else if (it.t === 'pearl') {
         st.gems += 1;
         if (it.gem >= 0) st.gemMask = st.gemMask | (1 << it.gem);
@@ -132,7 +156,16 @@ export function touch(st: SimState, it: CItem, idx: number, ctx: TouchCtx, t: Tu
     case 'rock': case 'coral': case 'kelp': case 'ice': case 'surfer': case 'jetski': {
       if (it.t === 'jetski' && it.leap) return leapingShark(st, idx, top, ducking, ctx, t);
       const onWater = st.foilT === 0 && st.h < t[HAZARD_H[it.t]!];
-      if (!onWater) return false;
+      if (!onWater) {
+        // hopped right over it (7.3): a close call too
+        if (st.mode === 'air' && st.launch === 'hop' && it.t !== 'kelp' && d <= t.hitHalfWidth / sc && !immune(st)) {
+          closeCall(st, t);
+          st.nOver += 1;
+          st.ev |= EV.OVER;
+          return true;
+        }
+        return false;
+      }
       if (d <= t.hitHalfWidth / sc) {
         if (st.nitroT > 0) {
           if (!SMASH.has(it.t)) return false;
@@ -148,9 +181,7 @@ export function touch(st: SimState, it: CItem, idx: number, ctx: TouchCtx, t: Tu
         return true;
       }
       if (it.t !== 'kelp' && d <= t.nearMissWidth / sc && !immune(st)) {
-        st.points += t.nearMissScore * comboMult(st.combo, t);
-        refreshCombo(st, t);
-        st.nNear += 1;
+        closeCall(st, t);
         st.ev |= EV.NEAR;
         return true;
       }

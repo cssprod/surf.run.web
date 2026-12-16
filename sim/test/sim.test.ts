@@ -50,6 +50,8 @@ function play(c: Course, script: Script, t: Tuning = T, opts: { max?: number; un
 }
 const idle: Script = () => ({});
 const count = (r: Run, bit: number): number => r.states.filter((s) => (s.ev & bit) !== 0).length;
+/** points without the distance milestones (7.3), for tests about other scores on long courses */
+const featFree = (st: SimState): number => st.points - st.nMilestone * T.distMilestoneScore;
 /** Rides idle to the tick before item `i`, puts the rider on the item's x (plus `over`), steps once onto it. */
 function passOver(c: Course, i: number, over: Partial<SimState>, t: Tuning = T): SimState {
   let st = createState(c, t);
@@ -448,7 +450,7 @@ describe('6.8 / 7.1 leaping shark', () => {
     expect(arm.leapAimed).toBe(false);
     expect(arm.leapX1).toBe(a + T.sharkLeapReach);
     expect(r.end.mode).toBe('ride');
-    expect([r.end.points, r.end.nDodge, count(r, EV.DODGE)]).toEqual([0, 0, 0]);
+    expect([featFree(r.end), r.end.nDodge, count(r, EV.DODGE)]).toEqual([0, 0, 0]);
     expect(r.end.leapItem).toBe(-1);
   });
   it('protected (invulnerable) = nothing, even when aimed', () => {
@@ -624,7 +626,37 @@ describe('7 items', () => {
   it('near miss: within nearMissWidth on the water, not a hit, not immune', () => {
     const c = one([{ t: 'rock', s: 30, x: fx(1.5) }, { t: 'kelp', s: 40, x: fx(1.5) }]);
     const r = play(c, idle, T, { until: (s) => s.s > 200 });
-    expect([r.end.nNear, r.end.points, count(r, EV.NEAR)]).toEqual([1, T.nearMissScore, 1]);
+    expect([r.end.nNear, r.end.points, count(r, EV.NEAR), r.end.nearStreak]).toEqual([1, T.nearMissScore, 1, 1]);
+  });
+  it('7.3 close calls in a row pay a rising streak; a gap longer than nearStreakTime starts over', () => {
+    const row = play(one([{ t: 'rock', s: 30, x: fx(1.5) }, { t: 'rock', s: 40, x: fx(1.5) }, { t: 'rock', s: 50, x: fx(1.5) }]), idle, T, { until: (s) => s.s > 200 }).end;
+    expect([row.nNear, row.bestNear, row.points]).toEqual([3, 3, T.nearMissScore * (1 + 2 + 3)]);
+    // 160 authored m at 42 m/s is about 3.8 s: longer than nearStreakTime (3 s)
+    const apart = play(one([{ t: 'rock', s: 20, x: fx(1.5) }, { t: 'rock', s: 180, x: fx(1.5) }]), idle).end;
+    expect([apart.nNear, apart.bestNear, featFree(apart) - (apart.mode === 'done' ? T.finishBonus : 0)]).toEqual([2, 1, 2 * T.nearMissScore]);
+    // the streak multiplier stops at nearStreakMax
+    const items = Array.from({ length: 7 }, (_, i) => ({ t: 'rock', s: 20 + 8 * i, x: fx(1.5) }));
+    const many = play(one(items), idle, T, { until: (s) => s.s > 300 }).end;
+    expect(many.points).toBe(T.nearMissScore * (1 + 2 + 3 + 4 + 5 + 5 + 5));
+  });
+  it('7.3 a hop right over a rock is a close call (OVER)', () => {
+    const c = one([{ t: 'rock', s: 60, x: 0 }]);
+    const r = play(c, (s) => ({ jump: ahead(c, s, 0) < 13 }), T, { until: (s) => s.s > 250 });
+    expect([r.end.mode, r.end.nOver, r.end.nNear, count(r, EV.OVER)]).toEqual(['ride', 1, 1, 1]);
+  });
+  it('7.3 a coin run pays every coinRunEvery coins in a row; a gap ends it', () => {
+    const line = Array.from({ length: 20 }, (_, i) => ({ t: 'dollar', s: 10 + 4 * i, x: 0 }));
+    const r = play(one(line), idle);
+    expect([r.end.coins, r.end.nCoinRuns, count(r, EV.COIN_RUN)]).toEqual([20, 2, 2]);
+    // two halves of 9 with a long gap between: no run
+    const gap = [...line.slice(0, 9), ...line.slice(0, 9).map((it) => ({ ...it, s: it.s + 120 }))];
+    expect(play(one(gap), idle).end.nCoinRuns).toBe(0);
+  });
+  it('7.3 every distMilestone metres pays distMilestoneScore once', () => {
+    const c = compileLevel(level(Array.from({ length: 4 }, () => ({ items: [] }))), T);
+    const r = play(c, idle, T, { until: (s) => s.s > 2.5 * T.distMilestone });
+    expect([r.end.nMilestone, count(r, EV.MILESTONE)]).toEqual([2, 2]);
+    expect(r.end.points).toBe(2 * T.distMilestoneScore);
   });
   it('a narrow chunk (radius 2, scale 0.5) widens hit widths in reference metres', () => {
     const c = one([{ t: 'rock', s: 30, x: fx(1.5) }], { radius: 2 });

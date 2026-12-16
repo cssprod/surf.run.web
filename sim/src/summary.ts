@@ -20,6 +20,7 @@ export function summarize(st: SimState, c: Course, t: Tuning, mode: RunMode, see
     dodges: st.nDodge, ducks: st.nDuck, stumbles: st.nStumble, shieldsUsed: st.nShield, ramps: st.nRamp,
     lipLeft: st.nLipL, lipRight: st.nLipR,
     airSeconds: st.airTicks / hz, wallSeconds: st.wallTicks / hz, topSpeed: st.topSpeed, revives: st.revives,
+    bestNearStreak: st.bestNear, overs: st.nOver, coinRuns: st.nCoinRuns, milestones: st.nMilestone,
     hitless: st.nStumble === 0 && st.nShield === 0 && st.revives === 0,
   };
   if (seed !== undefined) out.seed = seed;

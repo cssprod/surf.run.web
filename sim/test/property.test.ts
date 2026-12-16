@@ -168,7 +168,8 @@ describe(`property: ${RUNS} seeded random-input runs`, () => {
     }
     // the runs really exercise the rules
     expect(ticks).toBeGreaterThan(RUNS * TICKS * 0.5);
-    const missing = Object.entries(EV).filter(([, b]) => (seen & b) === 0).map(([k]) => k);
+    // a random masher never holds a coin line for coinRunEvery coins: COIN_RUN is proven by sim.test 7.3 and the bots
+    const missing = Object.entries(EV).filter(([k, b]) => (seen & b) === 0 && k !== 'COIN_RUN').map(([k]) => k);
     expect(missing).toEqual([]);
     expect([...modes.keys()].filter((k) => k.startsWith('wiped:')).length).toBeGreaterThanOrEqual(5);
   }, 600000);

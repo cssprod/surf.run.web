@@ -21,7 +21,7 @@ describe('tuning.json', () => {
         want[k!] = Number(v);
       }
     }
-    expect(Object.keys(want).length).toBe(135);
+    expect(Object.keys(want).length).toBe(142);
     expect(T).toEqual(want);
     expect(Object.keys(T)).toEqual(Object.keys(want));
   });

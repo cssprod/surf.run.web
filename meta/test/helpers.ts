@@ -13,7 +13,7 @@ export function summary(o: Partial<RunSummary> = {}): RunSummary {
     airs: 0, tricks: 0, spins: 0, spins720: 0, flips: 0, grabs: 0, bestTrick: 0,
     loops: 0, bestTubeLoops: 0, tubes: 0, perfects: 0, nearMisses: 0, smashes: 0,
     dodges: 0, ducks: 0, stumbles: 0, shieldsUsed: 0, ramps: 0, lipLeft: 0, lipRight: 0,
-    airSeconds: 0, wallSeconds: 0, topSpeed: 40, revives: 0, hitless: false,
+    airSeconds: 0, wallSeconds: 0, topSpeed: 40, revives: 0, hitless: false, bestNearStreak: 0, overs: 0, coinRuns: 0, milestones: 0,
     ...o,
   };
 }

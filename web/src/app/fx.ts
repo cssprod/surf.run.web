@@ -2,7 +2,7 @@
 // hit items of each tick to sound (audio.ts), vibration (haptics.ts), toasts,
 // the lightning flash, one-time hints and the set of collected items the
 // scene hides. Vibration is an extra: every event also has a picture and a sound.
-import { EV, TRICKS, type Course, type SimState, type Tuning } from '@sim';
+import { EV, TRICKS, comboMult, type Course, type SimState, type Tuning } from '@sim';
 import type { GameAudio, MusicScene } from '../audio';
 import { vibrate } from '../haptics';
 import type { Prompts } from './prompts';
@@ -124,7 +124,22 @@ export class Fx {
       this.toasts.show(now, 'SHIELD!', '', PRIO.bonus);
     }
     if (ev & EV.SMASH) { a.play('smash'); vibrate('big'); }
-    if (ev & EV.NEAR) { a.play('spray'); this.toasts.show(now, 'CLOSE!', '', PRIO.info); }
+    if (ev & (EV.NEAR | EV.OVER)) {
+      // a close call (or a hop right over a hazard): the streak shows how many in a row
+      const n = Math.min(st.nearStreak, t.nearStreakMax);
+      a.play('spray', { step: st.nearStreak });
+      vibrate('tap');
+      this.toasts.show(now, `+${Math.round(t.nearMissScore * n * comboMult(st.combo, t))}`, `${ev & EV.OVER ? 'OVER!' : 'CLOSE CALL!'}${st.nearStreak > 1 ? ` x${st.nearStreak}` : ''}`, st.nearStreak > 1 ? PRIO.bonus : PRIO.info);
+    }
+    if (ev & EV.COIN_RUN) {
+      a.play('star');
+      this.toasts.show(now, `+${Math.round(t.coinRunScore * comboMult(st.combo, t))}`, `COIN RUN x${st.coinRun}`, PRIO.bonus);
+    }
+    if (ev & EV.MILESTONE) {
+      a.play('speedup');
+      vibrate('success');
+      this.toasts.show(now, `${(st.nMilestone * t.distMilestone).toLocaleString('en-US')} m`, `+${t.distMilestoneScore}`, PRIO.bonus);
+    }
     if (ev & EV.SPEEDUP) { a.play('speedup'); vibrate('tap'); this.toasts.show(now, 'SPEED UP!', '', PRIO.info); }
     if (ev & EV.LEAP) {
       a.play('shark');

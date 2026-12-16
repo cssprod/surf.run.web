@@ -44,6 +44,8 @@ export function createState(c: Course, t: Tuning = DEFAULT_TUNING): SimState {
     nLoops: 0, bestTubeLoops: 0, nTubes: 0, nPerfect: 0, nNear: 0, nSmash: 0,
     nDodge: 0, nDuck: 0, nStumble: 0, nShield: 0, nRamp: 0, nLipL: 0, nLipR: 0,
     airTicks: 0, wallTicks: 0, topSpeed: v,
+    nearStreak: 0, nearT: 0, bestNear: 0, nOver: 0,
+    coinRun: 0, coinT: 0, nCoinRuns: 0, nMilestone: 0,
   };
 }
 
@@ -194,6 +196,17 @@ export function step(prev: SimState, input: Input, t: Tuning, c: Course): SimSta
   // 6.7 Advance
   const sBefore = st.s;
   st.s += st.v * dt;
+  // feats (7.3): the close-call streak and the coin run wait this long for the next one
+  if (st.nearT > 0) { st.nearT -= dt; if (st.nearT <= 0) { st.nearT = 0; st.nearStreak = 0; } }
+  if (st.coinT > 0) { st.coinT -= dt; if (st.coinT <= 0) { st.coinT = 0; st.coinRun = 0; } }
+  if (st.mode === 'ride' || st.mode === 'air') {
+    const m = Math.floor(st.s / t.distMilestone);
+    if (m > st.nMilestone) {
+      st.nMilestone = m;
+      st.points += t.distMilestoneScore;
+      st.ev |= EV.MILESTONE;
+    }
+  }
   if (st.mode === 'ride' && !inTube && st.combo > 0) {
     st.comboT -= dt;
     if (st.comboT <= 0) {

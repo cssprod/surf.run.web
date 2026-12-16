@@ -254,12 +254,15 @@ interface SimState {
   nAirs: number; nTricks: number; nSpins: number; n720: number; nFlips: number; nGrabs: number; bestTrick: number;
   nLoops: number; bestTubeLoops: number; nTubes: number; nPerfect: number; nNear: number; nSmash: number;
   nDodge: number; nDuck: number; nStumble: number; nShield: number; nRamp: number; nLipL: number; nLipR: number;
+  nearStreak: number; nearT: number; bestNear: number; nOver: number;          // 7.3 feats
+  coinRun: number; coinT: number; nCoinRuns: number; nMilestone: number;
   airTicks: number; wallTicks: number; topSpeed: number;
 }
 const EV = { LAUNCH: 1, LAND: 2, WIPE: 4, FINISH: 8, PICKUP: 16, STUMBLE: 32, SHIELD: 64, REVIVE: 128,
   SPEEDUP: 256, TUBE_WARN: 512, TUBE_IN: 1024, LOOP: 2048, TUBE_OPEN: 4096, TUBE_OUT: 8192,
   PERFECT: 16384, NEAR: 32768, SMASH: 65536, LEAP: 131072, DODGE: 262144, BOOST: 524288,
-  COMBO_BREAK: 1048576, PUSH: 2097152, SNAP: 4194304 };
+  COMBO_BREAK: 1048576, PUSH: 2097152, SNAP: 4194304,
+  OVER: 8388608, COIN_RUN: 16777216, MILESTONE: 33554432 };
 ```
 `createState(course, t)`: everything 0, `''`, `false` or -1 (`leapItem`,
 `tubeWarned`), except `mode = 'ride'`, `spinDir = 1`,
@@ -540,8 +543,24 @@ happens.
 
 Near miss: passing a `rock`, `coral`, `ice`, `surfer` or non-leaping `jetski`
 on the water without a hit, with `d <= nearMissWidth / scale` (2.0), not
-`immune`: `points += nearMissScore * comboMult(combo)` (25), refresh the combo
-timer, `nNear += 1`, set `NEAR`.
+`immune`: a close call (7.3), set `NEAR`. Hopping right over one of them (in
+the air from a hop, `d <= hitHalfWidth / scale`, not `immune`) is a close
+call too: `nOver += 1`, set `OVER`; the touch counts as a hit.
+
+### 7.3 Feats
+
+- Close call: `nearStreak = nearT > 0 ? nearStreak + 1 : 1`,
+  `nearT = nearStreakTime` (3 s), `bestNear = max(bestNear, nearStreak)`,
+  `points += nearMissScore * min(nearStreak, nearStreakMax) * comboMult(combo)`
+  (50, at most 5x), refresh the combo timer, `nNear += 1`.
+- Coin run: each `dollar` picked sets `coinRun = coinT > 0 ? coinRun + 1 : 1`
+  and `coinT = coinRunGap` (0.8 s). When `coinRun % coinRunEvery == 0` (10):
+  `points += coinRunScore * comboMult(combo)` (100), `nCoinRuns += 1`, set
+  `COIN_RUN`.
+- In 6.7, after `s` moves: `nearT` and `coinT` count down by `dt`; reaching 0
+  sets that streak to 0. While riding or in the air,
+  `m = floor(s / distMilestone)` (500 m); when `m > nMilestone`:
+  `nMilestone = m`, `points += distMilestoneScore` (250), set `MILESTONE`.
 
 Launch speeds (`jumpVy`, `lipVy`, `rampVy`, `ventVy`) are multiplied by the
 board's `pop` in `applyLoadout`, not in `step`.
@@ -766,6 +785,7 @@ interface RunSummary { level: string; mode: RunMode; seed?: number; finished: bo
   loops: number; bestTubeLoops: number; tubes: number; perfects: number; nearMisses: number; smashes: number;
   dodges: number; ducks: number; stumbles: number; shieldsUsed: number; ramps: number; lipLeft: number; lipRight: number;
   airSeconds: number; wallSeconds: number; topSpeed: number; revives: number;
+  bestNearStreak: number; overs: number; coinRuns: number; milestones: number;   // 7.3
   hitless: boolean }      // no stumble, no shield used, no revive
 ```
 `summarize(st, course, t, mode, seed?)` builds it; it is the only object the
@@ -1213,7 +1233,7 @@ channel, (s) seconds; speeds m/s; plain numbers are factors or counts.
 - Steering: `steerSpeed 15, steerRate 11, steerReverseMul 1.5, crouchSpeedMul 1.75, crouchRateMul 2, duckTime 0.8 (s), duckRearm 0.3 (s), wallSlide 7, airSteerSpeed 10, airSteerRate 6.5, lipMinSpeed 4, lipKick 7.5, lipDropSpeed 7.5, lipRearmFrac 0.3, lipLandMargin 1.5 (r)`.
 - Air: `jumpVy 11, gravity 30, jumpBufferTicks 12, chargeTicksFull 48, chargeJumpMul 1.1, lipVy 13, rampVy 15, ventVy 17, perfectMul 1.2, perfectEarlyTicks 12, perfectLateTicks 6, perfectBonus 50`.
 - Tricks and combo: `spinRateDeg 600, flipRateDeg 640, squareRateDeg 500, landToleranceDeg 45, cleanLandDeg 12, cleanBonus 100, staleMul 0.5, grabScorePerSec 300, grabMinTicks 10, grabIndex 1, trickLevel 99, comboTime 5 (s), comboStep 0.5, comboMax 5`.
-- Score: `coinScore 10, gemScore 100, tubeLoopScore 500, nearMissScore 25, smashScore 50, sharkDodgeScore 100, boltScore 100, waxFullScore 100, finishBonus 500`.
+- Score: `coinScore 10, gemScore 100, tubeLoopScore 500, nearMissScore 50, nearStreakTime 3, nearStreakMax 5, coinRunGap 0.8, coinRunEvery 10, coinRunScore 100, distMilestone 500, distMilestoneScore 250, smashScore 50, sharkDodgeScore 100, boltScore 100, waxFullScore 100, finishBonus 500`.
 - Sizes (r for widths, metres for heights): `pickHalfWidth 1.4, pickMaxH 1.6, airPickHalfWidth 1.8, airPickMinH 0.8, magnetRadius 8, hitHalfWidth 1, nearMissWidth 2, rampHalfWidth 1.8, ventHalfWidth 1.8, sharkHalfWidth 1.3, standHeight 1.8, crouchHeight 1, rockHeight 1.2, kelpHeight 1.2, finHeight 1.4, iceHeight 1.6, surferHeight 2, coralHeight 2.4, jellyLow 1.2, jellyHigh 3.2, sharkBelly 1.4, sharkTop 2.6`.
 - Timers and protection (s): `foilTime 6, magnetTime 8, nitroTime 3, nitroGrace 1, boltTime 1.5, boltMinWall 0.5 (fraction), hitGrace 1.2, stumbleGrace 0.6, foamChase 6, reviveGrace 2.5, reviveMax 1, startShields 0, shieldMax 1, headStartTime 0, startDist 0 (w)`.
 - Movers and pushes: `iceDrift 3.4, sharkAmp 4.5 (r), sharkPeriod 4 (s), sharkReach 2 (r), sharkLeapReach 9 (r), sharkLeapLead 1 (s), surferAmp 6 (r), surferPeriod 7 (s), moverPhasePerM 0.0037 (per w), gustPush 6, gustLen 40 (a), bergPush 12, bergLen 4 (a)`.
