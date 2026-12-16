@@ -71,3 +71,7 @@ button[disabled] { opacity: .45; cursor: default; }
 .book td { padding: 6px 14px !important; } .book .locked { opacity: .5; }
 #screen textarea { width: min(520px, 88vw); background: #000; color: #9fe; font: 11px ui-monospace, monospace; }
 #screen input[type=text] { font: inherit; background: #000; color: #fff; border: 1px solid #fff6; border-radius: 6px; padding: 5px 8px; width: 11em; }
+.missions { text-align: left; margin: .8em auto; max-width: 22em; font-size: .9em; }
+.missions div { display: flex; justify-content: space-between; gap: .5em; opacity: .9; }
+.missions div.ok { color: #7ee08a; }
+.cards.days { grid-template-columns: repeat(auto-fill, minmax(5em, 1fr)); }

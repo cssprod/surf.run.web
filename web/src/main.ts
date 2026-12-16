@@ -7,6 +7,7 @@ import { ALL_LEVELS, BONUS, CAMPAIGN } from '../../levels/index';
 import CATALOG from '../../sim/data/catalog.json';
 import { GameAudio } from './audio';
 import { InputSource } from './input';
+import { applyRun, claimDaily, dailyDue, newMeta, type MetaSave } from './missions';
 import { ITEM_STYLE } from './items';
 import { addSection, store } from './panel';
 import { exportEvents, track } from './track';
@@ -31,6 +32,7 @@ interface Save {
   /** biome id of the last endless run; '' = World Tour */
   biome: string;
   starter: boolean;
+  meta: MetaSave;
   /** lifetime score; sets the player level that unlocks tricks */
   xp: number;
   best: Record<string, { score: number; dist: number; done: boolean }>;
@@ -39,7 +41,7 @@ interface Save {
   settings: { volume: number; sens: number; fps: boolean; flash: boolean; unlockAll: boolean; tester: string };
 }
 const save: Save = {
-  coins: 0, gems: 0, biomes: [CAMPAIGN[0]!.id], biome: CAMPAIGN[0]!.id, starter: false, xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id,
+  coins: 0, gems: 0, biomes: [CAMPAIGN[0]!.id], biome: CAMPAIGN[0]!.id, starter: false, meta: newMeta(), xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id,
   settings: { volume: 0.7, sens: 1, fps: false, flash: true, unlockAll: false, tester: '' },
 };
 {
@@ -52,6 +54,7 @@ const save: Save = {
   for (const l of ALL_LEVELS) if (s.best?.[l.id]?.done && !save.biomes.includes(l.id)) save.biomes.push(l.id);
   if (s.biome !== undefined && (s.biome === '' || save.biomes.includes(s.biome))) save.biome = s.biome;
   save.starter = s.starter ?? false;
+  if (s.meta) Object.assign(save.meta, s.meta);
   Object.assign(save.best, s.best);
   if (s.boards?.length) save.boards = s.boards;
   if (s.board && save.boards.includes(s.board)) save.board = s.board;
@@ -123,6 +126,11 @@ let toastUntil = 0;
 let shownBiome = 0;
 const lockedShown = new Set<string>();
 let runStart = 0;
+let runTricks = 0;
+const today = (): string => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 view.setCourse(course);
 
 /** Endless course id: 'endless' (every biome, older replays) or 'endless:<id>+<id>'. */
@@ -170,6 +178,7 @@ function start(i: number): void {
   load(i, t, i === ENDLESS ? Math.floor(Math.random() * 2 ** 31) : 0);
   recorder = new Recorder();
   adContinues = 0;
+  runTricks = 0;
   playback = null;
   phase = 'run';
   runStart = performance.now();
@@ -216,6 +225,8 @@ const wallet = (): string => `<p class="wallet">● ${save.coins} coins · ◆ $
 
 function showMenu(): void {
   phase = 'menu';
+  const due = dailyDue(save.meta, today());
+  if (due) return showDaily(due);
   const lvl = playerLevel(save.xp);
   const cur = save.biome && biomeOpen(save.biome) ? ALL_LEVELS.find((l) => l.id === save.biome)! : null;
   const tour = openBiomes().length > 1;
@@ -228,6 +239,8 @@ function showMenu(): void {
      ${btn('store', '◆ Gem store', save.starter ? '' : 'hot')}${btn('shop', 'Board shop')}${btn('tricks', 'Trick book')}
      ${btn('settings', 'Settings')}
      <a class="btn" href="./editor.html">Level editor</a></div>
+     <div class="missions"><b>Missions · score x${save.meta.mult}</b>${save.meta.missions.map((x) =>
+       `<div class="${x.have >= x.goal ? 'ok' : ''}">${x.have >= x.goal ? '✔' : '○'} ${esc(x.text)} <span>${x.have}/${x.goal}</span></div>`).join('')}</div>
      ${wallet()}<p class="wallet">level ${lvl} · ${board().name}</p>`,
     {
       play: () => surf(cur ? cur.id : ''),
@@ -240,6 +253,25 @@ function showMenu(): void {
       settings: () => showSettings(showMenu),
     },
   );
+}
+
+function showDaily(d: { day: number; coins: number; gems: number }): void {
+  const days = CATALOG.daily.map((r, i) => {
+    const x = r as { coins?: number; gems?: number };
+    return `<div class="card ${i === d.day ? 'offer' : ''}"><b>Day ${i + 1}</b><span>${x.gems ? `◆ ${x.gems}` : `● ${x.coins}`}</span></div>`;
+  }).join('');
+  showScreen(`<h2>Daily reward</h2><p class="sub">Come back every day: miss one and it starts over.</p>
+    <div class="cards days">${days}</div><div class="row">${btn('claim', 'Claim', 'primary')}</div>`, {
+    claim: () => {
+      save.coins += d.coins;
+      save.gems += d.gems;
+      claimDaily(save.meta, today(), d.day);
+      track('daily', { day: d.day + 1 });
+      audio.play('finish');
+      persist();
+      showMenu();
+    },
+  });
 }
 
 function showBiomes(): void {
@@ -477,10 +509,16 @@ const CAUSES: Record<string, string> = {
 function finish(): void {
   const wasRun = phase === 'run';
   const done = state.mode === 'done';
-  const pts = score(state);
   const endless = levelIndex === ENDLESS;
+  const mult = wasRun ? save.meta.mult : 1;
+  const pts = score(state) * mult;
   let note = '';
   if (wasRun) {
+    const m = applyRun(save.meta, {
+      dist: Math.floor(state.s), tricks: runTricks, coins: state.coins, combo: state.bestCombo, runs: 1, score: pts,
+    });
+    for (const x of m.done) note += `<p class="ok">Mission done: ${esc(x.text)}</p>`;
+    if (m.levelUp) note += `<p class="ok">All missions done! Score multiplier now x${save.meta.mult}</p>`;
     lastReplay = recorder.finish(course, tuning, state, endless ? seed : undefined);
     store.set('surfrun.replay', lastReplay);
     const before = playerLevel(save.xp);
@@ -516,7 +554,7 @@ function finish(): void {
   const row = (k: string, v: string): string => `<tr><td>${k}</td><td>${v}</td></tr>`;
   showScreen(
     `<h2>${done ? `${esc(levelName)} complete!` : state.mode === 'wiped' ? 'Wipeout' : 'Replay stopped'}</h2>${note}
-     <table>${row('Score', String(pts))}${row('Coins', `+${state.coins}${wasRun ? ` (total ${save.coins})` : ''}`)}
+     <table>${row('Score', mult > 1 ? `${pts} (x${mult})` : String(pts))}${row('Coins', `+${state.coins}${wasRun ? ` (total ${save.coins})` : ''}`)}
      ${endless && save.best[course.id] ? row('Best', `${save.best[course.id]!.dist} m · ${save.best[course.id]!.score} pts`) : ''}
      ${row('Distance', endless ? `${Math.floor(state.s)} m` : `${Math.floor(state.s)} m of ${course.length} m`)}
      ${row('Best combo', state.bestCombo > 0 ? `${state.bestCombo} tricks` : 'none')}
@@ -614,6 +652,7 @@ function onTick(now: number): void {
   if (state.event === 'launch') audio.play('launch');
   if (state.event === 'land') {
     audio.play(state.lastTrick > 0 ? 'trick' : 'land');
+    if (state.lastTrick > 0 && phase === 'run') runTricks += 1;
     if (state.lastTrick > 0) toast(`${state.lastLabel}<br><b>+${Math.round(state.lastTrick)}</b>`, now);
     else if (state.lastLabel) toast(state.lastLabel, now);
   }
@@ -692,7 +731,7 @@ view.renderer.setAnimationLoop((now) => {
   hud.gap.style.width = `${(100 * state.gap) / tuning.maxGap}%`;
   hud.gap.classList.toggle('danger', state.gap < tuning.barrelBonusGap);
   hud.prog.style.width = `${(100 * state.s) / course.length}%`;
-  hud.stats.textContent = `${score(state)} pts` + (levelIndex === ENDLESS ? `  ·  ${Math.floor(state.s)} m` : '') +
+  hud.stats.textContent = `${score(state)} pts${save.meta.mult > 1 && phase === 'run' ? ` x${save.meta.mult}` : ''}` + (levelIndex === ENDLESS ? `  ·  ${Math.floor(state.s)} m` : '') +
     (phase === 'replay' ? '  ·  REPLAY' : '');
   hud.coins.textContent = `● ${state.coins}`;
   hud.combo.hidden = state.combo <= 0;

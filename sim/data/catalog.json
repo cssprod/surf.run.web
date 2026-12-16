@@ -87,5 +87,62 @@
     }
   ],
   "continueGems": 10,
-  "adContinuesPerRun": 1
+  "adContinuesPerRun": 1,
+  "missions": [
+    {
+      "stat": "dist",
+      "text": "Surf {n} m in one run",
+      "goal": 800
+    },
+    {
+      "stat": "tricks",
+      "text": "Land {n} tricks",
+      "goal": 5
+    },
+    {
+      "stat": "coins",
+      "text": "Collect {n} coins in one run",
+      "goal": 60
+    },
+    {
+      "stat": "combo",
+      "text": "Chain a {n}-trick combo",
+      "goal": 3
+    },
+    {
+      "stat": "runs",
+      "text": "Surf {n} runs",
+      "goal": 5
+    },
+    {
+      "stat": "score",
+      "text": "Score {n} points in one run",
+      "goal": 1500
+    }
+  ],
+  "missionGoalGrowth": 0.25,
+  "multiplierMax": 30,
+  "daily": [
+    {
+      "coins": 100
+    },
+    {
+      "coins": 200
+    },
+    {
+      "gems": 5
+    },
+    {
+      "coins": 400
+    },
+    {
+      "gems": 10
+    },
+    {
+      "coins": 800
+    },
+    {
+      "gems": 30
+    }
+  ]
 }
