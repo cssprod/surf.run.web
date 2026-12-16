@@ -5,6 +5,9 @@ canvas { display: block; touch-action: none; }
 button, .btn { font: inherit; color: #fff; background: #ffffff22; border: 1px solid #fff8; border-radius: 10px;
   padding: 11px 20px; min-width: 150px; cursor: pointer; text-decoration: none; text-align: center; box-sizing: border-box; }
 button.primary { background: #ffd166; border-color: #ffd166; color: #1b2a35; font-weight: 700; }
+button.hot { background: #7b5cff; border-color: #7b5cff; color: #fff; font-weight: 700; }
+.card.offer { border: 2px solid #ffd166; }
+.card .row { margin-top: .4em; gap: .4em; }
 button[disabled] { opacity: .45; cursor: default; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #000a; --top: max(10px, env(safe-area-inset-top)); }

@@ -16,6 +16,8 @@ recorded web runs exactly.
   rules: `touch()` in the sim; looks: `web/src/items.ts`.
 - `levels/index.ts` registry: `CAMPAIGN` (5 biomes, in unlock order), `BONUS`
   (Lava Tubes). Endless: `buildEndless(levels, seed)` in the sim.
+- `sim/data/catalog.json` meta prices (wave unlocks, gem packs, starter
+  pack); never read by the sim. Endless per wave is the main mode.
 - `sim/data/boards.json` board prices and stat multipliers (`applyBoard`).
   Trick unlock levels are in `tricks.json`; the game passes the player level
   as `tuning.trickLevel`.

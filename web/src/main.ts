@@ -4,6 +4,7 @@ import {
   type Course, type Input, type LevelData, type Replay, type SimState, type Tuning,
 } from '@sim';
 import { ALL_LEVELS, BONUS, CAMPAIGN } from '../../levels/index';
+import CATALOG from '../../sim/data/catalog.json';
 import { GameAudio } from './audio';
 import { InputSource } from './input';
 import { ITEM_STYLE } from './items';
@@ -23,6 +24,13 @@ const ENDLESS = -1;
 
 interface Save {
   coins: number;
+  /** premium currency: bought in packs, a little earned per km */
+  gems: number;
+  /** biome ids the player has unlocked (endless + challenges) */
+  biomes: string[];
+  /** biome id of the last endless run; '' = World Tour */
+  biome: string;
+  starter: boolean;
   /** lifetime score; sets the player level that unlocks tricks */
   xp: number;
   best: Record<string, { score: number; dist: number; done: boolean }>;
@@ -31,27 +39,50 @@ interface Save {
   settings: { volume: number; sens: number; fps: boolean; flash: boolean; unlockAll: boolean; tester: string };
 }
 const save: Save = {
-  coins: 0, xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id,
+  coins: 0, gems: 0, biomes: [CAMPAIGN[0]!.id], biome: CAMPAIGN[0]!.id, starter: false, xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id,
   settings: { volume: 0.7, sens: 1, fps: false, flash: true, unlockAll: false, tester: '' },
 };
 {
   const s = store.get<Partial<Save>>('surfrun.save', {});
   save.coins = s.coins ?? 0;
   save.xp = s.xp ?? 0;
+  save.gems = s.gems ?? 0;
+  if (s.biomes?.length) save.biomes = s.biomes;
+  // Old saves: every finished campaign level counts as an unlocked biome.
+  for (const l of ALL_LEVELS) if (s.best?.[l.id]?.done && !save.biomes.includes(l.id)) save.biomes.push(l.id);
+  if (s.biome !== undefined && (s.biome === '' || save.biomes.includes(s.biome))) save.biome = s.biome;
+  save.starter = s.starter ?? false;
   Object.assign(save.best, s.best);
   if (s.boards?.length) save.boards = s.boards;
   if (s.board && save.boards.includes(s.board)) save.board = s.board;
   Object.assign(save.settings, s.settings);
 }
 const persist = (): void => store.set('surfrun.save', save);
-const campaignDone = (): boolean => CAMPAIGN.every((l) => save.best[l.id]?.done);
+type Price = { coins: number; gems: number };
+const PRICES = CATALOG.biomes as Record<string, Price>;
+const biomeOpen = (id: string): boolean => save.settings.unlockAll || save.biomes.includes(id) || !PRICES[id]?.coins;
+const openBiomes = (): LevelData[] => ALL_LEVELS.filter((l) => biomeOpen(l.id));
+/** Challenges (the authored levels) open with their biome. */
 function unlocked(i: number): boolean {
-  if (save.settings.unlockAll || i === 0) return true;
-  if (i === ENDLESS) return campaignDone();
+  if (i === ENDLESS) return true;
   const l = LEVELS[i]!;
-  if (l.id === 'custom') return true;
-  if (BONUS.includes(l)) return campaignDone();
-  return !!save.best[LEVELS[i - 1]!.id]?.done;
+  return l.id === 'custom' || biomeOpen(l.id);
+}
+/** Spend coins or gems; false (and nothing spent) if the wallet is short. */
+function spend(cur: 'coins' | 'gems', n: number, item: string): boolean {
+  if (save[cur] < n) return false;
+  save[cur] -= n;
+  track('purchase', { item, price: n, currency: cur, wallet: save[cur] });
+  audio.play('power');
+  persist();
+  return true;
+}
+/** Web build stand-in for StoreKit / Play Billing: grants the pack at once. */
+function mockBuy(id: string, grant: () => void): void {
+  grant();
+  track('iap', { item: id, mock: true });
+  audio.play('finish');
+  persist();
 }
 const board = (): (typeof BOARDS)[number] => BOARDS.find((b) => b.id === save.board) ?? BOARDS[0]!;
 
@@ -94,13 +125,25 @@ const lockedShown = new Set<string>();
 let runStart = 0;
 view.setCourse(course);
 
-function load(i: number, t: Tuning, endlessSeed: number): void {
+/** Endless course id: 'endless' (every biome, older replays) or 'endless:<id>+<id>'. */
+const endlessId = (pool: LevelData[]): string => `endless:${pool.map((l) => l.id).join('+')}`;
+function endlessPool(id: string): LevelData[] {
+  if (id === 'endless') return ALL_LEVELS;
+  const ids = id.slice('endless:'.length).split('+');
+  return ALL_LEVELS.filter((l) => ids.includes(l.id));
+}
+const poolName = (pool: LevelData[]): string => (pool.length === 1 ? pool[0]!.name : 'World Tour');
+let endlessCourseId = 'endless';
+
+function load(i: number, t: Tuning, endlessSeed: number, endlessOf = endlessCourseId): void {
   levelIndex = i;
   seed = endlessSeed;
   tuning = t;
   if (i === ENDLESS) {
-    course = buildEndless(ALL_LEVELS, seed, tuning);
-    levelName = 'Endless';
+    endlessCourseId = endlessOf;
+    const pool = endlessPool(endlessOf);
+    course = { ...buildEndless(pool, seed, tuning), id: endlessOf };
+    levelName = poolName(pool);
   } else {
     course = compileLevel(LEVELS[i]!, tuning);
     levelName = LEVELS[i]!.name;
@@ -115,6 +158,13 @@ function load(i: number, t: Tuning, endlessSeed: number): void {
   $('prog').hidden = i === ENDLESS;
 }
 
+function surf(biome: string): void {
+  save.biome = biome;
+  persist();
+  endlessCourseId = endlessId(biome ? ALL_LEVELS.filter((l) => l.id === biome) : openBiomes());
+  start(ENDLESS);
+}
+
 function start(i: number): void {
   const t = { ...applyBoard(liveTuning, board()), trickLevel: playerLevel(save.xp) };
   load(i, t, i === ENDLESS ? Math.floor(Math.random() * 2 ** 31) : 0);
@@ -127,9 +177,10 @@ function start(i: number): void {
 }
 
 function startReplay(r: Replay): void {
-  const i = r.level === 'endless' ? ENDLESS : LEVELS.findIndex((l) => l.id === r.level);
+  const endless = r.level.startsWith('endless');
+  const i = endless ? ENDLESS : LEVELS.findIndex((l) => l.id === r.level);
   if (i !== ENDLESS && i < 0) return showMessage('Replay level not found', `This replay is for "${r.level}".`);
-  load(i, r.tuning, r.seed ?? 0);
+  load(i, r.tuning, r.seed ?? 0, endless ? r.level : undefined);
   playback = { replay: r, inputs: decodeFrames(r.frames), i: 0 };
   phase = 'replay';
   hideScreen();
@@ -160,22 +211,29 @@ const btn = (act: string, label: string, cls = '', off = false): string =>
   `<button data-act="${act}" class="${cls}" ${off ? 'disabled' : ''}>${label}</button>`;
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
+const wallet = (): string => `<p class="wallet">● ${save.coins} coins · ◆ ${save.gems} gems</p>`;
+
 function showMenu(): void {
   phase = 'menu';
   const lvl = playerLevel(save.xp);
-  const next = Math.max(0, CAMPAIGN.findIndex((l, i) => unlocked(i) && !save.best[l.id]?.done));
+  const cur = save.biome && biomeOpen(save.biome) ? ALL_LEVELS.find((l) => l.id === save.biome)! : null;
+  const tour = openBiomes().length > 1;
+  const best = save.best[endlessId(cur ? [cur] : openBiomes())];
   showScreen(
-    `<h1>SURF RUN</h1><p class="sub">closed beta · placeholder art</p>
-     <div class="col">${btn('play', campaignDone() ? 'Play' : `Play: ${CAMPAIGN[next]!.name}`, 'primary')}
-     ${btn('levels', 'Level select')}
-     ${btn('endless', unlocked(ENDLESS) ? 'Endless mode' : 'Endless (finish the campaign)', '', !unlocked(ENDLESS))}
-     ${btn('shop', 'Board shop')}${btn('tricks', 'Trick book')}${btn('settings', 'Settings')}
+    `<h1>SURF RUN</h1><p class="sub">${cur ? esc(cur.name) : 'World Tour'}${best ? ` · best ${best.dist} m` : ''}</p>
+     <div class="col">${btn('play', 'Surf!', 'primary')}
+     ${btn('biomes', 'Choose a wave')}${tour ? btn('tour', 'World Tour (all your waves)') : ''}
+     ${btn('levels', 'Challenges')}
+     ${btn('store', '◆ Gem store', save.starter ? '' : 'hot')}${btn('shop', 'Board shop')}${btn('tricks', 'Trick book')}
+     ${btn('settings', 'Settings')}
      <a class="btn" href="./editor.html">Level editor</a></div>
-     <p class="wallet">● ${save.coins} coins · level ${lvl} · ${board().name}</p>`,
+     ${wallet()}<p class="wallet">level ${lvl} · ${board().name}</p>`,
     {
-      play: () => start(next),
+      play: () => surf(cur ? cur.id : ''),
+      biomes: showBiomes,
+      tour: () => surf(''),
       levels: showLevels,
-      endless: () => start(ENDLESS),
+      store: () => showStore(showMenu),
       shop: showShop,
       tricks: showTricks,
       settings: () => showSettings(showMenu),
@@ -183,22 +241,79 @@ function showMenu(): void {
   );
 }
 
+function showBiomes(): void {
+  phase = 'menu';
+  const acts: Record<string, () => void> = { back: showMenu, store: () => showStore(showBiomes) };
+  const cards = ALL_LEVELS.map((l) => {
+    const open = biomeOpen(l.id);
+    const p = PRICES[l.id] ?? { coins: 0, gems: 0 };
+    const b = save.best[endlessId([l])];
+    const unlock = (cur: 'coins' | 'gems'): void => {
+      if (!spend(cur, p[cur], `biome:${l.id}`)) return showStore(showBiomes);
+      save.biomes.push(l.id);
+      persist();
+      showBiomes();
+    };
+    acts[`go-${l.id}`] = () => surf(l.id);
+    acts[`c-${l.id}`] = () => unlock('coins');
+    acts[`g-${l.id}`] = () => unlock('gems');
+    return `<div class="card" style="--sky:${l.sky};--water:${l.water}"><b>${esc(l.name)}</b>
+      <span>${open ? (b ? `Best ${b.dist} m · ${b.score} pts` : 'Not surfed yet') : 'Locked'}</span>
+      <div class="row">${open ? btn(`go-${l.id}`, 'Surf', 'primary')
+        : btn(`c-${l.id}`, `● ${p.coins}`, '', save.coins < p.coins) + btn(`g-${l.id}`, `◆ ${p.gems}`, 'hot')}</div></div>`;
+  }).join('');
+  showScreen(`<h2>Choose a wave</h2>${wallet()}<div class="cards">${cards}</div>
+    <div class="row">${btn('store', '◆ Get gems')}${btn('back', 'Back')}</div>`, acts);
+}
+
+function showStore(back: () => void): void {
+  phase = 'menu';
+  const acts: Record<string, () => void> = { back };
+  const sp = CATALOG.starterPack;
+  let html = '';
+  if (!save.starter) {
+    acts.starter = () => mockBuy(sp.id, () => {
+      save.starter = true;
+      save.gems += sp.gems;
+      save.coins += sp.coins;
+      if (!save.boards.includes(sp.board)) save.boards.push(sp.board);
+      if (!save.biomes.includes(sp.biome)) save.biomes.push(sp.biome);
+      showStore(back);
+    });
+    const bname = BOARDS.find((b) => b.id === sp.board)?.name ?? sp.board;
+    const wname = ALL_LEVELS.find((l) => l.id === sp.biome)?.name ?? sp.biome;
+    html += `<div class="card offer"><b>Starter pack · one time only</b>
+      <span>◆ ${sp.gems} gems · ● ${sp.coins} coins · ${esc(bname)} · ${esc(wname)}</span>
+      ${btn('starter', sp.price, 'primary')}</div>`;
+  }
+  html += CATALOG.gemPacks.map((g) => {
+    acts[g.id] = () => mockBuy(g.id, () => { save.gems += g.gems; showStore(back); });
+    return `<div class="card"><b>◆ ${g.gems} gems</b><span>${'tag' in g ? g.tag : '&nbsp;'}</span>${btn(g.id, g.price)}</div>`;
+  }).join('');
+  html += CATALOG.coinPacks.map((c) => {
+    acts[c.id] = () => { if (spend('gems', c.gems, c.id)) { save.coins += c.coins; persist(); } showStore(back); };
+    return `<div class="card"><b>● ${c.coins} coins</b><span>for ◆ ${c.gems}</span>${btn(c.id, `◆ ${c.gems}`, '', save.gems < c.gems)}</div>`;
+  }).join('');
+  showScreen(`<h2>Gem store</h2>${wallet()}<p class="sub">Test build: purchases are free and simulated.</p>
+    <div class="cards">${html}</div><div class="row">${btn('back', 'Back')}</div>`, acts);
+}
+
 function showLevels(): void {
   phase = 'menu';
-  const acts: Record<string, () => void> = { back: showMenu, endless: () => start(ENDLESS) };
-  const card = (i: number, title: string, sky: string, water: string, id: string, lockText: string): string => {
+  const acts: Record<string, () => void> = { back: showMenu };
+  const card = (i: number, title: string, sky: string, water: string, id: string): string => {
     const b = save.best[id];
     const open = unlocked(i);
     acts[`lvl${i}`] = () => start(i);
-    const info = !open ? lockText : b ? `Best ${b.score} pts · ${b.done ? 'finished' : `${b.dist} m`}` : 'Not played yet';
+    const info = !open ? 'Locked: unlock this wave first' : b ? `Best ${b.score} pts · ${b.done ? 'finished' : `${b.dist} m`}` : 'Not played yet';
     return `<button class="card" data-act="lvl${i}" ${open ? '' : 'disabled'} style="--sky:${sky};--water:${water}">
       <b>${esc(title)}</b><span>${info}</span></button>`;
   };
   const cards = LEVELS.map((l, i) => card(
     i, `${BONUS.includes(l) ? 'Bonus' : l.id === 'custom' ? 'Test' : i + 1}. ${l.name}`, l.sky, l.water, l.id,
-    BONUS.includes(l) ? 'Locked: finish the campaign' : 'Locked: finish the level before',
-  )).join('') + card(ENDLESS, 'Endless', '#1b2a35', '#ffd166', 'endless', 'Locked: finish the campaign');
-  showScreen(`<h2>Levels</h2><div class="cards">${cards}</div><div class="row">${btn('back', 'Back')}</div>`, acts);
+  )).join('');
+  showScreen(`<h2>Challenges</h2><p class="sub">Authored waves with a finish line.</p>
+    <div class="cards">${cards}</div><div class="row">${btn('back', 'Back')}</div>`, acts);
 }
 
 function showShop(): void {
@@ -219,13 +334,22 @@ function showShop(): void {
       persist();
       showShop();
     };
+    const gemPrice = (CATALOG.boardGems as Record<string, number>)[b.id] ?? 0;
+    acts[`g-${b.id}`] = () => {
+      if (!spend('gems', gemPrice, `board:${b.id}`)) return showStore(showShop);
+      save.boards.push(b.id);
+      save.board = b.id;
+      persist();
+      showShop();
+    };
     const label = save.board === b.id ? 'Selected' : owned ? 'Select' : `Buy · ${b.price} coins`;
     return `<div class="card board"><b>${b.name}</b><span>${b.desc}</span>
       <span class="stats">${stat('Carve', b.turn)}${stat('Landing', b.land)}${stat('Flat speed', 1 + b.flat)}</span>
-      ${btn(`b-${b.id}`, label, save.board === b.id ? 'primary' : '', save.board === b.id || (!owned && save.coins < b.price))}</div>`;
+      ${btn(`b-${b.id}`, label, save.board === b.id ? 'primary' : '', save.board === b.id || (!owned && save.coins < b.price))}
+      ${owned ? '' : btn(`g-${b.id}`, `◆ ${gemPrice}`, 'hot')}</div>`;
   }).join('');
   showScreen(
-    `<h2>Board shop</h2><p class="wallet">● ${save.coins} coins</p><div class="cards">${cards}</div>
+    `<h2>Board shop</h2>${wallet()}<div class="cards">${cards}</div>
      <div class="row">${btn('back', 'Back')}</div>`, acts,
   );
 }
@@ -361,11 +485,14 @@ function finish(): void {
     const before = playerLevel(save.xp);
     save.coins += state.coins;
     save.xp += pts;
+    const gems = endless ? Math.floor(state.s / 1000) * CATALOG.gemsPerKm : 0;
+    save.gems += gems;
+    if (gems > 0) note += `<p class="ok">+${gems} ◆ for ${Math.floor(state.s / 1000)} km</p>`;
     const after = playerLevel(save.xp);
     const first = !save.best[course.id];
     const b = save.best[course.id];
     if (!b || pts > b.score) {
-      note = b ? '<p class="ok">New best score!</p>' : '';
+      note += b ? '<p class="ok">New best score!</p>' : '';
       save.best[course.id] = { score: pts, dist: Math.floor(state.s), done: done || !!b?.done };
     } else if (done) b.done = true;
     if (after > before) {
@@ -389,6 +516,7 @@ function finish(): void {
   showScreen(
     `<h2>${done ? `${esc(levelName)} complete!` : state.mode === 'wiped' ? 'Wipeout' : 'Replay stopped'}</h2>${note}
      <table>${row('Score', String(pts))}${row('Coins', `+${state.coins}${wasRun ? ` (total ${save.coins})` : ''}`)}
+     ${endless && save.best[course.id] ? row('Best', `${save.best[course.id]!.dist} m · ${save.best[course.id]!.score} pts`) : ''}
      ${row('Distance', endless ? `${Math.floor(state.s)} m` : `${Math.floor(state.s)} m of ${course.length} m`)}
      ${row('Best combo', state.bestCombo > 0 ? `${state.bestCombo} tricks` : 'none')}
      ${state.mode === 'wiped' ? row('Wipeout', CAUSES[state.cause] ?? state.cause) : ''}</table>

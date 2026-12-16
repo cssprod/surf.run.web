@@ -1,5 +1,12 @@
 # Economy design (Phase 2 draft)
 
+> **Amended (decision 5 revised):** two currencies. Coins are earned in runs and
+> can also be bought with gems; gems are bought in packs (and 1 per km is earned
+> in endless). Waves (biomes) and boards unlock with either currency: the coin
+> price takes many runs, the gem price unlocks at once. Endless is the main mode;
+> the authored levels are Challenges. All prices: `sim/data/catalog.json`.
+> The web build simulates purchases. The sections below are the original draft.
+
 Follows decision 5 (free; rewarded ads only; one-time "remove ads" purchase;
 coins are earned, never sold) and decision 9 (rated for everyone, not directed
 at children under 13). Numbers here are starting points to tune in the Phase 3

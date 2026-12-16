@@ -31,7 +31,7 @@ for (const f of files) {
   let bought = false;
   for (const e of events) {
     if (e.e === 'session_end') sessions.push(e.seconds);
-    if (e.e === 'purchase' && !bought) { bought = true; runsToBoard.push(runs); }
+    if (e.e === 'purchase' && !String(e.item).includes(':') && !bought) { bought = true; runsToBoard.push(runs); }
     if (e.e !== 'run_end') continue;
     runs += 1;
     const s = lv(e.level);

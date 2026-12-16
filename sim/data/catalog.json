@@ -1,0 +1,26 @@
+{
+  "note": "Meta-game prices. Outside the sim: nothing here changes a run. Gem packs are mock purchases in the web build; real store products in the Unity port.",
+  "biomes": {
+    "sunset-cove": { "coins": 0, "gems": 0 },
+    "coral-shallows": { "coins": 3000, "gems": 120 },
+    "bioluminescent-night": { "coins": 6000, "gems": 200 },
+    "hurricane-alley": { "coins": 10000, "gems": 300 },
+    "arctic-fjord": { "coins": 16000, "gems": 450 },
+    "lava-tubes": { "coins": 25000, "gems": 600 }
+  },
+  "boardGems": { "longboard": 0, "shortboard": 30, "fish": 80 },
+  "gemsPerKm": 1,
+  "gemPacks": [
+    { "id": "gems_80", "gems": 80, "price": "$0.99" },
+    { "id": "gems_500", "gems": 500, "price": "$4.99", "tag": "Popular" },
+    { "id": "gems_1200", "gems": 1200, "price": "$9.99" },
+    { "id": "gems_2500", "gems": 2500, "price": "$19.99" },
+    { "id": "gems_6500", "gems": 6500, "price": "$49.99", "tag": "Best value" }
+  ],
+  "starterPack": { "id": "starter", "gems": 300, "coins": 5000, "board": "shortboard", "biome": "coral-shallows", "price": "$2.99" },
+  "coinPacks": [
+    { "id": "coins_s", "coins": 2000, "gems": 50 },
+    { "id": "coins_m", "coins": 6000, "gems": 130 },
+    { "id": "coins_l", "coins": 15000, "gems": 300 }
+  ]
+}
