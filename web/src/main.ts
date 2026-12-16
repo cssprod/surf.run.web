@@ -90,6 +90,7 @@ let playback: { replay: Replay; inputs: Input[]; i: number } | null = null;
 const taken = new Set<number>();
 let toastUntil = 0;
 let shownBiome = 0;
+const lockedShown = new Set<string>();
 let runStart = 0;
 view.setCourse(course);
 
@@ -108,6 +109,7 @@ function load(i: number, t: Tuning, endlessSeed: number): void {
   taken.clear();
   view.setCourse(course);
   shownBiome = course.segs[0]!.biome;
+  lockedShown.clear();
   hud.toast.style.opacity = '0';
   toastUntil = 0;
   $('prog').hidden = i === ENDLESS;
@@ -230,10 +232,10 @@ function showShop(): void {
 
 const TRICK_LIST: Array<{ name: string; level: number; how: string }> = [
   { ...TRICKS.spin, how: 'A or D · drag sideways' },
-  { ...TRICKS.grabs[0]!, how: 'J · second finger, left third' },
-  { ...TRICKS.grabs[1]!, how: 'K · second finger, middle third' },
+  { ...TRICKS.grabs[0]!, how: 'J · hold still or second finger, left third' },
+  { ...TRICKS.grabs[1]!, how: 'K · hold still or second finger, middle' },
   { ...TRICKS.flip, how: 'S · drag down' },
-  { ...TRICKS.grabs[2]!, how: 'L · second finger, right third' },
+  { ...TRICKS.grabs[2]!, how: 'L · hold still or second finger, right third' },
 ].sort((a, b) => a.level - b.level);
 
 function showTricks(): void {
@@ -484,6 +486,12 @@ function onTick(now: number): void {
   if (state.event === 'land') {
     audio.play(state.lastTrick > 0 ? 'trick' : 'land');
     if (state.lastTrick > 0) toast(`${state.lastLabel}<br><b>+${Math.round(state.lastTrick)}</b>`, now);
+    else if (state.lastLabel) toast(state.lastLabel, now);
+  }
+  if (state.locked && !lockedShown.has(state.locked)) {
+    lockedShown.add(state.locked);
+    const lv = [TRICKS.flip, ...TRICKS.grabs].find((k) => k.name === state.locked)?.level;
+    toast(`${esc(state.locked)} unlocks at level ${lv}`, now);
   }
   const biome = course.segs[state.seg]!.biome;
   if (biome !== shownBiome) {

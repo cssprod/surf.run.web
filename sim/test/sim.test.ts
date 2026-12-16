@@ -51,11 +51,32 @@ describe('tricks', () => {
     expect(st.lastLabel).toContain('360 Spin');
     expect(st.lastLabel).toContain('Tail Grab');
   });
-  it('a backflip lands and a half spin wipes out', () => {
+  it('a backflip lands and a three-quarter spin wipes out', () => {
     const flip = run(jumper((s) => ({ carve: s.flip < 350 ? -1 : 0 })), 60 * 9).st;
     expect(flip.cause).toBe('');
     expect(flip.lastLabel).toContain('Backflip');
-    expect(run(jumper((s) => ({ spin: Math.abs(s.spin) < 170 ? 1 : 0 })), 60 * 9).st.cause).toBe('landing');
+    expect(run(jumper((s) => ({ spin: Math.abs(s.spin) < 270 ? 1 : 0 })), 60 * 9).st.cause).toBe('landing');
+  });
+  it('a 180 lands as an Air Reverse and scores', () => {
+    const { st } = run(jumper((s) => ({ spin: Math.abs(s.spin) < 175 ? 1 : 0 })), 60 * 9);
+    expect(st.cause).toBe('');
+    expect(st.lastLabel).toContain('Air Reverse');
+    expect(st.points).toBeGreaterThan(0);
+  });
+  it('an under-rotated 360 snaps to the landing and scores as a 360', () => {
+    const { st } = run(jumper((s) => ({ spin: Math.abs(s.spin) < 320 ? 1 : 0 })), 60 * 9);
+    expect(st.cause).toBe('');
+    expect(st.lastLabel).toContain('360 Spin');
+    expect(st.lastLabel).not.toContain('Clean');
+  });
+  it('a 360 fits in the air of a minimum-speed launch', () => {
+    const vy = T.launchVy;
+    expect((2 * vy) / T.airGravity).toBeGreaterThan((360 + T.landToleranceDeg) / T.spinRateDeg);
+  });
+  it('a held grab alone scores at least as much as a 360', () => {
+    const { st } = run(jumper(() => ({ grab: 1 })), 60 * 9);
+    expect(st.lastLabel).toContain('Rail Grab');
+    expect(st.points).toBeGreaterThanOrEqual(2 * 60);
   });
   it('chained tricks raise the multiplier, and the chain times out', () => {
     const { st } = run(jumper((s) => ({ spin: Math.abs(s.spin) < 355 ? 1 : 0 })), 60 * 14);
@@ -180,6 +201,18 @@ describe('progression', () => {
     const flip = run(jumper(() => ({ carve: -1, grab: 3 })), 60 * 9, OPEN, locked).st;
     expect(flip.cause).toBe('');
     expect(flip.bestCombo).toBe(0);
+    expect(flip.lastLabel).toBe('');
+  });
+  it('trying a locked trick is reported for the HUD', () => {
+    const locked = { ...T, trickLevel: 1 };
+    let saw = '';
+    let st = createState(OPEN, locked);
+    const bot = jumper(() => ({ carve: -1 }));
+    for (let i = 0; i < 60 * 9 && st.mode !== 'wiped'; i++) {
+      st = step(st, quantize(bot(st)), locked, OPEN);
+      if (st.locked) saw = st.locked;
+    }
+    expect(saw).toBe('Backflip');
   });
   it('player level follows lifetime score', () => {
     expect(playerLevel(0)).toBe(1);

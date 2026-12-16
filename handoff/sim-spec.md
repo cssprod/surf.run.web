@@ -76,6 +76,7 @@ final `S`.
 | `stunT`, `foilT`, `magnetT`, `nitroT` | 0 | Seconds remaining |
 | `gustPush`, `gustEnd` | 0 | Push on theta (deg/s) while `s < gustEnd` |
 | `landTheta` | 0 | Angle to return to after the current jump |
+| `locked` | "" | Name of a locked trick tried on this jump (display only) |
 
 Score shown to the player: `floor(s) + floor(points)`.
 Combo multiplier for a chain of `n` tricks: `min(comboMax, 1 + comboStep * (n - 1))`.
@@ -113,25 +114,29 @@ cleared). Otherwise `tick += 1`, clear `event` and `hits`, then:
    `landTheta = landThetaDeg`.
 
 "Launch" means: `mode = air`, `event = launch`, `airH = 0`, set `airVy` and
-`landTheta`, and zero `spin`, `flip`, `grab`, `grabTicks`.
+`landTheta`, and zero `spin`, `flip`, `grab`, `grabTicks`; `locked = ''`.
 
 **If in the air** (instead of 1 to 6):
 - `airVy -= airGravity * dt`; `airH += airVy * dt`.
 - `spin += clamp(input.spin, -1, 1) * spinRateDeg * dt`.
   The spin is never locked, whatever its `level` in `tricks.json`.
-- If `carve < 0` and the backflip is unlocked (section 8): `flip += -carve * flipRateDeg * dt`.
-- If `input.grab > 0` and that grab is unlocked: if `grab == 0` then
-  `grab = input.grab`; if `input.grab == grab` then `grabTicks += 1`.
+- If `carve < 0`: if the backflip is unlocked (section 8) `flip += -carve * flipRateDeg * dt`,
+  else `locked = flip.name`.
+- If `input.grab > 0` and `grabs[input.grab - 1]` exists: if that grab is unlocked,
+  if `grab == 0` then `grab = input.grab`; if `input.grab == grab` then `grabTicks += 1`.
+  If it is locked, `locked = grabs[input.grab - 1].name`.
+  (`locked` is display only: the HUD says when the trick unlocks.)
 - If `airH <= 0`: land (below). **If the landing wipes out, the tick ends here**:
   steps 7 to 9 are skipped.
 
-Landing: `off(d) = m = abs(d) mod 360; min(m, 360 - m)`.
-`o = max(off(spin), off(flip))`. Set `airH = 0`, `airVy = 0`.
+Landing: `off(d, u) = m = abs(d) mod u; min(m, u - m)`.
+`o = max(off(spin, 180), off(flip, 360))`: a spin may land on any half turn
+(a 180 rides out switch); a flip needs whole turns. Set `airH = 0`, `airVy = 0`.
 - If `o > landToleranceDeg`: wipe out with cause landing.
-- Else `turns = round(abs(spin) / 360)`, `flips = round(abs(flip) / 360)`;
+- Else `halves = round(abs(spin) / 180)`, `flips = round(abs(flip) / 360)`;
   the grab counts if `grab > 0` and `grabTicks >= grabMinTicks`; then
   `grab.mult` is `grabs[grab - 1].mult` (do not index when `grab == 0`).
-  `pts = turns * spin.score + flips * flip.score`
+  `pts = halves * spin.score + flips * flip.score` (`spin.score` is per half turn)
   `+ (grab counts ? grabTicks * dt * grabScorePerSec * grab.mult : 0)`.
 - If `pts > 0`: if `o <= perfectLandDeg` then `pts += landBonus`; `combo += 1`;
   `comboT = comboTime`; `bestCombo = max(bestCombo, combo)`;
@@ -140,8 +145,10 @@ Landing: `off(d) = m = abs(d) mod 360; min(m, 360 - m)`.
   `theta = landTheta`. Zero `spin`, `flip`, `grab`, `grabTicks`. `mode = ride`,
   `event = land`.
 
-`lastLabel` is display text only: "Clean" (if the bonus applied), "`<turns*360>`
-Spin", "Backflip" or "`<n>`x Backflip", and the grab name, joined by " + ".
+`lastLabel` is display text only: "Clean" (if the bonus applied), `spin.halfName`
+when `halves == 1` or "`<halves*180>` Spin" when `halves > 1`, "Backflip" or
+"`<n>`x Backflip", and the grab name, joined by " + ". If `pts == 0` but
+`grabTicks > 0` or `abs(spin)` or `abs(flip)` is over `perfectLandDeg`, it is "Almost".
 
 **Both modes continue:**
 

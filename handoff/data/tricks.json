@@ -2,7 +2,8 @@
   "xpPerLevel": 1500,
   "spin": {
     "name": "Spin",
-    "score": 100,
+    "halfName": "Air Reverse",
+    "score": 60,
     "level": 1
   },
   "flip": {

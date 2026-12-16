@@ -235,6 +235,8 @@ export interface SimState {
   gustEnd: number;
   /** angle the surfer returns to the face at after this jump */
   landTheta: number;
+  /** name of a locked trick tried on this jump ('' = none), for the HUD */
+  locked: string;
 }
 
 const NONE: readonly number[] = [];
@@ -246,7 +248,7 @@ export function createState(c: Course, t: Tuning = DEFAULT_TUNING): SimState {
     s: 0, v: wave + t.startLead, theta: 0, gap: t.startGap, seg: 0, nextItem: 0,
     airH: 0, airVy: 0, spin: 0, flip: 0, grab: 0, grabTicks: 0,
     points: 0, coins: 0, combo: 0, comboT: 0, bestCombo: 0, lastTrick: 0, lastLabel: '',
-    stunT: 0, foilT: 0, magnetT: 0, nitroT: 0, gustPush: 0, gustEnd: 0, landTheta: 0,
+    stunT: 0, foilT: 0, magnetT: 0, nitroT: 0, gustPush: 0, gustEnd: 0, landTheta: 0, locked: '',
   };
 }
 
@@ -261,9 +263,10 @@ const DEG = Math.PI / 180;
 function clamp(x: number, lo: number, hi: number): number {
   return x < lo ? lo : x > hi ? hi : x;
 }
-const offUpright = (deg: number): number => {
-  const m = Math.abs(deg) % 360;
-  return Math.min(m, 360 - m);
+/** Degrees away from the nearest multiple of `unit` (180 for spins, 360 for flips). */
+const offSnap = (deg: number, unit: number): number => {
+  const m = Math.abs(deg) % unit;
+  return Math.min(m, unit - m);
 };
 
 function wipe(st: SimState, cause: WipeCause): void {
@@ -278,25 +281,27 @@ function launch(st: SimState, vy: number, landTheta: number): void {
   st.airH = 0;
   st.airVy = vy;
   st.landTheta = landTheta;
-  st.spin = 0; st.flip = 0; st.grab = 0; st.grabTicks = 0;
+  st.spin = 0; st.flip = 0; st.grab = 0; st.grabTicks = 0; st.locked = '';
 }
 
 function land(st: SimState, t: Tuning): void {
   const dt = 1 / t.tickHz;
-  const off = Math.max(offUpright(st.spin), offUpright(st.flip));
+  // Spins land on any half turn (a 180 rides out switch); flips need whole turns.
+  const off = Math.max(offSnap(st.spin, 180), offSnap(st.flip, 360));
   st.airH = 0;
   st.airVy = 0;
   if (off > t.landToleranceDeg) {
     wipe(st, 'landing');
     return;
   }
-  const turns = Math.round(Math.abs(st.spin) / 360);
+  const halves = Math.round(Math.abs(st.spin) / 180);
   const flips = Math.round(Math.abs(st.flip) / 360);
-  const grab = st.grabTicks >= t.grabMinTicks ? TRICKS.grabs[st.grab - 1] : undefined;
-  let pts = turns * TRICKS.spin.score + flips * TRICKS.flip.score;
+  const grab = st.grab > 0 && st.grabTicks >= t.grabMinTicks ? TRICKS.grabs[st.grab - 1] : undefined;
+  let pts = halves * TRICKS.spin.score + flips * TRICKS.flip.score;
   if (grab) pts += st.grabTicks * dt * t.grabScorePerSec * grab.mult;
   const names: string[] = [];
-  if (turns > 0) names.push(`${turns * 360} ${TRICKS.spin.name}`);
+  if (halves === 1) names.push(TRICKS.spin.halfName);
+  else if (halves > 1) names.push(`${halves * 180} ${TRICKS.spin.name}`);
   if (flips > 0) names.push(flips > 1 ? `${flips}x ${TRICKS.flip.name}` : TRICKS.flip.name);
   if (grab) names.push(grab.name);
   if (pts > 0) {
@@ -309,6 +314,9 @@ function land(st: SimState, t: Tuning): void {
     st.bestCombo = Math.max(st.bestCombo, st.combo);
     pts *= comboMult(st.combo, t);
     st.points += pts;
+  } else if (st.grabTicks > 0 || Math.abs(st.spin) > t.perfectLandDeg || Math.abs(st.flip) > t.perfectLandDeg) {
+    // Tried something but it did not count (too little rotation or a short grab).
+    names.push('Almost');
   }
   st.lastTrick = pts;
   st.lastLabel = names.join(' + ');
@@ -430,10 +438,16 @@ export function step(prev: SimState, rawInput: Input, t: Tuning, c: Course): Sim
     st.airVy -= t.airGravity * dt;
     st.airH += st.airVy * dt;
     st.spin += clamp(input.spin, -1, 1) * t.spinRateDeg * dt;
-    if (carve < 0 && TRICKS.flip.level <= t.trickLevel) st.flip += -carve * t.flipRateDeg * dt;
-    if (input.grab > 0 && (TRICKS.grabs[input.grab - 1]?.level ?? 99) <= t.trickLevel) {
-      if (st.grab === 0) st.grab = input.grab;
-      if (input.grab === st.grab) st.grabTicks += 1;
+    if (carve < 0) {
+      if (TRICKS.flip.level <= t.trickLevel) st.flip += -carve * t.flipRateDeg * dt;
+      else st.locked = TRICKS.flip.name;
+    }
+    if (input.grab > 0) {
+      const g = TRICKS.grabs[input.grab - 1];
+      if (g && g.level <= t.trickLevel) {
+        if (st.grab === 0) st.grab = input.grab;
+        if (input.grab === st.grab) st.grabTicks += 1;
+      } else if (g) st.locked = g.name;
     }
     if (st.airH <= 0) {
       land(st, t);

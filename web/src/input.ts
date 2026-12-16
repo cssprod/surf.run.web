@@ -16,6 +16,7 @@ interface Touch {
 export class InputSource {
   private keys = new Set<string>();
   private touches = new Map<number, Touch>();
+  private lastMode: Mode = 'ride';
   /** pixels of drag for full carve = 70 / sensitivity */
   sensitivity = 1;
   usedTouch = false;
@@ -55,6 +56,12 @@ export class InputSource {
     let spin = (this.down('KeyD', 'ArrowRight') ? 1 : 0) - (this.down('KeyA', 'ArrowLeft') ? 1 : 0);
     let grab = this.down('KeyJ') ? 1 : this.down('KeyK') ? 2 : this.down('KeyL') ? 3 : 0;
 
+    // A jump starts each touch afresh, so the drag that carved up the lip is not
+    // read as a flip and sideways drags spin from the first pixel.
+    if (mode === 'air' && this.lastMode !== 'air') {
+      for (const t of this.touches.values()) { t.x0 = t.x; t.y0 = t.y; t.t0 = performance.now(); }
+    }
+    this.lastMode = mode;
     const all = [...this.touches.values()];
     const first = all[0];
     if (first) {
@@ -63,9 +70,14 @@ export class InputSource {
       const full = 70 / this.sensitivity;
       if (Math.abs(dy) > DEAD) carve = Math.max(-1, Math.min(1, (dy - Math.sign(dy) * DEAD) / full));
       if (mode === 'air') {
-        if (Math.abs(dx) > DEAD * 2) spin = Math.sign(dx);
-        const second = all[1];
-        if (second) grab = 1 + Math.min(2, Math.floor((second.x / window.innerWidth) * 3));
+        // One axis at a time in the air, so a diagonal swipe spins or flips, not both.
+        if (Math.abs(dx) > Math.abs(dy)) {
+          carve = 0;
+          if (Math.abs(dx) > DEAD * 2) spin = Math.sign(dx);
+        } else spin = 0;
+        // Grab: a second finger, or the first finger held still (screen third picks the grab).
+        const grabber = all[1] ?? (Math.abs(dx) <= DEAD && Math.abs(dy) <= DEAD ? first : undefined);
+        if (grabber) grab = 1 + Math.min(2, Math.floor((grabber.x / window.innerWidth) * 3));
       } else if (Math.abs(dy) <= DEAD && Math.abs(dx) <= DEAD && performance.now() - first.t0 > HOLD_MS) {
         stall = true;
       }
