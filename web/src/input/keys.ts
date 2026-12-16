@@ -16,9 +16,9 @@ export const KEYS = {
   flipUp: ['KeyW', 'ArrowUp'],
   /** in the air: the backflip (pressed while airborne) */
   flipDown: ['KeyS', 'ArrowDown'],
-  /** spin counter-clockwise (sim spin 1, Backside) */
+  /** spin counter-clockwise (sim spin 1, Frontside) */
   spinL: ['KeyQ'],
-  /** spin clockwise (sim spin -1, Frontside) */
+  /** spin clockwise (sim spin -1, Backside) */
   spinR: ['KeyE'],
   grab: ['KeyF'],
   pause: ['Escape', 'KeyP'],

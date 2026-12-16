@@ -152,6 +152,43 @@ export function airTricks(st: SimState, S: number, F: number, G: boolean, t: Tun
 }
 
 /**
+ * The name of a trick (sim-spec 9.1), in a fixed order: spin, flip, grab.
+ * `spin` and `flip` are the signed angles (their signs give the direction:
+ * spin 1 counter-clockwise from above is Frontside for this regular-foot
+ * rider, flip 1 is a Backflip), `turns` and `flips` the whole turns counted.
+ */
+export function trickName(spin: number, turns: number, flip: number, flips: number, grab: string): string {
+  const parts: string[] = [];
+  if (turns > 0) parts.push(`${spin > 0 ? 'Frontside' : 'Backside'} ${turns * 360}`);
+  const fl = flip < 0 ? TRICKS.front : TRICKS.flip;
+  if (flips === 1) parts.push(fl.name);
+  else if (flips > 1) parts.push(`${flips}x ${fl.name}`);
+  if (grab) parts.push(grab);
+  return parts.join(' + ');
+}
+
+/**
+ * The trick being done right now in a lip, ramp or vent air, for the HUD:
+ * the same words the landing will use, with the turn in progress counted
+ * in halves (a spin shows 180 as soon as it starts). Empty when nothing is
+ * being done or the air is a hop.
+ */
+export function airName(st: SimState, t: Tuning): string {
+  if (st.mode !== 'air' || st.launch === 'hop' || st.launch === '') return '';
+  const half = (a: number): number => Math.max(1, Math.floor(Math.abs(a) / 180 + 0.95)) * 180;
+  const parts: string[] = [];
+  if (Math.abs(st.spin) > 1) parts.push(`${st.spin > 0 ? 'Frontside' : 'Backside'} ${half(st.spin)}`);
+  if (Math.abs(st.flip) > 1) {
+    const n = Math.max(1, Math.floor(Math.abs(st.flip) / 360 + 0.999999));
+    const fl = st.flip < 0 ? TRICKS.front : TRICKS.flip;
+    parts.push(n > 1 ? `${n}x ${fl.name}` : fl.name);
+  }
+  const grab = grabOf(t);
+  if (grab && st.grabTicks >= t.grabMinTicks) parts.push(grab.name);
+  return parts.join(' + ');
+}
+
+/**
  * Landing of sim-spec 9.1 (h <= 0). Scores the trick. Returns true for an
  * unfinished flip: the caller applies the soft hit (8.2) afterwards, so
  * a foam wipeout ends the tick with the air state already cleared.
@@ -179,12 +216,7 @@ export function land(st: SimState, W: number, t: Tuning): boolean {
       const grabbed = grab !== undefined && st.grabTicks >= t.grabMinTicks;
       let pts = turns * TRICKS.spin.score + flips * fl.score +
         (grabbed ? st.grabTicks * dt * t.grabScorePerSec * grab.mult : 0);
-      const parts: string[] = [];
-      if (turns > 0) parts.push(`${st.spin < 0 ? 'Frontside' : 'Backside'} ${turns * 360}`);
-      if (flips === 1) parts.push(fl.name);
-      else if (flips > 1) parts.push(`${flips}x ${fl.name}`);
-      if (grabbed) parts.push(grab.name);
-      let label = parts.join(' + ');
+      let label = trickName(st.spin, turns, st.flip, flips, grabbed ? grab.name : '');
       if (pts > 0) {
         if (Math.max(offUpright(st.spin), offUpright(st.flip)) <= t.cleanLandDeg) {
           pts += t.cleanBonus;

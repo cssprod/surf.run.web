@@ -60,7 +60,7 @@ const NO_INPUT: Input = { steer: 0, jump: false, crouch: false, revive: false, s
 | `jump` | held flag | The sim detects the press. Riding and standing: hop (charged by the crouch just released, 6.2 and 6.6), or a perfect launch. In the air: only the late perfect (6.6) |
 | `crouch` | held flag | Riding: hard carve while held, a duck for `duckTime` after the press, the jump charge, and no hop. In the air: nothing |
 | `revive` | flag | Acts only on a wiped state (section 8.3). The game sets it for one tick after the player has paid |
-| `spin` | -1, 0, 1 | In the air: spin while not 0 (section 9.1). -1 turns clockwise seen from above (label `Frontside`), 1 counter-clockwise (`Backside`) |
+| `spin` | -1, 0, 1 | In the air: spin while not 0 (section 9.1). -1 turns clockwise seen from above (label `Backside`), 1 counter-clockwise (`Frontside`). The rider rides regular-foot facing the toe rail, so a counter-clockwise turn leads with the chest: frontside |
 | `flip` | -1, 0, 1 | In a big air: flip while not 0. 1 backflip, -1 front flip (section 9.1) |
 | `grab` | held flag | In a big air: hold the equipped grab (section 9.1) |
 
@@ -695,7 +695,9 @@ Landing (`h <= 0`): `h = 0`, `vh = 0`, `mode = 'ride'`,
     `fl = flip < 0 ? front : flip` (the trick of `tricks.json`),
     `grabbed = grabTicks >= grabMinTicks` (10);
     `pts = turns * spin.score + flips * fl.score + (grabbed ? grabTicks * dt * grabScorePerSec * grab.mult : 0)` (200, 300, 300 per second).
-    Label parts joined with `" + "`: `"Frontside <turns*360>"` when `spin < 0`
+    The game shows the trick in progress during the air with the same words
+    (`airName`, view only: a started spin counts as 180, then whole halves).
+    Label parts joined with `" + "`: `"Frontside <turns*360>"` when `spin > 0`
     or `"Backside <turns*360>"`, `fl.name` (`"Backflip"`, `"Front Flip"`) or
     `"<n>x <fl.name>"`, the grab name. If `pts > 0`: when
     `max(offUpright(spin), offUpright(flip)) <= cleanLandDeg` (12) add

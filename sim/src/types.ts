@@ -31,7 +31,8 @@ export const UPGRADES: Upgrade[] = upgradesJson as unknown as Upgrade[];
 
 /**
  * sim-spec section 2. `spin`: -1, 0 or 1, the spin command in a big air (-1 is
- * clockwise seen from above, labelled Frontside); `flip`: -1 front flip, 1
+ * clockwise seen from above, labelled Backside: the rider rides regular
+ * and faces the toe rail, so a counter-clockwise turn leads with his chest); `flip`: -1 front flip, 1
  * backflip, 0 none; `grab`: hold the equipped grab in the air.
  */
 export interface Input {

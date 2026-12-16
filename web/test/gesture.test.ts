@@ -119,7 +119,7 @@ describe('Controls: air gestures with the steering finger', () => {
       const i = r.tick();
       if (i.spin !== 0) { spun = i.spin; expect(i.steer).toBe(s0); }
     }
-    expect(spun).toBe(1); // counter-clockwise on screen = Backside (sim 1)
+    expect(spun).toBe(1); // counter-clockwise on screen = Frontside (sim 1)
     expect(r.c.state.gesture).toBe(true);
     air(r, 'ramp', 360, 0);
     const done = r.tick();
@@ -184,7 +184,7 @@ describe('Controls: air gestures with the steering finger', () => {
       // 60 px in three frames (50 ms): a flick
       for (let i = 1; i <= 3; i++) { pmove(r.win, 1, 300 + dir * 20 * i, 600); r.tick(); }
       const i1 = r.tick();
-      expect(i1.spin).toBe(-dir); // right = clockwise on screen = Frontside (sim -1)
+      expect(i1.spin).toBe(-dir); // right = clockwise on screen = Backside (sim -1)
       expect(r.c.state.gesture).toBe(true);
       // half way round, a second flick the same way: two turns
       air(r, 'ramp', 200, 0);

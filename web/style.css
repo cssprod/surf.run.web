@@ -91,6 +91,10 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
 #hud:has(#trick.show) #prompt { opacity: 0; }
 #trick span { display: block; font-size: 24px; --stroke: 4.5px; }
 #trick.bad b { color: var(--stop); }
+/* the trick being done, live in the air: the same words the landing toast will use (sky, above the toast) */
+#airname { position: absolute; top: calc(var(--top) + 104px); left: 8%; right: 8%; text-align: center; font: 900 22px/1.1 var(--display);
+  color: var(--white); -webkit-text-stroke: 4px var(--outline); paint-order: stroke fill; pointer-events: none; }
+#hud:has(#trick.show) #airname { opacity: 0; }
 #tubering { position: absolute; top: max(12%, calc(var(--top) + 64px)); left: 50%; transform: translateX(-50%); width: 76px; height: 76px; display: grid; place-items: center; }
 #tubering svg { position: absolute; inset: 0; transform: rotate(-90deg); }
 #tubering circle { fill: rgb(13 24 54 / .5); stroke-width: 9; }
@@ -341,4 +345,7 @@ h3.out, h3.section { margin: 6px 0 0; font-size: 24px; --stroke: 4.5px; --drop: 
 }
 @media (max-width: 359px) {
   .tile b, .card.level b { font-size: 14.5px; }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  #airname { top: calc(var(--top) + 20px); left: 30%; right: 30%; font-size: 19px; }
 }

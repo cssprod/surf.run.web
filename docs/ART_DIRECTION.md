@@ -295,9 +295,9 @@ the same elements keep their corners; the pad is shorter (150 px). Everything re
   shark never forces a jump. There is no crouch toggle any more (a toggle
   cannot charge); old saves drop the setting.
 - **Air tricks with the steering thumb** (big airs only). Flick sideways:
-  spin that way (44 px within 160 ms, right = Frontside), another flick the
+  spin that way (44 px within 160 ms, right = Backside), another flick the
   same way adds a turn. Or draw a circle:
-  spin, clockwise = Frontside, counter-clockwise = Backside; three quarters
+  spin, clockwise = Backside, counter-clockwise = Frontside; three quarters
   of a circle counts as one, two circles ask for a 720 (the sim's guard
   still refuses a turn that will not fit). Push up and hold: front flip;
   push down and hold: backflip (60 ms hold, mostly vertical, and only while

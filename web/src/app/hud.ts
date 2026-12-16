@@ -5,7 +5,7 @@
 // a stumble; the control cluster (POWER pad with the sim's jump charge as
 // a bar, GRAB beside it) in one bottom corner. The markup is in index.html. Text and classes change only when a value changes, bars move
 // with precomputed transform strings: nothing is measured or allocated per frame.
-import { comboMult, halfWidth, score, type Course, type SimState, type Tuning } from '@sim';
+import { airName, comboMult, halfWidth, score, type Course, type SimState, type Tuning } from '@sim';
 import { icon } from '../ui';
 import { warnChips, CHIP_UI, type Chip } from './chips';
 
@@ -41,7 +41,7 @@ export class Hud {
     stats: $('stats'), dist: $('dist'), coins: $('coinval'), gems: $('gemval'), gemNum: $('gemval').querySelector('b')!,
     shield: $('shield'), combo: $('combo'), comboText: $('combotext'), comboFill: $('combofill'),
     prog: $('prog'), progFill: $('progfill'), marks: $('progmarks'),
-    ring: $('tubering'), ringFill: $('ringfill'), warn: $('warn'), foam: $('foam'), foamFill: $('foamfill'),
+    air: $('airname'), ring: $('tubering'), ringFill: $('ringfill'), warn: $('warn'), foam: $('foam'), foamFill: $('foamfill'),
   };
   private powers: Power[];
   private rings = [...document.querySelectorAll<HTMLElement>('#sticks .stick')].map((el) => {
@@ -54,7 +54,7 @@ export class Hud {
   private last = {
     score: -1, coins: -1, gems: -1, dist: -2, combo: -1, comboStep: -1, prog: -1, shield: -1,
     ring: -1, ringOn: false, ringOpen: false, foam: -1, foamOn: false, air: false, pulse: false,
-    charge: -1, full: false, padDown: false, padJump: false, grabDown: false,
+    charge: -1, full: false, padDown: false, padJump: false, grabDown: false, airName: '',
   };
 
   constructor() {
@@ -126,6 +126,9 @@ export class Hud {
       const p = step(st.s / c.length);
       if (p !== L.prog) E.progFill.style.transform = SCALE[L.prog = p]!;
     }
+    // the trick being done in the air, named as the landing will name it
+    const an = airName(st, t);
+    if (an !== L.airName) { L.airName = an; E.air.hidden = !an; if (an) E.air.textContent = an; }
     if (st.shield !== L.shield) { L.shield = st.shield; E.shield.hidden = st.shield <= 0; }
 
     // combo pill: the multiplier and its draining timer

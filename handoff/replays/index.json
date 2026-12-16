@@ -406,7 +406,7 @@
     "file": "probe-spin-held.json",
     "level": "probe-ramp",
     "seed": null,
-    "about": "JUMP pressed just before the first ramp (a forced perfect) and the spin command (-1, clockwise) held in every air from then on: each ramp air lands clean on a whole Frontside turn (as many as fit: a 720 on this ramp), no stumble (the spin guard).",
+    "about": "JUMP pressed just before the first ramp (a forced perfect) and the spin command (-1, clockwise) held in every air from then on: each ramp air lands clean on a whole Backside turn (as many as fit: a 720 on this ramp), no stumble (the spin guard).",
     "ticks": 987,
     "s": 700.05027987074,
     "score": 2200,

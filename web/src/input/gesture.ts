@@ -4,7 +4,7 @@
 //
 // - Spin: the path the finger draws is followed by its heading; once it has
 //   turned spinStartDeg (with spinMinPx of path) a spin starts, clockwise on
-//   the screen = the sim's -1 (Frontside), counter-clockwise = 1 (Backside).
+//   the screen = the sim's -1 (Backside), counter-clockwise = 1 (Frontside).
 //   Turns wanted = floor((drawn + spinSlackDeg) / 360), at least 1: one
 //   circle a 360, two a 720. The command is held until the rider has done
 //   that many turns (the sim's guard stops a turn that would not fit), then

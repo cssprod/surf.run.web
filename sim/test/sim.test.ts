@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  BOARDS, DEFAULT_TUNING, EV, NO_INPUT, Recorder, STOCK, TRICKS, airTicks, applyLoadout, buildEndless, comboMult,
+  BOARDS, DEFAULT_TUNING, airName, EV, NO_INPUT, Recorder, STOCK, TRICKS, airTicks, applyLoadout, buildEndless, comboMult,
   compileLevel, createState, cruiseAt, decodeFrames, fnv1a32, halfWidth, hex8, holdSteer, itemX, quantize,
   replayMatches, runReplay, score, step, summarize, lipArcX, wallFrac,
   type CItem, type Chunk, type Course, type Input, type Item, type LegacyLevel, type LevelData, type SimState, type Tuning,
@@ -758,7 +758,7 @@ describe('9.1 air tricks', () => {
     const r = play(c, (s) => ({ spin: s.mode === 'air' ? -1 : 0 }), T, landed);
     const l = r.end;
     expect(l.ev & EV.STUMBLE).toBe(0);
-    expect(l.lastLabel).toBe('Clean Frontside 360');
+    expect(l.lastLabel).toBe('Clean Backside 360');
     expect(l.lastTrick).toBe((TRICKS.spin.score + T.cleanBonus) * comboMult(1, T));
     expect(l.points).toBe(l.lastTrick);
     // the guard: never a second turn started, the board holds 360 once done
@@ -770,7 +770,7 @@ describe('9.1 air tricks', () => {
     const tb = applyLoadout(T, BOARDS.find((b) => b.id === 'trickster')!, {}, 99, 1);
     const c = one([{ t: 'vent', s: 30, x: 0 }], {}, tb);
     const r = play(c, (s) => ({ jump: 105 - s.s < 6, spin: s.mode === 'air' ? 1 : 0 }), tb, landed);
-    expect(r.end.lastLabel).toBe('Clean Backside 720');
+    expect(r.end.lastLabel).toBe('Clean Frontside 720');
     expect(r.end.n720).toBe(1);
     expect(r.end.ev & EV.STUMBLE).toBe(0);
   });
@@ -787,7 +787,7 @@ describe('9.1 air tricks', () => {
     const lo = release(100);
     expect([lo.lastTrick, lo.ev & EV.STUMBLE, lo.nSpins]).toEqual([0, 0, 0]);
     const hi = release(200);
-    expect(hi.lastLabel).toBe('Clean Backside 360');
+    expect(hi.lastLabel).toBe('Clean Frontside 360');
     expect(hi.ev & EV.STUMBLE).toBe(0);
   });
   it('the spin direction is the sign of the spin command at the first spinning tick, and stays for the air', () => {
@@ -827,7 +827,7 @@ describe('9.1 air tricks', () => {
     const t2: Tuning = { ...T, trickLevel: 2 };
     const lk = play(ramp(t2), (s) => ({ flip: s.mode === 'air' ? 1 : 0, spin: s.mode === 'air' ? 1 : 0 }), t2, landed);
     expect(lk.end.nFlips).toBe(0);
-    expect(lk.end.lastLabel).toBe('Clean Backside 360');
+    expect(lk.end.lastLabel).toBe('Clean Frontside 360');
   });
   it('grab: held grabTicks >= grabMinTicks scores per second times the grab mult; label; it adds to a spin', () => {
     const t: Tuning = { ...T, grabIndex: 2 };
@@ -846,7 +846,7 @@ describe('9.1 air tricks', () => {
     const cr = play(c, (s) => ({ crouch: s.mode === 'air' }), t, landed);
     expect(cr.end.nGrabs).toBe(0);
     const both = play(c, (s) => ({ grab: s.mode === 'air', spin: s.mode === 'air' ? -1 : 0 }), t, landed);
-    expect(both.end.lastLabel).toMatch(/^(Clean )?Frontside 360 \+ Tail Grab$/);
+    expect(both.end.lastLabel).toMatch(/^(Clean )?Backside 360 \+ Tail Grab$/);
   });
   it('the same label twice is stale (x staleMul) and the combo grows', () => {
     const c = ramp();
@@ -942,6 +942,52 @@ describe('9.1 air tricks', () => {
     expect(from.launch).toBe('ramp');
     const r = play(c, () => ({ steer: 1 }), T, { from, until: (s) => s.mode !== 'air' });
     expect(r.end.x).toBe(W - T.lipLandMargin);
+  });
+});
+
+describe('9.1 trick names follow what the rider does', () => {
+  // The rider rides regular-foot facing the toe rail: a counter-clockwise turn
+  // seen from above (sim spin 1) leads with the chest, which is frontside.
+  // Flip 1 lifts the nose and throws the head back toward the tail: backflip.
+  const ramp = (): Course => one([{ t: 'ramp', s: 30, x: 0 }, { t: 'ramp', s: 80, x: 0 }], {}, T);
+  const landed = { until: (s: SimState) => (s.ev & EV.LAND) !== 0 };
+  const one360 = (spin: number, flip: number, grab = false): string => {
+    let n0 = -1;
+    const r = play(ramp(), (s, n) => {
+      if (s.mode === 'air' && n0 < 0) n0 = n;
+      const f = flip !== 0 && n0 >= 0 && Math.abs(s.flip) < 360 ? flip : 0;
+      const sp = spin !== 0 && f === 0 && n0 >= 0 && s.mode === 'air' && Math.abs(s.spin) < 360 ? spin : 0;
+      return { flip: f, spin: sp, grab: grab && s.mode === 'air' };
+    }, T, landed);
+    return r.end.lastLabel.replace(/^Clean /, '');
+  };
+  it.each([
+    [1, 0, 'Frontside 360'],
+    [-1, 0, 'Backside 360'],
+    [0, 1, 'Backflip'],
+    [0, -1, 'Front Flip'],
+  ])('spin %i flip %i lands as %s', (spin, flip, name) => {
+    expect(one360(spin, flip)).toBe(name);
+  });
+  it('the live air name (airName) on the last air tick is the name the landing gives', () => {
+    for (const [sp, f] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      let n0 = -1;
+      let live = '';
+      const r = play(ramp(), (s, n) => {
+        if (s.mode === 'air' && n0 < 0) n0 = n;
+        if (s.mode === 'air') live = airName(s, T);
+        const fl = f !== 0 && n0 >= 0 && Math.abs(s.flip) < 360 ? f : 0;
+        return { flip: fl, spin: sp !== 0 && s.mode === 'air' && Math.abs(s.spin) < 360 ? sp : 0 };
+      }, T, landed);
+      expect(live).toBe(r.end.lastLabel.replace(/^Clean /, ''));
+    }
+  });
+  it('a flip then a spin is named in a fixed order: spin, flip, grab', () => {
+    for (const [sp, f, want] of [[1, 1, 'Frontside 360 + Backflip'], [-1, -1, 'Backside 360 + Front Flip'], [1, -1, 'Frontside 360 + Front Flip'], [-1, 1, 'Backside 360 + Backflip']] as const) {
+      const got = one360(sp, f);
+      // the spin may not fit after the flip in a plain ramp air; when it is there it is named first and the right way
+      expect([want, f > 0 ? 'Backflip' : 'Front Flip']).toContain(got);
+    }
   });
 });
 

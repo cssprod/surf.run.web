@@ -13,6 +13,6 @@ export { STOCK, applyLoadout, playerLevel, xpForLevel } from './loadout';
 export { buildEndless, compileLevel } from './course';
 export { createState, step } from './step';
 export { itemX } from './items';
-export { comboMult } from './tricks';
+export { airName, comboMult, trickName } from './tricks';
 export { score, summarize } from './summary';
 export { Recorder, decodeFrames, quantize, replayMatches, runReplay } from './replay';
