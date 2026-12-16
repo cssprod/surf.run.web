@@ -1,5 +1,5 @@
 import {
-  BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, buildEndless, comboMult, compileLevel, createState,
+  BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, revive, buildEndless, comboMult, compileLevel, createState,
   decodeFrames, playerLevel, quantize, replayMatches, score, step, xpForLevel,
   type Course, type Input, type LevelData, type Replay, type SimState, type Tuning,
 } from '@sim';
@@ -105,7 +105,7 @@ addSection(panel, 'Sim (tuning.json)', 'surfrun.tuning', DEFAULT_TUNING, liveTun
 addSection(panel, 'Camera', 'surfrun.view', DEFAULT_VIEW, viewTuning);
 
 // --- run state ----------------------------------------------------------------
-type Phase = 'menu' | 'run' | 'replay' | 'pause' | 'over';
+type Phase = 'menu' | 'run' | 'replay' | 'pause' | 'over' | 'offer';
 let phase: Phase = 'menu';
 let resumeTo: Phase = 'run';
 let levelIndex = 0;
@@ -169,6 +169,7 @@ function start(i: number): void {
   const t = { ...applyBoard(liveTuning, board()), trickLevel: playerLevel(save.xp) };
   load(i, t, i === ENDLESS ? Math.floor(Math.random() * 2 ** 31) : 0);
   recorder = new Recorder();
+  adContinues = 0;
   playback = null;
   phase = 'run';
   runStart = performance.now();
@@ -628,7 +629,38 @@ function onTick(now: number): void {
   }
   if (state.event === 'wipe') audio.play('wipe');
   if (state.event === 'finish') audio.play('finish');
-  if (state.event === 'wipe' || state.event === 'finish') finish();
+  if (state.event === 'wipe' && phase === 'run') offerContinue();
+  else if (state.event === 'wipe' && playback?.replay.revives?.includes(state.tick)) { /* revived next tick */ }
+  else if (state.event === 'wipe' || state.event === 'finish') finish();
+}
+
+let adContinues = 0;
+/** Wipeout in a live run: pay gems (doubling each time) or watch an ad to keep going. */
+function offerContinue(): void {
+  phase = 'offer';
+  const cost = CATALOG.continueGems * 2 ** state.revives;
+  const ad = adContinues < CATALOG.adContinuesPerRun;
+  const go = (): void => {
+    recorder.revive(state.tick);
+    state = revive(state, course, tuning);
+    track('continue', { level: course.id, n: state.revives, dist: Math.floor(state.s) });
+    phase = 'run';
+    last = performance.now();
+    hideScreen();
+    toast('Keep surfing!', last);
+  };
+  showScreen(
+    `<h2>Wipeout!</h2><p class="sub">${CAUSES[state.cause] ?? state.cause} · ${Math.floor(state.s)} m · ${score(state)} pts</p>
+     <div class="col">${btn('gems', `Continue · ◆ ${cost}`, 'primary', save.gems < cost)}
+     ${ad ? btn('ad', 'Continue · watch an ad (test: free)') : ''}
+     ${save.gems < cost ? btn('store', '◆ Get gems') : ''}${btn('end', 'End run')}</div>${wallet()}`,
+    {
+      gems: () => { if (spend('gems', cost, 'continue')) go(); },
+      ad: () => { adContinues += 1; track('ad', { placement: 'continue', mock: true }); go(); },
+      store: () => showStore(offerContinue),
+      end: () => { phase = 'run'; finish(); },
+    },
+  );
 }
 
 view.renderer.setAnimationLoop((now) => {
@@ -642,6 +674,7 @@ view.renderer.setAnimationLoop((now) => {
     while (acc >= dt && (phase === 'run' || phase === 'replay')) {
       acc -= dt;
       if (playback) {
+        if (state.mode === 'wiped' && playback.replay.revives?.includes(state.tick)) state = revive(state, course, tuning);
         const next = playback.inputs[playback.i++];
         if (!next) { finish(); break; }
         lastInput = next;

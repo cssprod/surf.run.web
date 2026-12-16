@@ -77,6 +77,7 @@ final `S`.
 | `gustPush`, `gustEnd` | 0 | Push on theta (deg/s) while `s < gustEnd` |
 | `landTheta` | 0 | Angle to return to after the current jump |
 | `locked` | "" | Name of a locked trick tried on this jump (display only) |
+| `revives`, `graceT` | 0 | Continues used; seconds of hazard immunity left |
 
 Score shown to the player: `floor(s) + floor(points)`.
 Combo multiplier for a chain of `n` tricks: `min(comboMax, 1 + comboStep * (n - 1))`.
@@ -91,7 +92,7 @@ cleared). Otherwise `tick += 1`, clear `event` and `hits`, then:
 - `wave = segment.waveSpeed * (closing ? closeOutSpeedMul : 1)`.
 - If `stunT > 0` the input for this tick is replaced by "no input". (Test
   `stunT` before decreasing it.)
-- `stunT`, `foilT`, `magnetT`, `nitroT` each become `max(0, x - dt)`.
+- `stunT`, `foilT`, `magnetT`, `nitroT`, `graceT` each become `max(0, x - dt)`.
 - `carve = clamp(input.carve, -1, 1)`; `lip = lipAngleDeg`.
 
 **If riding:**
@@ -176,18 +177,25 @@ air, or (no `air`) `near(pickupHalfWidthDeg)`.
 | `pearl` | `pick` | `coins += pearlValue` |
 | `wax` | `pick` | If `combo > 0`: `comboT = min(comboTimeMax, comboT + waxTime)` |
 | `foil` / `magnet` / `nitro` | `pick` | `foilT = foilTime` / `magnetT = magnetTime` / `nitroT = nitroTime` |
-| `rock`, `coral` | `foilT <= 0` and `near(rockHalfWidthDeg)` | Wipe out, cause rock or coral |
-| `kelp` | `foilT <= 0` and `near(kelpHalfWidthDeg)` | `v -= kelpSlow` |
-| `jelly` | in the air | `stunT = stunTime` |
-| `ice` | riding and `abs(theta - angle(item, tick)) <= iceHalfWidthDeg` | Wipe out, cause ice |
-| `jetski`, `surfer` | riding and `abs(theta - angle(item, tick)) <= crashHalfWidthDeg` | Wipe out, cause crash |
+| `rock`, `coral` | `foilT <= 0`, `graceT <= 0` and `near(rockHalfWidthDeg)` | Wipe out, cause rock or coral |
+| `kelp` | `foilT <= 0`, `graceT <= 0` and `near(kelpHalfWidthDeg)` | `v -= kelpSlow` |
+| `jelly` | in the air and `graceT <= 0` | `stunT = stunTime` |
+| `ice` | riding, `graceT <= 0` and `abs(theta - angle(item, tick)) <= iceHalfWidthDeg` | Wipe out, cause ice |
+| `jetski`, `surfer` | riding, `graceT <= 0` and `abs(theta - angle(item, tick)) <= crashHalfWidthDeg` | Wipe out, cause crash |
 | `gust` | always | `gustPush = item.push ?? gustPushDeg`; `gustEnd = item.s + (item.len ?? gustLen)` |
 | `berg` | always | Same with `bergPushDeg` and `bergLen` |
 | `bolt` | always | If riding and `theta >= boltMinThetaDeg`: `nitroT = max(nitroT, boltTime)` |
 | `vent` | `near(ventHalfWidthDeg)` | Launch with `airVy = ventVy`, `landTheta = theta` |
 | `prompt` | never | Tutorial text for the view; no rule |
 
-Foil does not protect against ice, jet skis or surfers.
+Foil does not protect against ice, jet skis or surfers; `graceT` protects against every hazard.
+
+### Continue (revive)
+Bought outside the sim. Only from `mode == wiped`; the tick does not advance:
+`mode = ride`, `cause = ''`, `event = revive`, `hits` cleared,
+`v = segs[seg].waveSpeed + startLead`, `theta = 0`, `gap = startGap`; zero
+`airH`, `airVy`, `spin`, `flip`, `grab`, `grabTicks`, `combo`, `comboT`, `stunT`,
+`gustPush`, `gustEnd`; `locked = ''`; `revives += 1`; `graceT = reviveGraceTime`.
 
 ### Moving hazards
 `angle(item, tick)` with `time = tick / tickHz` (use the already-incremented tick):
@@ -257,7 +265,7 @@ A replay of an Endless run stores the seed.
 ## 10. Replays and the parity tests
 A replay file (`replays/*.json`):
 ```
-{ version: 2, level, seed?, tuning, frames, expect, name, about, checkpoints }
+{ version: 2, level, seed?, tuning, frames, revives?, expect, name, about, checkpoints }
 ```
 - `tuning` is the complete tuning the run used (board and player level already
   applied). Load it from the replay, not from `data/tuning.json`.
@@ -265,7 +273,10 @@ A replay file (`replays/*.json`):
   where `spin` is -1, 0 or 1 as is, `flags` bit 0 is stall and bits 1 to 2 are
   the grab (`grab = flags >> 1`). `carve = first / 100`. Apply the same input
   for `count` ticks. The counts add up to `expect.ticks`.
-- `level` is a level id, or `endless` (build with `seed`). `seed` is absent
+- `revives` (optional) lists ticks: before applying the next input, if the state
+  is wiped and its `tick` is in the list, revive it (section 6).
+- `level` is a level id, or `endless` (build with `seed`) from every level, or
+  `endless:<id>+<id>...` (build with `seed` from just those levels, in level order). `seed` is absent
   for level replays (`null` in `index.json`).
 - `expect` is `{ ticks, s, score, coins, mode, cause }` after the last frame.
 - `checkpoints` are `{ tick, s, v, theta, gap, points, coins, mode }` after

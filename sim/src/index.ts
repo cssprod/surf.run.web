@@ -186,7 +186,7 @@ export function itemTheta(it: Item, tick: number, t: Tuning): number {
 // --- state --------------------------------------------------------------------
 export type Mode = 'ride' | 'air' | 'wiped' | 'done';
 export type WipeCause = '' | 'foam' | 'landing' | 'rock' | 'coral' | 'ice' | 'crash';
-export type SimEvent = '' | 'launch' | 'land' | 'wipe' | 'finish';
+export type SimEvent = '' | 'launch' | 'land' | 'wipe' | 'finish' | 'revive';
 
 export interface SimState {
   tick: number;
@@ -237,6 +237,9 @@ export interface SimState {
   landTheta: number;
   /** name of a locked trick tried on this jump ('' = none), for the HUD */
   locked: string;
+  /** continues used this run, and seconds of hazard immunity after the last one */
+  revives: number;
+  graceT: number;
 }
 
 const NONE: readonly number[] = [];
@@ -248,7 +251,7 @@ export function createState(c: Course, t: Tuning = DEFAULT_TUNING): SimState {
     s: 0, v: wave + t.startLead, theta: 0, gap: t.startGap, seg: 0, nextItem: 0,
     airH: 0, airVy: 0, spin: 0, flip: 0, grab: 0, grabTicks: 0,
     points: 0, coins: 0, combo: 0, comboT: 0, bestCombo: 0, lastTrick: 0, lastLabel: '',
-    stunT: 0, foilT: 0, magnetT: 0, nitroT: 0, gustPush: 0, gustEnd: 0, landTheta: 0, locked: '',
+    stunT: 0, foilT: 0, magnetT: 0, nitroT: 0, gustPush: 0, gustEnd: 0, landTheta: 0, locked: '', revives: 0, graceT: 0,
   };
 }
 
@@ -347,18 +350,18 @@ function touch(st: SimState, it: Item, t: Tuning): boolean {
     case 'nitro': if (!pick()) return false; st.nitroT = t.nitroTime; return true;
     case 'rock':
     case 'coral':
-      if (st.foilT > 0 || !near(t.rockHalfWidthDeg)) return false;
+      if (st.foilT > 0 || st.graceT > 0 || !near(t.rockHalfWidthDeg)) return false;
       wipe(st, it.t);
       return true;
     case 'kelp':
-      if (st.foilT > 0 || !near(t.kelpHalfWidthDeg)) return false;
+      if (st.foilT > 0 || st.graceT > 0 || !near(t.kelpHalfWidthDeg)) return false;
       st.v -= t.kelpSlow;
       return true;
     case 'ice':
     case 'jetski':
     case 'surfer': {
       const half = it.t === 'ice' ? t.iceHalfWidthDeg : t.crashHalfWidthDeg;
-      if (st.mode !== 'ride' || Math.abs(st.theta - itemTheta(it, st.tick, t)) > half) return false;
+      if (st.mode !== 'ride' || st.graceT > 0 || Math.abs(st.theta - itemTheta(it, st.tick, t)) > half) return false;
       wipe(st, it.t === 'ice' ? 'ice' : 'crash');
       return true;
     }
@@ -378,11 +381,28 @@ function touch(st: SimState, it: Item, t: Tuning): boolean {
       launch(st, t.ventVy, st.theta);
       return true;
     case 'jelly':
-      if (st.mode !== 'air') return false;
+      if (st.mode !== 'air' || st.graceT > 0) return false;
       st.stunT = t.stunTime;
       return true;
     default: return false;
   }
+}
+
+/**
+ * Continue after a wipeout (paid for outside the sim). Back on the wave in the
+ * trough at the start lead and gap, immune to hazards for reviveGraceTime.
+ * The tick does not advance; replays record the tick it happened on.
+ */
+export function revive(prev: SimState, c: Course, t: Tuning): SimState {
+  if (prev.mode !== 'wiped') return prev;
+  const seg = c.segs[prev.seg]!;
+  return {
+    ...prev, mode: 'ride', cause: '', event: 'revive', hits: NONE,
+    v: seg.waveSpeed + t.startLead, theta: 0, gap: t.startGap,
+    airH: 0, airVy: 0, spin: 0, flip: 0, grab: 0, grabTicks: 0, locked: '',
+    combo: 0, comboT: 0, stunT: 0, gustPush: 0, gustEnd: 0,
+    revives: prev.revives + 1, graceT: t.reviveGraceTime,
+  };
 }
 
 /** Advance one fixed tick. Pure: returns a new state. */
@@ -404,6 +424,7 @@ export function step(prev: SimState, rawInput: Input, t: Tuning, c: Course): Sim
   st.foilT = Math.max(0, st.foilT - dt);
   st.magnetT = Math.max(0, st.magnetT - dt);
   st.nitroT = Math.max(0, st.nitroT - dt);
+  st.graceT = Math.max(0, st.graceT - dt);
   const carve = clamp(input.carve, -1, 1);
 
   if (st.mode === 'ride') {

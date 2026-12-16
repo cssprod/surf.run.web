@@ -3,7 +3,7 @@ import { ALL_LEVELS } from '../../levels/index';
 import { hold, jumper, linerBot, pumper, type Bot } from '../../tools/bots';
 import {
   BOARDS, DEFAULT_TUNING as T, NO_INPUT, Recorder, applyBoard, buildEndless, compileLevel, createState,
-  itemTheta, playerLevel, quantize, replayMatches, runReplay, step, xpForLevel,
+  itemTheta, playerLevel, quantize, replayMatches, revive, runReplay, step, xpForLevel,
   type Course, type Item, type Tuning,
 } from '../src/index';
 
@@ -265,4 +265,26 @@ describe('levels', () => {
       expect(run(() => NO_INPUT, 60 * 240, c).st.mode).toBe('wiped');
     });
   }
+});
+
+describe('continue', () => {
+  it('a revive puts the surfer back on the wave, immune for a moment, and replays exactly', () => {
+    const c = course([{ t: 'rock', s: 30, th: 0 }, { t: 'rock', s: 40, th: 0 }]);
+    let st = createState(c, T);
+    const rec = new Recorder();
+    for (let i = 0; i < 60 * 30 && st.mode !== 'wiped'; i++) { rec.push(NO_INPUT); st = step(st, NO_INPUT, T, c); }
+    expect(st.cause).toBe('rock');
+    rec.revive(st.tick);
+    st = revive(st, c, T);
+    expect(st.mode).toBe('ride');
+    expect(st.revives).toBe(1);
+    // the second rock is passed inside the grace time
+    const bot = pumper();
+    for (let i = 0; i < 60 * 5 && st.mode !== 'wiped'; i++) { const inp = quantize(bot(st)); rec.push(inp); st = step(st, inp, T, c); }
+    expect(st.mode).toBe('ride');
+    expect(st.s).toBeGreaterThan(45);
+    const r = rec.finish(c, T, st);
+    expect(r.revives).toEqual([r.revives![0]]);
+    expect(replayMatches(r, runReplay(r, c))).toBe(true);
+  });
 });
