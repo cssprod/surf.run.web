@@ -1,5 +1,6 @@
-// The golden replays in handoff/replays are the contract with the Unity port
-// (handoff/sim-spec.md section 15). Every one must replay exactly on the
+// The golden replays in handoff/replays guard the sim's determinism (the Unity
+// port is shelved; verified leaderboards re-simulate replays, docs/ROADMAP.md
+// Phase 9; handoff/sim-spec.md section 15). Every one must replay exactly on the
 // current sim, levels and data: same course hash, every checkpoint field and
 // the end state bit for bit. The package's data and level files must also be
 // copies of the repo's. Any change to sim rules, tuning, tricks, boards,

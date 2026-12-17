@@ -1,8 +1,9 @@
 # Meta-game and economy specification
 
-> **Status: target specification for the remodel (revision 2, after design
-> review).** It replaces the Phase 2 draft (one currency, three boards,
-> rewarded ads). Numbers are starting values to tune in the beta; an economy
+> **Status: target specification (revision 3).** Revision 2 built the
+> earned-only economy that is in the code today. Revision 3 adds the Phase 8
+> real-money layer of `docs/ROADMAP.md`: section 1 (principles) and
+> section 14 (gem packs, premium items, ads, Surf Pass), not built yet. Numbers are starting values to tune in the beta; an economy
 > test (section 13) holds them together. Nothing here has been play-tested.
 
 Everything here is pure TypeScript in `meta/` (no DOM, no `Date`, no storage:
@@ -12,29 +13,39 @@ in `meta/test/`. The meta-game reads one thing from a run, the `RunSummary` of
 made by `applyLoadout` (sim-spec section 12).
 
 ## 1. Principles
-- **"In-game purchases" today means spending coins and gems earned by
-  playing.** That is what the board shop sells upgrades, boards and
-  customization for. No real-money flow exists: there is no payment backend,
-  no price in money anywhere, no checkout screen, no "coming soon" stub.
-  `PaymentProvider { available(): boolean; products(): Product[]; purchase(id): Promise<Result> }`
-  ships with one implementation, `NullPayments` (`available()` false, no
-  products), and the shop draws no paid section while it is unavailable. A
-  test asserts this. The catalogue is built so that a real store can be
-  plugged in behind that interface later.
-- **For the owner to decide, not decided here:** what a real store may sell.
-  Our recommendation for a game for 9 to 14 year olds is one-time cosmetic
-  packs only, behind a parent gate, and never coins, gems, revives or
-  upgrades for money (that would be pay-to-win and is where children's games
-  get into trouble with stores and parents). It is a recommendation; the code
-  does not depend on it.
-- Both currencies are **earned in play**. No ads of any kind.
-- Every reward is fixed and shown before it is earned: no chests, no random
-  rewards (a test asserts no reward table uses randomness).
+- **Pay to have more fun, never to win** (owner decision, `docs/ROADMAP.md`
+  Phase 8). Coins are earned in play and never sold. Gems are earned in play
+  (every source in section 2 stays) and, from Phase 8, also sold in packs.
+  Gems buy super-premium items and "more fun" extras (section 14), never
+  power that an earned item cannot match.
+- **Today the build sells nothing for money.** `PaymentProvider` in
+  `meta/src/payments.ts` ships with one implementation, `NullPayments`
+  (`available()` false, no products), and the shop draws no paid section while
+  it is unavailable. A test asserts this. Phase 8 adds a provider per platform
+  behind the same interface (`web/src/platform/`). Until then this section and
+  section 14 are the target, not the build.
+- **Young players are protected.** The game is rated for everyone and many
+  players are 9 to 14. Every purchase sits behind the age screen and the
+  parent gate (Phase 9), with prices in local money shown first, a monthly
+  spending limit and a purchase history. No paid loot boxes and no random
+  paid rewards.
+- **Ads are rewarded only and always opt-in.** No banners, and no
+  interstitials of our own. Where a portal requires breaks, they come only on
+  results, never during a run. One remove-ads bundle grants the rewarded
+  bonuses without the video. Players under the age threshold get
+  child-directed ad settings.
+- Every reward is fixed and shown before it is earned: no chests with random
+  contents, no random rewards (a test asserts no reward table uses
+  randomness).
 - Missing a day costs nothing that was already earned; no energy, lives or
   timers that punish leaving; no countdown on any offer; no notifications; no
-  free text, chat, friends or profiles.
+  free text, chat or friends.
 - Power is earned, never bought, and the Daily Challenge uses one fixed
-  loadout so there is always a board where only skill counts.
+  loadout so there is always a board where only skill counts. Ranked replays
+  record the board they were surfed on.
+- **One hero for now.** Players customize the boy's gear (boards, decks,
+  wakes, shorts and later outfit slots), not his body. The rider creator is
+  shelved in `archive/rider-creator/`.
 
 Why a player comes back:
 
@@ -500,3 +511,73 @@ section 4); the whole catalogue in 30 to 50 Regular play days; one
 earned in six weeks at least the gem price of every cosmetic; no reward table
 random; `custom` runs pay nothing; a clock set back pays nothing; the payment
 provider is `NullPayments`.
+
+## 14. Real-money layer (Phase 8, not built)
+The target for `docs/ROADMAP.md` Phase 8. Every number is a starting value
+for remote config (Phase 9). The economy test gains a payer and an ad watcher
+and must still show that a non-payer can earn every item that is not limited.
+
+### 14.1 Gem packs
+| Pack | Gems | Price *(target, USD)* |
+| --- | --- | --- |
+| Handful | 40 | 0.99 |
+| Pouch | 220 | 4.99 |
+| Chest | 480 | 9.99 |
+| Treasure | 1,300 | 24.99 |
+
+- Sold through the platform's purchase API (CrazyGames where offered),
+  Stripe Checkout or Xsolla on our own site. No paid store on Poki (current
+  Poki rules; confirm at submission).
+- Gems never turn into coins. Bought gems and earned gems are one balance.
+  Every change goes through `grant()` and, for signed-in players, the server
+  gem ledger.
+- The first purchase is a one-time starter pack (gems plus an exclusive deck).
+  No other discounts with timers.
+
+### 14.2 Super-premium items (gems)
+Every category of the hero's gear gets premium items, all view-only except
+boards:
+- **Outfits:** shorts, plus new slots that keep the drawn look: rash guards,
+  wristbands, necklaces, sunglasses.
+- **Boards:** distinct, fun handling inside the stat ranges of
+  `sim/data/boards.json`. A test asserts every gem board is beaten by some
+  earned board on at least one of turn, land and pop.
+- Wake trails, trick effects, emotes and celebrations, music packs, biome
+  skins.
+- Animated and seasonal limited items (sold for one season; no countdown in
+  the game).
+Price band: 15 to 120 gems. The launch catalogue's earned gem items (section
+3.2) stay as they are.
+
+### 14.3 "More fun" extras (gems)
+- **Endless practice:** unlimited continues, no leaderboard score.
+- **Photo and replay camera.**
+- **Mission rerolls** beyond the free one (`swapMission`): 3 gems each.
+- **Early access** to a new level, free for everyone one season later.
+Never for gems: revives in ranked modes, upgrades, coins, or anything that
+changes a Daily Challenge or leaderboard run.
+
+### 14.4 Rewarded ads (`meta/data/ads.json`)
+| Placement | Reward | Cap |
+| --- | --- | --- |
+| Results | double the run's coins | 1 per results screen |
+| Wipeout | one continue (not in ranked modes) | 1 per run |
+| Daily chest | fixed, shown reward (coins and 1 gem) | 1 per day |
+Daily cap: 10 rewarded ads. **Remove-ads bundle** (one purchase): rewarded
+bonuses granted without the video, 150 gems and an exclusive deck.
+
+### 14.5 Surf Pass (per season, about 6 weeks)
+- 30 tiers of fixed rewards for season points earned by playing (missions,
+  distance, stars).
+- Free track: coins, a few gems, a deck. Premium track: 600 gems or one
+  purchase *(target 4.99)*. Cosmetics, coins and gems back (less than its
+  price). No power items.
+- It replaces the free season track of Phase 7 and the monthly set rewards
+  where they overlap.
+
+### 14.6 Protection
+Parent gate on every purchase for players under the age threshold. Monthly
+spending limit (default 20 USD, changeable behind the gate). Purchase history
+in Settings. Restore purchases. Refunds remove what they granted. No paid
+random rewards, ever.
+

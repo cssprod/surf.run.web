@@ -40,7 +40,8 @@ level is flagged as too thin to tune. Editor levels are ignored.
 Changes go into `sim/data/tuning.json`, `boards.json`, `tricks.json`,
 `upgrades.json`, `meta/data/*.json` and `levels/overrides.json` (then
 `npm run levels`, `npm run par` and `npm run rivals`) only, so the frozen files
-are the Phase 4 handoff (`npm run handoff -- --frozen`).
+are the launch tuning (`docs/ROADMAP.md` Phase 10). Then run
+`npm run handoff -- --frozen` so the golden replays match the launch build.
 
 ## Survey (after each round)
 1. What felt unfair, and where?

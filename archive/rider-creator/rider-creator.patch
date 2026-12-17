@@ -1,0 +1,1048 @@
+diff --git a/meta/data/looks.json b/meta/data/looks.json
+new file mode 100644
+index 0000000..279b06c
+--- /dev/null
++++ b/meta/data/looks.json
+@@ -0,0 +1,189 @@
++{
++  "about": "Rider looks (docs/economy.md 3.5). View only: never reach the sim or a replay. The first option of each category is the owner's boy as drawn. Options with a gem price are premium: bought once in the Rider screen, kept in cosmetics.owned as look.<category>.<id>. Only options that keep the owner's look are offered: hair styles grow from his mop, skin tones stay where the shading still reads.",
++  "categories": [
++    {
++      "key": "hairStyle",
++      "label": "Hair",
++      "swatch": false,
++      "options": [
++        {
++          "id": "mop",
++          "label": "Surf mop"
++        },
++        {
++          "id": "long",
++          "label": "Long mop"
++        },
++        {
++          "id": "ponytail",
++          "label": "Mop ponytail"
++        },
++        {
++          "id": "spikes",
++          "label": "Storm spikes",
++          "gems": 10
++        }
++      ]
++    },
++    {
++      "key": "hairColor",
++      "label": "Hair colour",
++      "swatch": true,
++      "options": [
++        {
++          "id": "brown",
++          "label": "Brown",
++          "color": "#6b3216"
++        },
++        {
++          "id": "black",
++          "label": "Black",
++          "color": "#1c1a1a"
++        },
++        {
++          "id": "auburn",
++          "label": "Auburn",
++          "color": "#8c3b1e"
++        },
++        {
++          "id": "blonde",
++          "label": "Blonde",
++          "color": "#e0b866"
++        },
++        {
++          "id": "platinum",
++          "label": "Platinum",
++          "color": "#efe8d8"
++        },
++        {
++          "id": "grey",
++          "label": "Grey",
++          "color": "#9a9a9a"
++        },
++        {
++          "id": "teal",
++          "label": "Teal",
++          "color": "#1fb5a8"
++        },
++        {
++          "id": "pink",
++          "label": "Pink",
++          "color": "#ff6fae"
++        },
++        {
++          "id": "aurora",
++          "label": "Aurora",
++          "color": "#7affd4",
++          "gems": 8
++        }
++      ]
++    },
++    {
++      "key": "skin",
++      "label": "Skin tone",
++      "swatch": true,
++      "options": [
++        {
++          "id": "s4",
++          "label": "Tone 4",
++          "color": "#df8f55"
++        },
++        {
++          "id": "s2",
++          "label": "Tone 2",
++          "color": "#f5c9a3"
++        },
++        {
++          "id": "s3",
++          "label": "Tone 3",
++          "color": "#e8ad80"
++        },
++        {
++          "id": "s5",
++          "label": "Tone 5",
++          "color": "#b8774a"
++        },
++        {
++          "id": "s6",
++          "label": "Tone 6",
++          "color": "#8f5634"
++        },
++        {
++          "id": "s7",
++          "label": "Tone 7",
++          "color": "#6a3d24"
++        }
++      ]
++    },
++    {
++      "key": "eyes",
++      "label": "Eyes",
++      "swatch": true,
++      "options": [
++        {
++          "id": "dark",
++          "label": "Dark",
++          "color": "#2a1a12"
++        },
++        {
++          "id": "brown",
++          "label": "Brown",
++          "color": "#5b3416"
++        },
++        {
++          "id": "hazel",
++          "label": "Hazel",
++          "color": "#8a6a2b"
++        },
++        {
++          "id": "green",
++          "label": "Green",
++          "color": "#3f8a4a"
++        },
++        {
++          "id": "blue",
++          "label": "Blue",
++          "color": "#3a7bd5"
++        },
++        {
++          "id": "grey",
++          "label": "Grey",
++          "color": "#7d8a96"
++        },
++        {
++          "id": "galaxy",
++          "label": "Galaxy",
++          "color": "#b07aff",
++          "gems": 5
++        }
++      ]
++    },
++    {
++      "key": "stance",
++      "label": "Stance",
++      "swatch": false,
++      "options": [
++        {
++          "id": "regular",
++          "label": "Regular (left foot forward)"
++        },
++        {
++          "id": "goofy",
++          "label": "Goofy (right foot forward)"
++        }
++      ]
++    }
++  ],
++  "sliders": {
++    "height": {
++      "label": "Height",
++      "min": 0.9,
++      "max": 1.1
++    },
++    "build": {
++      "label": "Build",
++      "min": 0.9,
++      "max": 1.12
++    }
++  }
++}
+diff --git a/meta/data/save-defaults.json b/meta/data/save-defaults.json
+index 3d37b0c..ad7cdd7 100644
+--- a/meta/data/save-defaults.json
++++ b/meta/data/save-defaults.json
+@@ -9,6 +9,7 @@
+   "board": "longboard",
+   "grab": 0,
+   "cosmetics": { "owned": ["deck.palm", "wake.white", "shorts.hibiscus"], "deck": "deck.palm", "wake": "wake.white", "shorts": "shorts.hibiscus" },
++  "rider": { "hairStyle": "mop", "hairColor": "brown", "skin": "s4", "eyes": "dark", "stance": "regular", "height": 1, "build": 1 },
+   "upgrades": {},
+   "headStartOn": true,
+   "daily": {
+diff --git a/meta/src/index.ts b/meta/src/index.ts
+index a87d99a..c714c65 100644
+--- a/meta/src/index.ts
++++ b/meta/src/index.ts
+@@ -47,3 +47,7 @@ export {
+ export { surfName, newPid, ensureProfile, rerollName, renewProfile } from './names';
+ export { nextGoal } from './goal';
+ export { NullPayments, PAYMENTS } from './payments';
++export {
++  LOOK_CATEGORIES, LOOK_SLIDERS, DEFAULT_LOOK, lookId, lookOption, isPremium, lookAllowed, sanitizeLook, randomLook,
++  buyLook, setLook, lookGemTotal, type RiderLook, type LookKey, type SliderKey, type LookOption, type LookCategory, type LookBuy,
++} from './look';
+diff --git a/meta/src/look.ts b/meta/src/look.ts
+new file mode 100644
+index 0000000..0b45e82
+--- /dev/null
++++ b/meta/src/look.ts
+@@ -0,0 +1,92 @@
++// Rider looks (docs/economy.md 3.5): skin, hair, eyes, stance, height and
++// build of the surfer. View only: a look never reaches the sim or a replay, so
++// it cannot change how a run plays. Premium options cost gems once and are
++// kept in `cosmetics.owned` as `look.<category>.<id>`.
++import looksJson from '../data/looks.json';
++import type { Save } from './types';
++
++export interface LookOption { id: string; label: string; color?: string; gems?: number }
++export interface LookCategory { key: LookKey; label: string; swatch: boolean; options: LookOption[] }
++export type LookKey = 'hairStyle' | 'hairColor' | 'skin' | 'eyes' | 'stance';
++export type SliderKey = 'height' | 'build';
++export type RiderLook = Record<LookKey, string> & Record<SliderKey, number>;
++
++export const LOOK_CATEGORIES = looksJson.categories as LookCategory[];
++export const LOOK_SLIDERS = looksJson.sliders as Record<SliderKey, { label: string; min: number; max: number }>;
++const SLIDER_KEYS = Object.keys(LOOK_SLIDERS) as SliderKey[];
++
++/** The owner's boy as drawn: the first option of each category, sliders at 1. */
++export const DEFAULT_LOOK: RiderLook = Object.freeze({
++  ...Object.fromEntries(LOOK_CATEGORIES.map((c) => [c.key, c.options[0]!.id])),
++  height: 1, build: 1,
++}) as RiderLook;
++
++export const lookId = (key: LookKey, id: string): string => `look.${key}.${id}`;
++export function lookOption(key: LookKey, id: string): LookOption | undefined {
++  return LOOK_CATEGORIES.find((c) => c.key === key)?.options.find((o) => o.id === id);
++}
++export const isPremium = (o: LookOption): boolean => (o.gems ?? 0) > 0;
++
++/** Free options, premium options in `owned`, and every option when `all` (testing). */
++export function lookAllowed(key: LookKey, id: string, owned: readonly string[], all = false): boolean {
++  const o = lookOption(key, id);
++  if (!o) return false;
++  return all || !isPremium(o) || owned.includes(lookId(key, id));
++}
++
++/**
++ * Repairs a saved look: unknown or unowned ids fall back to the default,
++ * sliders clamp to their range (not finite: default).
++ */
++export function sanitizeLook(raw: unknown, owned: readonly string[] = [], all = false): RiderLook {
++  const src = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
++  const out = { ...DEFAULT_LOOK };
++  for (const c of LOOK_CATEGORIES) {
++    const v = src[c.key];
++    if (typeof v === 'string' && lookAllowed(c.key, v, owned, all)) out[c.key] = v;
++  }
++  for (const k of SLIDER_KEYS) {
++    const v = src[k];
++    const { min, max } = LOOK_SLIDERS[k];
++    if (typeof v === 'number' && Number.isFinite(v)) out[k] = Math.min(max, Math.max(min, v));
++  }
++  return out;
++}
++
++/** A random look from the free options; `rand` returns [0, 1). */
++export function randomLook(rand: () => number): RiderLook {
++  const out = { ...DEFAULT_LOOK };
++  for (const c of LOOK_CATEGORIES) {
++    const free = c.options.filter((o) => !isPremium(o));
++    out[c.key] = free[Math.min(free.length - 1, Math.floor(rand() * free.length))]!.id;
++  }
++  for (const k of SLIDER_KEYS) {
++    const { min, max } = LOOK_SLIDERS[k];
++    out[k] = Math.round((min + rand() * (max - min)) * 100) / 100;
++  }
++  return out;
++}
++
++export type LookBuy = { ok: true; save: Save; gems: number } | { ok: false; save: Save; reason: 'unknown' | 'free' | 'owned' | 'gems'; missing?: number };
++
++/** Buys a premium look option with gems earned in play (never money here). Does not wear it. */
++export function buyLook(save: Save, key: LookKey, id: string): LookBuy {
++  const o = lookOption(key, id);
++  if (!o) return { ok: false, save, reason: 'unknown' };
++  if (!isPremium(o)) return { ok: false, save, reason: 'free' };
++  const tag = lookId(key, id);
++  if (save.cosmetics.owned.includes(tag)) return { ok: false, save, reason: 'owned' };
++  const price = o.gems!;
++  if (save.gems < price) return { ok: false, save, reason: 'gems', missing: price - save.gems };
++  return { ok: true, gems: price, save: { ...save, gems: save.gems - price, cosmetics: { ...save.cosmetics, owned: [...save.cosmetics.owned, tag] } } };
++}
++
++/** Wears a look: kept only as far as the save owns it. */
++export function setLook(save: Save, look: unknown): Save {
++  return { ...save, rider: sanitizeLook(look, save.cosmetics.owned, save.settings.unlockAll) };
++}
++
++/** Gems to buy every premium look option. */
++export function lookGemTotal(): number {
++  return LOOK_CATEGORIES.reduce((n, c) => n + c.options.reduce((m, o) => m + (o.gems ?? 0), 0), 0);
++}
+diff --git a/meta/src/save.ts b/meta/src/save.ts
+index ecb4ad8..5f5287a 100644
+--- a/meta/src/save.ts
++++ b/meta/src/save.ts
+@@ -3,6 +3,7 @@
+ import { BOARDS } from '../../sim/src/types';
+ import defaultsJson from '../data/save-defaults.json';
+ import { DEFAULTS, LEVEL_IDS } from './catalog';
++import { sanitizeLook } from './look';
+ import { migrateXp } from './xp';
+ import type { LevelBest, MigrateResult, Save } from './types';
+ 
+@@ -76,6 +77,7 @@ function normalize(s: Save): Save {
+   if (!owned.has(s.cosmetics.deck) || !s.cosmetics.deck.startsWith('deck.')) s.cosmetics.deck = DEFAULTS.deck;
+   if (!owned.has(s.cosmetics.wake) || !s.cosmetics.wake.startsWith('wake.')) s.cosmetics.wake = DEFAULTS.wake;
+   if (!owned.has(s.cosmetics.shorts) || !s.cosmetics.shorts.startsWith('shorts.')) s.cosmetics.shorts = DEFAULTS.shorts;
++  s.rider = sanitizeLook(s.rider, s.cosmetics.owned, s.settings.unlockAll);
+   s.upgrades = numRecord(s.upgrades);
+   s.achievements = numRecord(s.achievements);
+   s.stats = numRecord(s.stats);
+diff --git a/meta/src/types.ts b/meta/src/types.ts
+index ccfed64..d5a1d70 100644
+--- a/meta/src/types.ts
++++ b/meta/src/types.ts
+@@ -39,6 +39,8 @@ export interface Save {
+   best: Record<string, LevelBest>;
+   boards: string[]; board: string; grab: number;
+   cosmetics: { owned: string[]; deck: string; wake: string; shorts: string };
++  /** rider look (look.ts); view only */
++  rider: import('./look').RiderLook;
+   upgrades: Record<string, number>; headStartOn: boolean;
+   daily: DailyState;
+   month: { id: string; points: number; claimed: number };
+diff --git a/meta/test/look.test.ts b/meta/test/look.test.ts
+new file mode 100644
+index 0000000..56cc926
+--- /dev/null
++++ b/meta/test/look.test.ts
+@@ -0,0 +1,70 @@
++// Rider looks: saved looks are repaired, premium picks need ownership (or the
++// testing switch), gems buy them once, and the default is the owner's boy.
++import { describe, expect, it } from 'vitest';
++import {
++  DEFAULT_LOOK, LOOK_CATEGORIES, LOOK_SLIDERS, buyLook, defaultSave, isPremium, lookGemTotal, lookId, lookOption,
++  migrate, randomLook, sanitizeLook, setLook,
++} from '../src/index';
++
++describe('rider look', () => {
++  it('the default look uses free options that exist, sliders in range', () => {
++    for (const c of LOOK_CATEGORIES) {
++      const o = lookOption(c.key, DEFAULT_LOOK[c.key]);
++      expect(o, c.key).toBeDefined();
++      expect(isPremium(o!)).toBe(false);
++    }
++    for (const [k, s] of Object.entries(LOOK_SLIDERS)) {
++      const v = DEFAULT_LOOK[k as keyof typeof LOOK_SLIDERS];
++      expect(v).toBeGreaterThanOrEqual(s.min);
++      expect(v).toBeLessThanOrEqual(s.max);
++    }
++    expect(defaultSave().rider).toEqual(DEFAULT_LOOK);
++  });
++
++  it('falls back to the default for junk', () => {
++    for (const raw of [undefined, null, 3, 'x', [], {}]) expect(sanitizeLook(raw)).toEqual(DEFAULT_LOOK);
++    expect(sanitizeLook({ hairStyle: 'buzz', skin: 7, stance: 'goofy', height: 'tall', build: NaN }))
++      .toEqual({ ...DEFAULT_LOOK, stance: 'goofy' });
++  });
++
++  it('clamps sliders', () => {
++    const lo = sanitizeLook({ height: -5, build: 0 }), hi = sanitizeLook({ height: 9, build: Infinity });
++    expect(lo.height).toBe(LOOK_SLIDERS.height.min);
++    expect(lo.build).toBe(LOOK_SLIDERS.build.min);
++    expect(hi.height).toBe(LOOK_SLIDERS.height.max);
++    expect(hi.build).toBe(DEFAULT_LOOK.build);
++  });
++
++  it('premium options need ownership or unlock-all', () => {
++    const raw = { hairStyle: 'spikes', hairColor: 'aurora', eyes: 'galaxy' };
++    expect(sanitizeLook(raw)).toEqual(DEFAULT_LOOK);
++    expect(sanitizeLook(raw, [lookId('hairStyle', 'spikes')]).hairStyle).toBe('spikes');
++    expect(sanitizeLook(raw, [], true)).toMatchObject(raw);
++  });
++
++  it('gems buy a premium option once and never money; free options are not for sale', () => {
++    let s = { ...defaultSave(), gems: 12 };
++    expect(buyLook(s, 'hairStyle', 'long')).toMatchObject({ ok: false, reason: 'free' });
++    const r = buyLook(s, 'hairStyle', 'spikes');
++    expect(r.ok).toBe(true);
++    if (!r.ok) return;
++    expect(r.save.gems).toBe(2);
++    s = r.save;
++    expect(buyLook(s, 'hairStyle', 'spikes')).toMatchObject({ ok: false, reason: 'owned' });
++    expect(buyLook(s, 'hairColor', 'aurora')).toMatchObject({ ok: false, reason: 'gems', missing: 6 });
++    expect(setLook(s, { hairStyle: 'spikes', hairColor: 'aurora' }).rider).toMatchObject({ hairStyle: 'spikes', hairColor: DEFAULT_LOOK.hairColor });
++    expect(lookGemTotal()).toBe(23);
++  });
++
++  it('a saved look survives migrate; an unowned premium pick is dropped', () => {
++    const s = { ...defaultSave(), rider: { ...DEFAULT_LOOK, stance: 'goofy', hairStyle: 'spikes', height: 1.05 } };
++    const back = migrate(JSON.stringify(s)).save.rider;
++    expect(back).toEqual({ ...DEFAULT_LOOK, stance: 'goofy', height: 1.05 });
++  });
++
++  it('randomLook picks free options in range', () => {
++    let x = 0.37;
++    const rand = (): number => { x = (x * 9301 + 49297) % 233280 / 233280; return x; };
++    for (let i = 0; i < 40; i++) { const l = randomLook(rand); expect(sanitizeLook(l)).toEqual(l); }
++  });
++});
+diff --git a/tools/playtest/crawl.mjs b/tools/playtest/crawl.mjs
+index 61c94a0..524950a 100644
+--- a/tools/playtest/crawl.mjs
++++ b/tools/playtest/crawl.mjs
+@@ -30,7 +30,7 @@ fs.mkdirSync(out, { recursive: true });
+ // acts the crawler never taps: they wipe the save, open the share sheet or a download
+ const SKIP = /^(fresh|beta-share|beta-file|reset|wipe|erase)/;
+ // acts that may change the save on purpose (anything else must leave it as it was)
+-const WRITES = /^(buy|equip|claim|tab|grab|board|swap|setting|s-|sound|music|vib|hand|tilt|assist|online|headstart|beta|calibrate|name|reroll|keepnewer|pick|deck|wake|shorts)/;
++const WRITES = /^(buy|equip|claim|tab|grab|board|swap|setting|s-|sound|music|vib|hand|tilt|assist|online|headstart|beta|calibrate|name|reroll|keepnewer|pick|random|buylook|cancellook|deck|wake|shorts)/;
+ 
+ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+ const findings = [];
+diff --git a/web/src/app/router.ts b/web/src/app/router.ts
+index f5bc04d..cfd79bd 100644
+--- a/web/src/app/router.ts
++++ b/web/src/app/router.ts
+@@ -15,6 +15,8 @@ export interface ScreenView {
+   frame?: 'sheet' | 'boxed' | 'full';
+   /** after the markup is in the page: bind inputs, start count-ups */
+   mount?: (root: HTMLElement) => void;
++  /** when the screen is replaced, refreshed or hidden: free what mount made (a preview renderer) */
++  unmount?: () => void;
+ }
+ 
+ export interface ScreenDef<P = unknown> {
+@@ -43,6 +45,12 @@ export class Router {
+   current: string | null = null;
+   private params: unknown = undefined;
+   private acts: ScreenView['acts'] = {};
++  private unmount: (() => void) | null = null;
++  private cleanup(): void {
++    const f = this.unmount;
++    this.unmount = null;
++    f?.();
++  }
+   private open = false;
+ 
+   constructor(readonly root: HTMLElement, private readonly backdrop: HTMLElement, private readonly hooks: RouterHooks) {
+@@ -69,8 +77,10 @@ export class Router {
+     if (!def) throw new Error(`no screen '${name}'`);
+     this.current = name;
+     this.params = params;
++    this.cleanup();
+     const v = def.render(params as P);
+     this.acts = v.acts;
++    this.unmount = v.unmount ?? null;
+     const frame = v.frame ?? 'sheet';
+     this.root.innerHTML = frame === 'full' ? v.html : `<div class="sheet ${frame === 'boxed' ? 'boxed' : ''}">${v.html}</div>`;
+     this.root.classList.toggle('full', frame === 'full');
+@@ -96,6 +106,7 @@ export class Router {
+   }
+ 
+   hide(): void {
++    this.cleanup();
+     this.root.classList.add('off');
+     this.backdrop.className = 'off';
+     this.open = false;
+diff --git a/web/src/app/run.ts b/web/src/app/run.ts
+index dcdbb20..931d11d 100644
+--- a/web/src/app/run.ts
++++ b/web/src/app/run.ts
+@@ -6,7 +6,7 @@
+ import { Recorder, quantize, step, summarize, type Course, type SimState, type Tuning } from '@sim';
+ import {
+   RIVALS, boardKeysForRun, entryFromRun, isUnlocked, payRevive, revivePrice, settleRun,
+-  type ReviveOffer,
++  type ReviveOffer, type RiderLook,
+ } from '@meta/index';
+ import type { SceneExtra } from '../scene/index';
+ import { track } from '../track';
+@@ -319,7 +319,7 @@ export class Run {
+ }
+ 
+ /** The save's equipped board and cosmetics, for the scene. */
+-export function sceneLoadout(): { board: string; wake: string; shorts: string; deck: string } {
++export function sceneLoadout(): { board: string; wake: string; shorts: string; deck: string; look: RiderLook } {
+   const s = app.store.save;
+-  return { board: s.board, deck: s.cosmetics.deck, wake: s.cosmetics.wake, shorts: s.cosmetics.shorts };
++  return { board: s.board, deck: s.cosmetics.deck, wake: s.cosmetics.wake, shorts: s.cosmetics.shorts, look: s.rider };
+ }
+diff --git a/web/src/app/screens/home.ts b/web/src/app/screens/home.ts
+index 6986d53..51b6a85 100644
+--- a/web/src/app/screens/home.ts
++++ b/web/src/app/screens/home.ts
+@@ -37,6 +37,7 @@ register('home', {
+     const entries = [
+       dock('levels', 'Challenges', 'levels'),
+       hasScreen('today') ? dock('today', 'Today', 'today', false, giftState(s, local).claimable) : '',
++      hasScreen('rider') ? dock('rider', 'Rider', 'surfer') : '',
+       hasScreen('shop') ? dock('shop', 'Shop', 'shop') : '',
+       hasScreen('ranks') ? dock('ranks', 'Ranks', 'ranks') : '',
+     ].join('');
+@@ -61,6 +62,7 @@ register('home', {
+         play: () => (endlessOpen ? app.run.start('endless') : app.run.start('level', next)),
+         levels: () => app.router.show('levels'),
+         today: () => app.router.show('today'),
++        rider: () => app.router.show('rider'),
+         shop: () => app.router.show('shop'),
+         ranks: () => app.router.show('ranks'),
+         settings: () => app.router.show('settings', { back: 'home' }),
+diff --git a/web/src/app/screens/rider.ts b/web/src/app/screens/rider.ts
+new file mode 100644
+index 0000000..4f8f63e
+--- /dev/null
++++ b/web/src/app/screens/rider.ts
+@@ -0,0 +1,200 @@
++// Rider: the surfer's look (meta/src/look.ts): hair, hair colour, skin, eyes,
++// stance, height and build, on a slowly turning 3D preview with its own small
++// renderer. Looks only: nothing here reaches the sim. Free options are worn at
++// once; a premium option (gem badge) is previewed, then bought with gems
++// earned in play. "Unlock all" (Settings, testing) opens every option.
++import * as THREE from 'three';
++import {
++  LOOK_CATEGORIES, LOOK_SLIDERS, buyLook, isPremium, lookAllowed, lookId, lookOption, randomLook, setLook,
++  type LookKey, type RiderLook, type SliderKey,
++} from '@meta/index';
++import { Surfer } from '../../scene/surfer';
++import { lookColors } from '../../scene/look';
++import { track } from '../../track';
++import { btn, esc, icon, slider } from '../../ui';
++import { register } from '../router';
++import { sceneLoadout } from '../run';
++import { app } from '../state';
++import { titleBar } from './common';
++
++const SLIDER_KEYS = Object.keys(LOOK_SLIDERS) as SliderKey[];
++
++/** A small spinning preview of the surfer on its own renderer; dispose() frees it. */
++function preview(canvas: HTMLCanvasElement): { set(l: RiderLook): void; dispose(): void } {
++  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
++  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
++  const w = canvas.clientWidth || 240, h = canvas.clientHeight || 280;
++  renderer.setSize(w, h, false);
++  const scene = new THREE.Scene();
++  scene.add(new THREE.HemisphereLight(0xe8f6ff, 0x3f7fa8, 1.6));
++  const sun = new THREE.DirectionalLight(0xfff4e0, 1.8);
++  sun.position.set(2, 5, 4);
++  scene.add(sun);
++  const camera = new THREE.PerspectiveCamera(30, w / h, 0.1, 50);
++  camera.position.set(0, 1.5, 5.6);
++  camera.lookAt(0, 0.85, 0);
++  const surfer = new Surfer();
++  const lo = sceneLoadout();
++  surfer.setLoadout(lo);
++  const pose = {
++    air: false, wiped: false, spin: 0, flip: 0, carve: 0, grab: false, stun: false,
++    foil: false, boost: false, magnet: false, time: 0,
++  };
++  scene.add(surfer.root);
++  let raf = 0;
++  const t0 = performance.now();
++  const frame = (now: number): void => {
++    const t = (now - t0) / 1000;
++    pose.time = t;
++    surfer.pose(pose);
++    surfer.root.rotation.y = app.store.save.settings.reduceMotion ? 0.6 : 0.6 + t * 0.5;
++    renderer.render(scene, camera);
++    raf = requestAnimationFrame(frame);
++  };
++  raf = requestAnimationFrame(frame);
++  return {
++    set(l) { surfer.setLook(l, lookColors(l)); },
++    dispose() {
++      cancelAnimationFrame(raf);
++      surfer.root.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
++      renderer.dispose();
++      renderer.forceContextLoss();
++    },
++  };
++}
++
++register('rider', {
++  layer: 'menu',
++  music: 'menu',
++  render() {
++    app.phase = 'menu';
++    const start = JSON.stringify(app.store.save.rider);
++    /** what the preview shows; may hold one premium option not owned yet */
++    const look: RiderLook = { ...app.store.save.rider };
++    let pending: { key: LookKey; id: string } | null = null;
++    let pv: ReturnType<typeof preview> | null = null;
++    let root: HTMLElement | null = null;
++    const all = (): boolean => app.store.save.settings.unlockAll;
++
++    const optionButton = (key: LookKey, swatch: boolean, o: { id: string; label: string; color?: string; gems?: number }): string => {
++      const prem = isPremium(o);
++      const owned = !prem || all() || app.store.save.cosmetics.owned.includes(lookId(key, o.id));
++      const badge = prem ? `<i class="gembadge${owned ? ' owned' : ''}" aria-hidden="true">${owned ? '' : o.gems}</i>` : '';
++      const title = `${o.label}${prem && !owned ? ` · ${o.gems} gems` : ''}`;
++      const on = look[key] === o.id;
++      return swatch
++        ? `<button class="swatch${on ? ' on' : ''}" data-act="pick:${key}.${o.id}" data-key="${key}" data-id="${o.id}" style="--c:${o.color}"
++            title="${esc(title)}" aria-label="${esc(title)}" aria-pressed="${on}">${badge}</button>`
++        : `<button class="pickchip${on ? ' on' : ''}" data-act="pick:${key}.${o.id}" data-key="${key}" data-id="${o.id}"
++            title="${esc(title)}" aria-pressed="${on}"><span>${esc(o.label)}</span>${badge}</button>`;
++    };
++    const pickers = LOOK_CATEGORIES.map((c) =>
++      `<div class="pickrow"><small class="out">${c.label}</small><div class="opts">${c.options.map((o) => optionButton(c.key, c.swatch, o)).join('')}</div></div>`).join('');
++    const sliders = SLIDER_KEYS.map((k) => slider(`r-${k}`, LOOK_SLIDERS[k].label, LOOK_SLIDERS[k].min, LOOK_SLIDERS[k].max, 0.01, look[k])).join('');
++
++    /** Wears `look` as far as the save owns it, saves, and updates the run's surfer. */
++    const wear = (): void => {
++      app.store.set(setLook(app.store.save, look));
++      app.scene.setLoadout(sceneLoadout());
++    };
++    /** Selection marks, sliders and the buy bar, in place (no re-render). */
++    const sync = (): void => {
++      if (!root) return;
++      root.querySelectorAll<HTMLElement>('[data-key]').forEach((el) => {
++        const on = look[el.dataset.key as LookKey] === el.dataset.id;
++        el.classList.toggle('on', on);
++        el.setAttribute('aria-pressed', String(on));
++      });
++      for (const k of SLIDER_KEYS) {
++        const el = root.querySelector<HTMLInputElement>(`#r-${k}`);
++        if (el && Number(el.value) !== look[k]) { el.value = String(look[k]); el.dispatchEvent(new Event('input')); }
++      }
++      const bar = root.querySelector<HTMLElement>('#rbuy')!;
++      if (!pending) { bar.hidden = true; return; }
++      const o = lookOption(pending.key, pending.id)!;
++      const missing = o.gems! - app.store.save.gems;
++      bar.hidden = false;
++      bar.innerHTML = `<span><b>${esc(o.label)}</b> <span class="cur"><i class="gem"></i><b class="num">${o.gems}</b></span></span>` +
++        (missing > 0 ? `<span class="small">Need ${missing} more gems</span>` : btn('buylook', 'Buy', { cls: 'sm go' })) +
++        btn('cancellook', 'Keep mine', { cls: 'sm quiet' });
++      root.querySelectorAll<HTMLElement>('.gembadge').forEach((b) => {
++        const el = b.closest<HTMLElement>('[data-key]')!;
++        const own = all() || app.store.save.cosmetics.owned.includes(lookId(el.dataset.key as LookKey, el.dataset.id!));
++        b.classList.toggle('owned', own);
++        if (own) b.textContent = '';
++      });
++    };
++    const revert = (): void => {
++      if (!pending) return;
++      look[pending.key] = app.store.save.rider[pending.key];
++      pending = null;
++    };
++    const changed = (): void => { pv?.set(look); sync(); };
++
++    return {
++      html: `${titleBar('Rider')}
++        <div class="riderwrap">
++          <canvas id="rprev" class="rprev" width="240" height="280" aria-label="Your rider"></canvas>
++          <div class="pickers">${pickers}
++            <div class="pickrow"><small class="out">Body</small>${sliders}</div>
++            <p class="small">Looks only: does not change how you ride.</p>
++          </div>
++        </div>
++        <div id="rbuy" class="buybar panel" hidden></div>
++        <div class="row">${btn('random', 'Randomize', { icon: 'replay' })}${btn('back', 'Done', { cls: 'primary' })}</div>
++        <p class="small">${icon('gem')} Premium looks are bought with gems you earn by surfing.</p>`,
++      acts: {
++        back: () => app.router.show('home'),
++        pick: (v) => {
++          const dot = v!.indexOf('.');
++          const key = v!.slice(0, dot) as LookKey, id = v!.slice(dot + 1);
++          revert();
++          look[key] = id;
++          if (lookAllowed(key, id, app.store.save.cosmetics.owned, all())) wear();
++          else pending = { key, id };
++          app.audio.play('equip');
++          changed();
++        },
++        buylook: () => {
++          if (!pending) return;
++          const r = buyLook(app.store.save, pending.key, pending.id);
++          if (!r.ok) { app.audio.play('denied'); return; }
++          app.store.set(r.save);
++          app.audio.play('purchase');
++          track('purchase', { item: lookId(pending.key, pending.id), price: { coins: 0, gems: r.gems }, wallet: r.save.coins });
++          pending = null;
++          wear();
++          app.router.refresh();
++        },
++        cancellook: () => { revert(); changed(); },
++        random: () => {
++          pending = null;
++          Object.assign(look, randomLook(Math.random));
++          wear();
++          changed();
++        },
++      },
++      mount(el) {
++        root = el;
++        pv = preview(el.querySelector<HTMLCanvasElement>('#rprev')!);
++        pv.set(look);
++        for (const k of SLIDER_KEYS) {
++          el.querySelector<HTMLInputElement>(`#r-${k}`)!.addEventListener('input', (e) => {
++            const v = Number((e.target as HTMLInputElement).value);
++            if (v === look[k]) return;
++            look[k] = v;
++            wear();
++            pv?.set(look);
++          });
++        }
++        sync();
++      },
++      unmount() {
++        pv?.dispose();
++        pv = null;
++        root = null;
++        if (JSON.stringify(app.store.save.rider) !== start) track('rider_change', { ...app.store.save.rider });
++      },
++    };
++  },
++});
+diff --git a/web/src/main.ts b/web/src/main.ts
+index d581dca..0888a63 100644
+--- a/web/src/main.ts
++++ b/web/src/main.ts
+@@ -28,6 +28,7 @@ import './app/screens/wipeout';
+ import './app/screens/results';
+ import './app/screens/settings';
+ import './app/screens/shop';
++import './app/screens/rider';
+ import './app/screens/today';
+ import './app/screens/tricks';
+ import './app/screens/ranks';
+diff --git a/web/src/scene/index.ts b/web/src/scene/index.ts
+index 58808f6..7669407 100644
+--- a/web/src/scene/index.ts
++++ b/web/src/scene/index.ts
+@@ -18,6 +18,8 @@
+ //
+ // Coordinates come only from ./profile (ChannelPath over the sim's
+ // crossSection); see that file for the floating origin and the meander.
++import { lookColors } from './look';
++import type { RiderLook } from '@meta/index';
+ import * as THREE from 'three';
+ import { EV, type CItem, type Course, type SimState, type Tuning } from '@sim/types';
+ import { itemX } from '@sim/items';
+@@ -84,7 +86,7 @@ export interface SceneExtra {
+   carve?: number;
+   reduceMotion?: boolean;
+ }
+-export interface SceneLoadout { board?: string; wake?: string | number; shorts?: string }
++export interface SceneLoadout { board?: string; wake?: string | number; shorts?: string; deck?: string; look?: RiderLook }
+ 
+ interface Pool { items: THREE.Object3D[]; used: number; kind: string; base: number }
+ 
+@@ -279,6 +281,7 @@ export class Scene {
+     this.wake.setStyle(l.wake);
+     const s = this.surfer as unknown as { setLoadout?: (l: SceneLoadout) => void; wake?: { color: number; rainbow: boolean } };
+     if (typeof s.setLoadout === 'function') s.setLoadout(l);
++    if (l.look) this.surfer.setLook(l.look, lookColors(l.look));
+     // the surfer resolves cosmetic ids when it knows them; its wake colour wins
+     if (s.wake && typeof s.wake.color === 'number') { this.wake.color.setHex(s.wake.color); this.wake.rainbow = !!s.wake.rainbow; }
+   }
+diff --git a/web/src/scene/look.ts b/web/src/scene/look.ts
+new file mode 100644
+index 0000000..6af2e42
+--- /dev/null
++++ b/web/src/scene/look.ts
+@@ -0,0 +1,10 @@
++// Colours of a rider look for the surfer model (meta/src/look.ts holds the ids).
++import { lookOption, type RiderLook } from '@meta/index';
++
++export function lookColors(l: RiderLook): { skin: string; hair: string; eyes: string } {
++  return {
++    skin: lookOption('skin', l.skin)?.color ?? '#df8f55',
++    hair: lookOption('hairColor', l.hairColor)?.color ?? '#6b3216',
++    eyes: lookOption('eyes', l.eyes)?.color ?? '#2a1a12',
++  };
++}
+diff --git a/web/src/scene/surfer.ts b/web/src/scene/surfer.ts
+index 8c4c62c..161e8e2 100644
+--- a/web/src/scene/surfer.ts
++++ b/web/src/scene/surfer.ts
+@@ -17,6 +17,7 @@
+ import * as THREE from 'three';
+ import { MAT_GLOW, ball, box, cone, cyl, limb, merge, part, torus } from './build';
+ import { artMaterial } from './sprites';
++import type { RiderLook } from '@meta/index';
+ 
+ // ---------------------------------------------------------------- catalogue
+ 
+@@ -122,10 +123,11 @@ export interface SurferPose {
+ 
+ // ---------------------------------------------------------------- colours
+ 
+-const SKIN = 0xdf8f55;
+-const SKIN_DARK = 0xc9753f;
+-const HAIR = 0x6b3216;
+-const HAIR_LIGHT = 0x8f4a22;
++/**
++ * The rider's colours and hair, read by the part builders below. Defaults are
++ * the owner's boy as drawn; `Surfer.setLook` changes them (meta/src/look.ts).
++ */
++const PAL = { skin: 0xdf8f55, skinDark: 0xc9753f, hair: 0x6b3216, hairLight: 0x8f4a22, eye: 0x2a1a12, hairStyle: 'mop' };
+ const BEAD = 0x4a2412;
+ const BAND = 0x6a5a22;
+ 
+@@ -163,7 +165,7 @@ function thighGeo(s: ShortsStyle, side: number): THREE.BufferGeometry {
+   const p: THREE.BufferGeometry[] = [];
+   p.push(limb([0, 0, 0], [0, THIGH * 0.8, 0], 0.13, s.main));
+   p.push(part(torus(0.128, 0.024, 12), s.hem, { rot: [Math.PI / 2, 0, 0], at: [0, THIGH * 0.8, 0] }));
+-  p.push(limb([0, THIGH * 0.7, 0], [0, THIGH, 0], 0.085, SKIN));
++  p.push(limb([0, THIGH * 0.7, 0], [0, THIGH, 0], 0.085, PAL.skin));
+   if (s.main === 0xe3312f) {
+     // red stripe: a white band down the outside
+     p.push(part(box(0.04, THIGH * 0.75, 0.05), 0xffffff, { at: [side * 0.125, THIGH * 0.4, 0] }));
+@@ -174,16 +176,16 @@ function thighGeo(s: ShortsStyle, side: number): THREE.BufferGeometry {
+   }
+   return merge(p);
+ }
+-const shinGeo = (): THREE.BufferGeometry => merge([limb([0, 0, 0], [0, SHIN, 0], 0.075, SKIN)]);
++const shinGeo = (): THREE.BufferGeometry => merge([limb([0, 0, 0], [0, SHIN, 0], 0.075, PAL.skin)]);
+ function footGeo(): THREE.BufferGeometry {
+-  return merge([part(ball(1, 8), SKIN_DARK, { scale: [0.08, 0.05, 0.145], at: [0, -0.035, -0.05] })]);
++  return merge([part(ball(1, 8), PAL.skinDark, { scale: [0.08, 0.05, 0.145], at: [0, -0.035, -0.05] })]);
+ }
+-const upperGeo = (): THREE.BufferGeometry => merge([limb([0, 0, 0], [0, UPPER, 0], 0.066, SKIN)]);
++const upperGeo = (): THREE.BufferGeometry => merge([limb([0, 0, 0], [0, UPPER, 0], 0.066, PAL.skin)]);
+ function foreGeo(): THREE.BufferGeometry {
+   return merge([
+-    limb([0, 0, 0], [0, FORE, 0], 0.057, SKIN),
++    limb([0, 0, 0], [0, FORE, 0], 0.057, PAL.skin),
+     part(torus(0.06, 0.021, 10), BAND, { rot: [Math.PI / 2, 0, 0], at: [0, FORE * 0.82, 0] }),
+-    part(ball(1, 8), SKIN_DARK, { scale: [0.068, 0.085, 0.06], at: [0, FORE + 0.06, 0] }),
++    part(ball(1, 8), PAL.skinDark, { scale: [0.068, 0.085, 0.06], at: [0, FORE + 0.06, 0] }),
+   ]);
+ }
+ function pelvisGeo(s: ShortsStyle): THREE.BufferGeometry {
+@@ -204,15 +206,15 @@ function pelvisGeo(s: ShortsStyle): THREE.BufferGeometry {
+ }
+ function torsoGeo(): THREE.BufferGeometry {
+   const p: THREE.BufferGeometry[] = [];
+-  p.push(limb([0, 0.08, 0.0], [0, 0.32, 0.0], 0.16, SKIN));
+-  p.push(part(ball(1, 12), SKIN, { scale: [0.255, 0.14, 0.16], at: [0, 0.4, 0] }));
+-  p.push(part(ball(0.078, 8), SKIN, { at: [SH_X, SH_Y, 0] }));
+-  p.push(part(ball(0.078, 8), SKIN, { at: [-SH_X, SH_Y, 0] }));
++  p.push(limb([0, 0.08, 0.0], [0, 0.32, 0.0], 0.16, PAL.skin));
++  p.push(part(ball(1, 12), PAL.skin, { scale: [0.255, 0.14, 0.16], at: [0, 0.4, 0] }));
++  p.push(part(ball(0.078, 8), PAL.skin, { at: [SH_X, SH_Y, 0] }));
++  p.push(part(ball(0.078, 8), PAL.skin, { at: [-SH_X, SH_Y, 0] }));
+   // a shallow spine groove and shoulder blades so the back reads in the light
+-  p.push(part(box(0.018, 0.22, 0.02), SKIN_DARK, { at: [0, 0.27, 0.158] }));
+-  for (const s of [1, -1]) p.push(part(ball(1, 8), SKIN, { scale: [0.08, 0.085, 0.03], at: [s * 0.1, 0.36, 0.145] }));
++  p.push(part(box(0.018, 0.22, 0.02), PAL.skinDark, { at: [0, 0.27, 0.158] }));
++  for (const s of [1, -1]) p.push(part(ball(1, 8), PAL.skin, { scale: [0.08, 0.085, 0.03], at: [s * 0.1, 0.36, 0.145] }));
+   // neck and bead necklace
+-  p.push(limb([0, 0.44, 0], [0, 0.56, -0.01], 0.072, SKIN));
++  p.push(limb([0, 0.44, 0], [0, 0.56, -0.01], 0.072, PAL.skin));
+   for (let i = 0; i < 15; i++) {
+     const a = (i / 15) * Math.PI * 2;
+     p.push(part(ball(0.027, 5), i % 5 === 0 ? 0xf2e2c0 : BEAD, { at: [Math.cos(a) * 0.115, 0.485 - 0.045 * Math.sin(a), Math.sin(a) * 0.11 - 0.005] }));
+@@ -222,28 +224,64 @@ function torsoGeo(): THREE.BufferGeometry {
+ function headGeo(): THREE.BufferGeometry {
+   const p: THREE.BufferGeometry[] = [];
+   const c: V3 = [0, 0.14, 0];
+-  p.push(part(ball(0.215, 14), SKIN, { at: c }));
+-  p.push(part(ball(0.055, 6), SKIN_DARK, { at: [-0.21, 0.12, 0.01] }));
+-  p.push(part(ball(0.055, 6), SKIN_DARK, { at: [0.21, 0.12, 0.01] }));
++  p.push(part(ball(0.215, 14), PAL.skin, { at: c }));
++  p.push(part(ball(0.055, 6), PAL.skinDark, { at: [-0.21, 0.12, 0.01] }));
++  p.push(part(ball(0.055, 6), PAL.skinDark, { at: [0.21, 0.12, 0.01] }));
+   // a face for spins and the shop preview
+-  p.push(part(ball(0.034, 6), 0x2a1a12, { at: [-0.075, 0.17, -0.195] }));
+-  p.push(part(ball(0.034, 6), 0x2a1a12, { at: [0.075, 0.17, -0.195] }));
++  p.push(part(ball(0.034, 6), PAL.eye, { at: [-0.075, 0.17, -0.195] }));
++  p.push(part(ball(0.034, 6), PAL.eye, { at: [0.075, 0.17, -0.195] }));
+   p.push(part(torus(0.06, 0.014, 8), 0x9a3b2a, { rot: [0, 0, Math.PI], scale: [1, 0.7, 1], at: [0, 0.075, -0.2] }));
+-  // the big tousled mop (the old model's hair, about the head centre)
+-  p.push(part(ball(1, 12), HAIR, { scale: [0.27, 0.225, 0.275], at: [0, c[1] + 0.1, 0.035] }));
+-  p.push(part(ball(1, 10), HAIR, { scale: [0.23, 0.17, 0.14], at: [0, c[1] - 0.02, 0.19] }));
++  hair(p, c);
++  return merge(p);
++}
++
++/**
++ * The hair on a head centred at c (head radius 0.215). Every style is the
++ * owner's tousled mop (two volumes and a ring of cone tufts); the others add
++ * tufts made the same way, so each keeps the original's look.
++ */
++function hair(p: THREE.BufferGeometry[], c: V3): void {
++  const H = PAL.hair, L = PAL.hairLight;
+   const r = (i: number): number => Math.sin(i * 12.9898) * 0.5 + 0.5;
++  const spikes = PAL.hairStyle === 'spikes';
++  // the mop's volumes
++  p.push(part(ball(1, 12), H, { scale: [0.27, spikes ? 0.2 : 0.225, 0.275], at: [0, c[1] + 0.1, 0.035] }));
++  p.push(part(ball(1, 10), H, { scale: [0.23, 0.17, 0.14], at: [0, c[1] - 0.02, 0.19] }));
++  // the mop's ring of tufts (spikes: the same tufts stood up and drawn out)
+   for (let i = 0; i < 16; i++) {
+     const a = (i / 16) * Math.PI * 2 + r(i) * 0.3;
+     const up = 0.25 + 0.75 * r(i + 40);
+     const rad = 0.24 * Math.cos(up * 1.25);
+     const x = Math.cos(a) * rad, z = Math.sin(a) * rad * 1.05;
+-    p.push(part(cone(0.135, 0.2 + 0.07 * r(i + 9), 6), i % 3 ? HAIR : HAIR_LIGHT, {
+-      rot: [Math.sin(a) * (1.25 - up * 0.8) + 0.15, 0, -Math.cos(a) * (1.25 - up * 0.8)],
+-      at: [x, c[1] + 0.09 + 0.15 * up, 0.035 + z],
++    const tilt = spikes ? 0.55 - up * 0.35 : 1.25 - up * 0.8;
++    p.push(part(cone(spikes ? 0.1 : 0.135, (0.2 + 0.07 * r(i + 9)) * (spikes ? 1.45 : 1), 6), i % 3 ? H : L, {
++      rot: [Math.sin(a) * tilt + (spikes ? 0 : 0.15), 0, -Math.cos(a) * tilt],
++      at: [x, c[1] + 0.09 + (spikes ? 0.19 : 0.15) * up, 0.035 + z],
+     }));
+   }
+-  return merge(p);
++  if (PAL.hairStyle === 'long') {
++    // two more rings of tufts down the back of the head to the shoulders
++    for (let row = 0; row < 2; row++) {
++      for (let i = 0; i < 9; i++) {
++        const a = Math.PI * (0.12 + 0.76 * (i / 8)) + (r(i + 70 + row * 9) - 0.5) * 0.15;
++        const rad = 0.2 - row * 0.02;
++        p.push(part(cone(0.12, 0.24 + 0.06 * r(i + 90 + row * 9), 6), (i + row) % 3 ? H : L, {
++          rot: [Math.PI - 0.35, 0, (Math.cos(a)) * 0.35],
++          at: [Math.cos(a) * rad, c[1] - 0.06 - row * 0.15, 0.06 + Math.sin(a) * rad * 1.05],
++        }));
++      }
++    }
++  } else if (PAL.hairStyle === 'ponytail') {
++    // a tufted tail from the crown down the back: the mop's cones, tied at the top
++    p.push(part(torus(0.055, 0.02, 10), L, { rot: [0.6, 0, 0], at: [0, c[1] + 0.08, 0.29] }));
++    for (let i = 0; i < 7; i++) {
++      const k = i / 6;
++      p.push(part(cone(0.085 - 0.03 * k, 0.2, 6), i % 3 ? H : L, {
++        rot: [Math.PI - 0.5 + 0.25 * k, 0, (r(i + 120) - 0.5) * 0.4],
++        at: [(r(i + 130) - 0.5) * 0.03, c[1] + 0.02 - 0.075 * i, 0.31 + 0.035 * i],
++      }));
++    }
++  }
+ }
+ 
+ // ---------------------------------------------------------------- the board
+@@ -620,6 +658,9 @@ export class Surfer {
+   private footL: THREE.Mesh; private footR: THREE.Mesh;
+   private upperL: THREE.Mesh; private upperR: THREE.Mesh;
+   private foreL: THREE.Mesh; private foreR: THREE.Mesh;
++  private torsoMesh: THREE.Mesh; private headMesh: THREE.Mesh;
++  /** look: stance mirror (-1 goofy), height and build */
++  private lookX = 1; private lookH = 1; private lookW = 1;
+   private strut: THREE.Group;
+   private flame: THREE.Mesh;
+   private ring: THREE.Mesh;
+@@ -680,12 +721,13 @@ export class Surfer {
+     this.footL = new THREE.Mesh(foot, mat); this.footR = new THREE.Mesh(foot, mat);
+     this.upperL = new THREE.Mesh(upper, mat); this.upperR = new THREE.Mesh(upper, mat);
+     this.foreL = new THREE.Mesh(fore, mat); this.foreR = new THREE.Mesh(fore, mat);
+-    const headMesh = new THREE.Mesh(headGeo(), mat);
++    const headMesh = this.headMesh = new THREE.Mesh(headGeo(), mat);
+     this.head.position.set(0, 0.58, -0.02);
+     this.head.rotation.order = 'YXZ';
+     this.pelvis.rotation.order = 'YXZ';
+     this.head.add(headMesh);
+-    this.torso.add(new THREE.Mesh(torsoGeo(), mat), this.head);
++    this.torsoMesh = new THREE.Mesh(torsoGeo(), mat);
++    this.torso.add(this.torsoMesh, this.head);
+     this.torso.rotation.order = 'YXZ';
+     this.pelvis.add(this.pelvisMesh, this.torso);
+     this.body.add(this.pelvis, this.thighL, this.thighR, this.shinL, this.shinR, this.footL, this.footR,
+@@ -781,6 +823,35 @@ export class Surfer {
+     this.loadout.board = board; this.loadout.deck = deck; this.loadout.wake = wake; this.loadout.shorts = shorts;
+   }
+ 
++  /**
++   * Skin, hair, eyes, stance, height and build (meta/src/look.ts). View only.
++   * Rebuilds the body parts, so call it from menus and run start only.
++   * Goofy mirrors the body: a mirrored regular stance is a goofy one.
++   */
++  setLook(look: RiderLook, colors: { skin: string; hair: string; eyes: string }): void {
++    const skin = new THREE.Color(colors.skin), hairC = new THREE.Color(colors.hair);
++    PAL.skin = skin.getHex();
++    PAL.skinDark = new THREE.Color(skin.r * 0.9, skin.g * 0.82, skin.b * 0.74).getHex();
++    PAL.hair = hairC.getHex();
++    PAL.hairLight = hairC.clone().offsetHSL(0, 0, 0.08).getHex();
++    PAL.eye = new THREE.Color(colors.eyes).getHex();
++    PAL.hairStyle = look.hairStyle;
++    const s = SHORTS[this.loadout.shorts]!;
++    const swap = (mesh: THREE.Mesh, g: THREE.BufferGeometry, shared = false): void => {
++      if (!shared) mesh.geometry.dispose();
++      mesh.geometry = g;
++      g.userData.built = true;
++    };
++    swap(this.pelvisMesh, pelvisGeo(s)); swap(this.thighL, thighGeo(s, -1)); swap(this.thighR, thighGeo(s, 1));
++    const shin = shinGeo(), foot = footGeo(), upper = upperGeo(), fore = foreGeo();
++    for (const [m, g] of [[this.shinL, shin], [this.footL, foot], [this.upperL, upper], [this.foreL, fore]] as const) swap(m, g);
++    for (const [m, g] of [[this.shinR, shin], [this.footR, foot], [this.upperR, upper], [this.foreR, fore]] as const) swap(m, g, true);
++    swap(this.torsoMesh, torsoGeo()); swap(this.headMesh, headGeo());
++    this.lookX = look.stance === 'goofy' ? -1 : 1;
++    this.lookH = look.height; this.lookW = look.build;
++    this.body.scale.set(this.lookX * this.lookW, this.lookH, this.lookW);
++  }
++
+   /** Pose from sim values; call once per frame with a reused object. */
+   pose(o: SurferPose): void {
+     const t = o.time;
+@@ -889,7 +960,7 @@ export class Surfer {
+     // landing squash: a quick, springy compression
+     const tl = t - this.landAt;
+     const sq = !o.air && !o.wiped && tl < 0.3 ? Math.sin(Math.PI * (tl / 0.3)) * 0.14 : 0;
+-    this.body.scale.set(1 + sq * 0.45, 1 - sq, 1 + sq * 0.45);
++    this.body.scale.set(this.lookX * this.lookW * (1 + sq * 0.45), this.lookH * (1 - sq), this.lookW * (1 + sq * 0.45));
+ 
+     this.apply(t);
+ 
+diff --git a/web/style.css b/web/style.css
+index da38e21..960275a 100644
+--- a/web/style.css
++++ b/web/style.css
+@@ -349,3 +349,22 @@ h3.out, h3.section { margin: 6px 0 0; font-size: 24px; --stroke: 4.5px; --drop:
+ @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+   #airname { top: calc(var(--top) + 20px); left: 30%; right: 30%; font-size: 19px; }
+ }
++
++/* Rider screen: preview, pickers (swatches and chips), gem badge, buy bar */
++.riderwrap { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; align-items: flex-start; width: 100%; max-width: 900px; }
++.rprev { width: 240px; height: 280px; flex: none; border-radius: 24px; border: 3px solid var(--navy);
++  background: radial-gradient(circle at 50% 30%, var(--blue-hi), var(--blue) 55%, var(--blue-lo)); box-shadow: 0 6px 0 var(--navy); }
++.pickers { display: flex; flex-direction: column; gap: 10px; width: min(560px, 100%); text-align: left; }
++.pickrow > small { display: block; margin: 0 0 4px; font-size: 15px; }
++.pickrow .stat { width: 100%; }
++.opts { display: flex; flex-wrap: wrap; gap: 8px; }
++.swatch, .pickchip { position: relative; min-height: 44px; cursor: pointer; border: 3px solid var(--navy); }
++.swatch { width: 44px; padding: 0; border-radius: 50%; background: var(--c); box-shadow: 0 3px 0 var(--navy); }
++.swatch.on { outline: 4px solid var(--sun); outline-offset: 2px; }
++.pickchip { padding: 6px 14px; border-radius: 22px; background: var(--tile); font-size: 15px; box-shadow: 0 3px 0 var(--navy); }
++.pickchip.on { background: linear-gradient(var(--sun-hi), var(--sun)); color: var(--navy); }
++.gembadge { position: absolute; top: -9px; right: -9px; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 11px;
++  background: var(--gem); border: 2px solid var(--navy); color: var(--white); font: 900 12px/18px var(--font); font-style: normal; text-align: center; }
++.gembadge.owned { min-width: 14px; width: 14px; height: 14px; padding: 0; top: -5px; right: -5px; }
++.buybar { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 12px 16px; max-width: 560px; }
++@media (max-width: 600px) { .rprev { width: 180px; height: 210px; } }

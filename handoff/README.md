@@ -1,5 +1,11 @@
 # Surf Run: web-to-Unity handoff package
 
+> **SHELVED.** The Unity port is dropped; the web game is the product
+> (`docs/ROADMAP.md`). This folder is kept because `sim/test/golden.test.ts`
+> replays its golden files on every check, which guards the determinism that
+> verified leaderboards depend on. Keep regenerating it with `npm run handoff`
+> after rule, tuning or level changes. Nothing below is scheduled work.
+
 Everything the Unity build needs to rebuild the game without re-discovering
 anything. If a number or rule is not in this folder, it is lost.
 
