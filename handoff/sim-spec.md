@@ -11,6 +11,7 @@ web repo. Names in `code style` are keys in `data/tuning.json` unless stated.
   view may render at any rate; it never changes the state.
 - All numbers are 64-bit floats (`double`). Angles are in degrees and are
   converted with `rad = deg * PI / 180` only inside `cos`.
+- `cos` is fdlibm's cos, not the platform's (section 11).
 - The only randomness is the seeded generator in section 9, used only to build
   Endless courses. Nothing in `step` is random.
 - All speeds in the tuning that end in `Offset` are relative to the current
@@ -272,9 +273,14 @@ its expected result.
 ## 11. Porting notes (where C# differs from JavaScript)
 - `round(x)` here is `floor(x + 0.5)`. C#'s `Math.Round` rounds halves to even;
   do not use it.
-- `cos` is the only library maths function in `step`. If a replay drifts by a
-  few 1e-12 and then diverges at an item edge, compare `Math.Cos` results
-  first.
+- `cos` is the only library maths function in `step`, and it must be
+  **fdlibm's cos**, not `Math.Cos`. Platform maths libraries differ in the
+  last bit (.NET on Linux disagrees with the web sim on about 3% of inputs, and
+  Android, iOS and Windows each use their own), and a one-bit drift changes
+  replay results. The web sim uses `sim/src/fdlibm.ts`; the reference C# port
+  is `port/csharp/SurfRun.Sim/Runtime/Fdlibm.cs` in the web repo. Use that
+  file. `data/cos-vectors.json` lists `[x, cos(x)]` pairs your cos must return
+  exactly; test it before the replays.
 - `mod` everywhere in this spec is the truncated remainder (the `%` operator
   of JavaScript and C#; `math.fmod` in Python), whose result takes the sign of
   the left operand. The ice angle's double-mod form makes it non-negative;

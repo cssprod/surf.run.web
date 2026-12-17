@@ -16,6 +16,7 @@ in the web repo and replace this folder.
 | Level chunks | `levels/<id>.json` | Editor script imports into level assets |
 | Campaign order | `levels/campaign.json` | Campaign, bonus and Endless pool lists |
 | Golden replays | `replays/*.json`, `replays/index.json` | Parity tests: the C# sim must reproduce each result |
+| `cos` vectors | `data/cos-vectors.json` | The sim's fdlibm `cos`; the port's `cos` must return these exact values |
 | Beta findings | `beta-findings.md` | Art and polish priorities |
 | Asset and audio list | `asset-list.md` | The art and audio contract |
 | Economy design | `../docs/economy.md` in the web repo | Ads and purchase rules for Phase 6 |
@@ -29,8 +30,15 @@ placeholder art. They are rebuilt in Unity. The web reference implementation of
 the rules is `sim/src/index.ts` and `sim/src/replay.ts`; where this package and
 that code disagree, the code and the golden replays win.
 
+## Reference C# port
+`port/csharp/` in the web repo is a C# port written from this package alone.
+It is a Unity package (`com.surfrun.sim`, no engine references) and reproduces
+every golden replay bit for bit, checkpoints included (`npm run port`). Start
+Phase 5 from it rather than porting again. See `port/csharp/README.md`.
+
 ## Suggested order for Phase 5
-1. Port `sim-spec.md` to plain C# (no MonoBehaviour), `double` throughout.
+1. Add `com.surfrun.sim` from `port/csharp/SurfRun.Sim` (or port `sim-spec.md`
+   to plain C# yourself: no MonoBehaviour, `double` throughout, fdlibm `cos`).
 2. Write the JSON importers and load `data/` and `levels/`.
 3. Run the golden replays in the Unity Test Framework. Start with
    `sunset-cove-idle` (no input), then `sunset-cove-clear`, then the rest.

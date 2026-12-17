@@ -1,0 +1,8 @@
+{
+  "name": "com.surfrun.sim",
+  "version": "0.1.0",
+  "displayName": "Surf Run Sim",
+  "description": "Engine-free Surf Run gameplay simulation, ported from the web build. Replays the web build's golden runs bit for bit.",
+  "unity": "2021.3",
+  "author": { "name": "Surf Run" }
+}

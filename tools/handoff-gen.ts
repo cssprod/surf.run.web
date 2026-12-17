@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ALL_LEVELS, BONUS, CAMPAIGN } from '../levels/index';
 import {
-  BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, buildEndless, compileLevel, createState, quantize, step,
+  BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, buildEndless, compileLevel, cos, createState, quantize, rng, step,
   type Course, type Replay, type Tuning,
 } from '../sim/src/index';
 import { ITEM_STYLE, hex } from '../web/src/items';
@@ -152,6 +152,21 @@ tutorial prompt, trick and biome toast, pause button.
 `;
 }
 
+/** Inputs and outputs of the sim's fdlibm cos, for the port's own cos (sim-spec section 11). */
+function cosVectors(): string {
+  const xs: number[] = [];
+  const DEG = Math.PI / 180;
+  for (let d = 0; d <= 150; d += 0.25) xs.push(d * DEG);
+  const r = rng(7);
+  for (let i = 0; i < 1500; i++) xs.push(r() * 150 * DEG);
+  for (let i = 0; i < 300; i++) xs.push((r() - 0.5) * 200);
+  xs.push(Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4, Math.PI, 1e-9, 0.3, 0.78125);
+  return JSON.stringify({
+    about: 'fdlibm cos as the sim computes it: [x radians, cos(x)]. The port\'s cos must return exactly these values.',
+    vectors: xs.map((x) => [x, cos(x)]),
+  }) + '\n';
+}
+
 const sha = (text: string): string => createHash('sha256').update(text).digest('hex').slice(0, 16);
 
 export function build(root: string, opts: { frozen: boolean }): string {
@@ -168,6 +183,7 @@ export function build(root: string, opts: { frozen: boolean }): string {
   for (const name of ['tuning', 'tricks', 'boards']) {
     write(`data/${name}.json`, fs.readFileSync(path.join(root, 'sim/data', `${name}.json`), 'utf8'));
   }
+  write('data/cos-vectors.json', cosVectors());
   for (const l of ALL_LEVELS) write(`levels/${l.id}.json`, fs.readFileSync(path.join(root, 'levels', `${l.id}.json`), 'utf8'));
   write('levels/campaign.json', JSON.stringify({
     campaign: CAMPAIGN.map((l) => l.id), bonus: BONUS.map((l) => l.id), endlessPool: ALL_LEVELS.map((l) => l.id),
