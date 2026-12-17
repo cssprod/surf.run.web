@@ -103,7 +103,7 @@ export interface Seg {
   s0: number; s1: number;
   /** world metres per authored metre in this segment */
   ls: number;
-  /** (waveSpeed ?? t.waveSpeed) * speedScale; Endless: endlessV0 (speed then follows endlessCurve) */
+  /** (waveSpeed ?? t.waveSpeed) * speedScale; Endless: endlessWaveSpeed * speedScale */
   speed: number;
   radius: number;
   /** radius / refRadius */
@@ -138,9 +138,9 @@ export interface Course {
   /** world metres */
   length: number;
   segs: Seg[]; items: CItem[]; biomes: Biome[];
-  /** levelSpeedStep; Endless 0 (endlessCurve) */
+  /** levelSpeedStep, or endlessSpeedStep */
   speedStep: number;
-  /** Endless: endlessD4, where the curve reaches its top speed; levels: 0 */
+  /** Endless: distance where speedCap is reached; levels: 0 */
   capDist: number;
   par: number; coinsPlaced: number; gems: number;
   /** fnv1a32 of the course string, 8 lowercase hex digits */
@@ -173,7 +173,7 @@ export interface SimState {
   points: number; coins: number; gems: number; gemMask: number;
   combo: number; comboT: number; bestCombo: number;
   lastTrick: number; lastLabel: string; prevLabel: string;
-  shield: number; foilT: number; magnetT: number; doubleT: number; nitroT: number; invulnT: number; foamT: number;
+  shield: number; foilT: number; magnetT: number; nitroT: number; invulnT: number; foamT: number;
   pushV: number; pushEnd: number;
   tubeK: number; inTube: boolean; tubeTravel: number; tubeLoops: number; tubeOpen: boolean;
   /** index of the last segment whose tube was announced, -1 */

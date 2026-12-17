@@ -1,4 +1,4 @@
-// Challenges (the level select; Endless is Play on Home): the biome cards in their theme colours with lock or the three
+// Level select: the biome cards in their theme colours with lock or the three
 // stars (Flag, Trophy, Gems), best score (or "Old best"), the gem slots and
 // what opens a locked one; then Endless, the weekly wave and the Daily
 // Challenge, open after the first run of any result (isUnlocked).
@@ -76,8 +76,8 @@ register('levels', {
       ? `<label class="stat panelrow">Head Start in Endless: ${hsDist / 1000} km <input id="hs" class="switch" type="checkbox" ${s.headStartOn ? 'checked' : ''}></label>`
       : '';
     return {
-      html: `${titleBar('Challenges')}<div class="cards">${cards}</div>
-        <h3 class="out section">Endless runs</h3><div class="cards">${more}</div>${headStart}`,
+      html: `${titleBar('Levels')}<div class="cards">${cards}</div>
+        <h3 class="out section">Endless</h3><div class="cards">${more}</div>${headStart}`,
       acts,
       mount: (root) => {
         root.querySelector<HTMLInputElement>('#hs')?.addEventListener('change', () => acts.headstart!());

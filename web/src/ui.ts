@@ -62,7 +62,6 @@ export const ICONS = {
   // power-ups: one unique shape each
   foil: '<path d="M7 4c7 2 11 8 11 16h-6C12 13 10 8 7 4z"/>',
   magnet: '<path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4z"/><path d="M6 8h4M14 8h4"/>',
-  double: '<path d="M3 9l6 7M9 9l-6 7"/><path d="M13 10a2.5 2.5 0 0 1 5 0c0 2.2-5 3.6-5 6h5.5"/>',
   nitro: '<path d="M6 13l6-6 6 6M6 19l6-6 6 6"/>',
   // tricks
   spin: '<path d="M12 16c-4.4 0-8-1.5-8-4s3.6-4 8-4 8 1.5 8 4c0 1.3-1 2.4-3 3.2"/><path d="M9 13l3 3-3 3"/>',
@@ -110,7 +109,7 @@ export function bindSliders(root: ParentNode): void {
 export const ITEM_ICON: Record<string, IconName> = {
   dollar: 'dollar', pearl: 'pearl', wax: 'wax', rock: 'rock', coral: 'coral', kelp: 'kelp', jelly: 'jelly', ice: 'ice',
   jetski: 'jetski', surfer: 'surfer', gust: 'gust', berg: 'berg', bolt: 'bolt', vent: 'vent', foil: 'foil',
-  magnet: 'magnet', nitro: 'nitro', double: 'double',
+  magnet: 'magnet', nitro: 'nitro',
 };
 export const TRICK_ICON: Record<string, IconName> = {
   Spin: 'spin', Backflip: 'flip', 'Front Flip': 'flip', 'Rail Grab': 'railgrab', 'Tail Grab': 'tailgrab', Stalefish: 'stalefish',

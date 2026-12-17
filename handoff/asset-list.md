@@ -25,7 +25,6 @@ painted sheets are cut into `web/public/art/*.webp` in the web repo.
 | `foil` | Hydro-foil fin | power | hydrofoil (code-built); editor marker #2f6bff |  |
 | `magnet` | Pelican magnet | power | magnet (owner art); editor marker #ff2f6b |  |
 | `nitro` | Nitro spray | power | rocket board (owner art); editor marker #ff9a1f |  |
-| `double` | 2x score (Endless places it) | power | purple 2x medal (code-built); editor marker #8a2be2 |  |
 | `ramp` | Ramp | launcher | ramp (code-built) |  |
 
 Hazards with `sub` (inside a tube span) are drawn as dark shapes outside the
@@ -80,7 +79,6 @@ at the mouth), the V wake behind the board, pooled spray, horizon per biome.
 | Rocket | `nitroT > 0` (rocket or lightning) |  |
 | Hover | `foilT > 0` |  |
 | Magnet | `magnetT > 0` |  |
-| Double score | `doubleT > 0` (HUD chip 2X) |  |
 | Shield bubble | `shield > 0`; pops on `SHIELD` |  |
 | Blink | `invulnT > 0` |  |
 | Foam chasing | `foamT > 0` |  |

@@ -79,8 +79,7 @@ it launches on CrazyGames, then Poki, then our own site as a PWA. The plan is
   `playtest/crawl.mjs` taps every screen at four sizes.
   `web/test/thumbs.test.ts` success rate of each air trick by touch;
   `meta/test/save-fuzz.test.ts` damaged saves; `sim/test/endless-sweep.test.ts`
-  Endless quiet stretches, reaction time before forced lane changes,
-  power-up spacing (15-25 s, no repeats), tube breathers and Daily fairness. `docs/bot-plan.md` is
+  Endless quiet stretches and Daily fairness. `docs/bot-plan.md` is
   the bug-hunt plan. Also `par.ts`, `rivals.ts`, `level-lint.ts`; `probes.ts` rule-probe levels for
   the golden replays.
 - `web/src/track.ts` local beta event log; `tools/beta-report.mjs` turns
@@ -113,11 +112,6 @@ it launches on CrazyGames, then Poki, then our own site as a PWA. The plan is
   6.5): no rule or tuning change may let the rider stay at the top doing
   tricks, or finish a level after the first by holding one side (the
   `levels` test tries every board).
-- Endless is the main run (Play on Home; the levels are "Challenges"). Its
-  pacing is generated, not authored (sim-spec 11): the speed table
-  `endlessV0..endlessV4` / `endlessD1..endlessD4`, tiers of easier chunks
-  first, a breather after every tube, and power-ups placed by time. Authored
-  power-ups are left out of Endless.
 - Coins lead to safety: no coin line leads into a hard hazard (generator step
   `unlure`, lint rule `lure`) and coins lead onto each ramp (`rampLeadIn`).
   Toasts and chips sit in the sky, never over the water ahead.

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  BOARDS, DEFAULT_TUNING as T, PI, airTicks, applyLoadout, cruiseAt, endlessSeconds, halfWidth, holdSteer, inTubeAt, lateralStep,
+  BOARDS, DEFAULT_TUNING as T, PI, airTicks, applyLoadout, cruiseAt, halfWidth, holdSteer, inTubeAt, lateralStep,
   lipArcX, loopTicks, loopX, noLaunchAt, slideP, slideStrength, tiltAt, tubeK, tubeRadius, verticalStep, wallFrac,
   type Course, type Seg,
 } from '../src/index';
@@ -231,28 +231,15 @@ describe('cruiseAt (sim-spec 6.3)', () => {
     expect(cruiseAt(400, s, c, T)).toBe(43.5);
     expect(cruiseAt(1e6, s, c, T)).toBe(T.speedCap);
   });
-  it('Endless: the curve table, straight lines between points read once per 400 m, flat after the last', () => {
-    const s = seg({ speed: T.endlessV0 });
-    const c = course({ endless: true, speedStep: 0, capDist: T.endlessD4, segs: [s] });
+  it('Endless: 35 + 2.5 per 400 m to 70 at 5600 m, then +1 per 1000 m to 80', () => {
+    const s = seg({ speed: T.endlessWaveSpeed * T.speedScale });
+    const c = course({ endless: true, speedStep: T.endlessSpeedStep, capDist: 5600, segs: [s] });
     expect(cruiseAt(0, s, c, T)).toBe(35);
-    expect(cruiseAt(399, s, c, T)).toBe(35);
-    expect(cruiseAt(400, s, c, T)).toBe(38.75);
-    expect(cruiseAt(1600, s, c, T)).toBe(50);
-    expect(cruiseAt(2800, s, c, T)).toBe(56);
-    expect(cruiseAt(4000, s, c, T)).toBe(62);
-    expect(cruiseAt(7600, s, c, T)).toBe(72);
-    expect(cruiseAt(11199, s, c, T)).toBeCloseTo(79.111, 3);
-    expect(cruiseAt(11200, s, c, T)).toBe(80);
-    expect(cruiseAt(1e6, s, c, T)).toBe(T.endlessV4);
-  });
-  it('Endless: quick ramp, top speed near three minutes in', () => {
-    const c = course({ endless: true, speedStep: 0, capDist: T.endlessD4 });
-    // seconds to each point at cruise (the curve is flat inside each 400 m step)
-    const secTo = (d: number): number => endlessSeconds(0, d, T);
-    expect(secTo(T.endlessD1)).toBeLessThan(45);
-    expect(secTo(T.endlessD4)).toBeGreaterThan(160);
-    expect(secTo(T.endlessD4)).toBeLessThan(200);
-    for (let x = 0; x < 20000; x += 400) expect(cruiseAt(x + 400, seg(), c, T)).toBeGreaterThanOrEqual(cruiseAt(x, seg(), c, T));
+    expect(cruiseAt(5599, s, c, T)).toBe(67.5);
+    expect(cruiseAt(5600, s, c, T)).toBe(70);
+    expect(cruiseAt(6599, s, c, T)).toBe(70);
+    expect(cruiseAt(6600, s, c, T)).toBe(71);
+    expect(cruiseAt(1e6, s, c, T)).toBe(T.speedMax);
   });
 });
 

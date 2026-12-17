@@ -122,7 +122,7 @@ export function touch(st: SimState, it: CItem, idx: number, ctx: TouchCtx, t: Tu
   const top = st.h + (ducking ? t.crouchHeight : t.standHeight);
 
   switch (it.t) {
-    case 'dollar': case 'pearl': case 'wax': case 'foil': case 'magnet': case 'double': case 'nitro': {
+    case 'dollar': case 'pearl': case 'wax': case 'foil': case 'magnet': case 'nitro': {
       const picked = (st.magnetT > 0 && d <= t.magnetRadius) ||
         (it.air ? d <= t.airPickHalfWidth / sc && st.h >= t.airPickMinH : d <= t.pickHalfWidth / sc && st.h <= t.pickMaxH);
       if (!picked) return false;
@@ -147,7 +147,6 @@ export function touch(st: SimState, it: CItem, idx: number, ctx: TouchCtx, t: Tu
         else st.points += t.waxFullScore;
       } else if (it.t === 'foil') st.foilT = t.foilTime;
       else if (it.t === 'magnet') st.magnetT = t.magnetTime;
-      else if (it.t === 'double') st.doubleT = t.doubleTime;
       else {
         st.nitroT = t.nitroTime;
         st.ev |= EV.BOOST;

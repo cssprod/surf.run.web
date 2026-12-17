@@ -24,7 +24,7 @@ const SLOTS = [-2, -1, 0, 1, 2].map((j) => (j * 2 * T.hitHalfWidth) / W);
 /** tube lead in authored metres (tube room, sim-spec 4.2) */
 const LEAD = T.tubeLead / T.lengthScale;
 const KEY = 'surfrun.custom';
-const PICKUPS = new Set(['dollar', 'pearl', 'wax', 'foil', 'magnet', 'nitro', 'double']);
+const PICKUPS = new Set(['dollar', 'pearl', 'wax', 'foil', 'magnet', 'nitro']);
 const HAZARDS = new Set(['rock', 'coral', 'kelp', 'ice', 'surfer', 'jetski', 'jelly']);
 
 const $ = <T extends HTMLElement = HTMLInputElement>(id: string): T => document.getElementById(id) as T;

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   BOARDS, DEFAULT_TUNING, airName, EV, NO_INPUT, Recorder, STOCK, TRICKS, airTicks, applyLoadout, buildEndless, comboMult,
-  compileLevel, createState, cruiseAt, decodeFrames, tierPool, fnv1a32, halfWidth, hex8, holdSteer, itemX, quantize,
+  compileLevel, createState, cruiseAt, decodeFrames, fnv1a32, halfWidth, hex8, holdSteer, itemX, quantize,
   replayMatches, runReplay, score, step, summarize, lipArcX, wallFrac,
   type CItem, type Chunk, type Course, type Input, type Item, type LegacyLevel, type LevelData, type SimState, type Tuning,
 } from '../src/index';
@@ -280,12 +280,12 @@ describe('6.3 forward speed', () => {
     expect(r.end.v).toBeGreaterThan(42 * 1.4);
     expect(r.end.topSpeed).toBe(Math.max(...r.states.map((s) => s.v)));
   });
-  it('cruiseAt: Endless follows the speed curve table in steps', () => {
+  it('cruiseAt: Endless overdrive past capDist', () => {
     const seg = { id: '', biome: 0, s0: 0, s1: 1e6, ls: 3.5, speed: 35, radius: 4, scale: 1, close0: -1, close1: -1, tubeLoops: 0 };
-    const ce = { endless: true, speedStep: 0, capDist: 11200 } as Course;
+    const ce = { endless: true, speedStep: 2.5, capDist: 5600 } as Course;
     expect(cruiseAt(0, seg, ce, T)).toBe(35);
-    expect(cruiseAt(1599, seg, ce, T)).toBe(46.25);
-    expect(cruiseAt(1600, seg, ce, T)).toBe(50);
+    expect(cruiseAt(5599, seg, ce, T)).toBe(67.5);
+    expect(cruiseAt(5600, seg, ce, T)).toBe(70);
     expect(cruiseAt(7700, seg, ce, T)).toBe(72);
     expect(cruiseAt(1e6, seg, ce, T)).toBe(80);
   });
@@ -584,19 +584,6 @@ describe('7 items', () => {
     expect(count(r, EV.PICKUP)).toBe(7);
     const r2 = play(one([{ t: 'dollar', s: 80, x: fx(1.39) }, { t: 'dollar', s: 90, x: fx(1.41) }]), idle, T, { until: (s) => s.s > 100 * LS });
     expect(r2.end.coins).toBe(1);
-  });
-  it('double: doubleTime of double score; points gained on those ticks count twice (not coins or distance)', () => {
-    const plain = play(one([{ t: 'pearl', s: 30, x: 0 }, { t: 'dollar', s: 32, x: 0 }]), idle, T, { until: (s) => s.s > 150 }).end;
-    const r = play(one([{ t: 'double', s: 10, x: 0 }, { t: 'pearl', s: 30, x: 0 }, { t: 'dollar', s: 32, x: 0 }]), idle, T, { until: (s) => s.s > 150 });
-    expect(plain.points).toBe(T.gemScore);
-    expect(r.end.points).toBe(2 * T.gemScore);
-    expect(r.end.coins).toBe(plain.coins);
-    const got = r.states.findIndex((st) => st.doubleT > 0);
-    expect(r.states[got]!.doubleT).toBe(T.doubleTime);
-    // it runs out: a pearl after doubleTime counts once
-    const late = 10 + (T.doubleTime + 1) * 42;
-    const r2 = play(one([{ t: 'double', s: 10, x: 0 }, { t: 'pearl', s: late / LS, x: 0 }], { length: late / LS + 20 }), idle, T, { until: (s) => s.s > late + 20 });
-    expect(r2.end.points).toBe(T.gemScore);
   });
   it('magnet picks within magnetRadius at any height; air pickups need h >= airPickMinH', () => {
     const c = one([{ t: 'magnet', s: 10, x: 0 }, { t: 'dollar', s: 20, x: fx(7.9) }, { t: 'dollar', s: 30, x: fx(8.1) }]);
@@ -1130,22 +1117,7 @@ describe('11 Endless', () => {
     expect(x).toEqual(y);
     expect(buildEndless(pool, 43, T, { total: 20000, campaign: 2 }).hash).not.toBe(x.hash);
     expect(x.length).toBeGreaterThanOrEqual(20000);
-    expect([x.endless, x.speedStep, x.capDist, x.id]).toEqual([true, 0, T.endlessD4, 'endless']);
-  });
-  it('tiers: section 0 draws every chunk, section n the easiest ceil(count * frac) in file order', () => {
-    const ch = (id: string, hz: number): Chunk => ({ id, length: 100, items: Array.from({ length: hz }, (_, i) => ({ t: 'rock', s: 10 + i, x: 0 })) });
-    const p = [ch('a', 4), ch('b', 1), ch('c', 3), ch('d', 0)];
-    expect(tierPool(p, 0, T).map((c) => c.id)).toEqual(['a', 'b', 'c', 'd']);
-    expect(tierPool(p, 1, T).map((c) => c.id)).toEqual(['b', 'd']); // 0.5
-    expect(tierPool(p, 2, T).map((c) => c.id)).toEqual(['b', 'c', 'd']); // 0.75
-    expect(tierPool(p, 3, T).map((c) => c.id)).toEqual(['a', 'b', 'c', 'd']);
-    expect(tierPool([ch('x', 2)], 1, T).map((c) => c.id)).toEqual(['x']);
-  });
-  it('authored power-ups and prompts are left out; generated power-ups and their lead-in coins are in', () => {
-    const c = buildEndless(pool, 9, T, { total: 20000, campaign: 2 });
-    const pw = c.items.filter((i) => ['magnet', 'foil', 'nitro', 'wax', 'double'].includes(i.t));
-    expect(pw.length).toBeGreaterThan(10);
-    for (const p of pw) expect(c.items.filter((i) => i.t === 'dollar' && i.x === p.x && i.s < p.s && i.s >= p.s - 30.01).length).toBeGreaterThanOrEqual(T.endlessPowerLead);
+    expect([x.endless, x.speedStep, x.capDist, x.id]).toEqual([true, T.endlessSpeedStep, 5600, 'endless']);
   });
   it('starts in the first biome with a transition; sections never repeat a biome; bonus biome only from the fourth', () => {
     const c = buildEndless(pool, 7, T, { total: 40000, campaign: 2 });
@@ -1155,7 +1127,7 @@ describe('11 Endless', () => {
     const bs = sections.map((g) => g.biome);
     for (let i = 1; i < bs.length; i++) expect(bs[i]).not.toBe(bs[i - 1]);
     expect(bs.slice(0, T.endlessBonusFromBiome).every((b) => b < 2)).toBe(true);
-    expect(c.segs.every((g) => g.speed === T.endlessV0)).toBe(true);
+    expect(c.segs.every((g) => g.speed === T.endlessWaveSpeed * T.speedScale)).toBe(true);
     expect(c.segs.some((g) => g.id === 'a0')).toBe(false); // weight 0 never
     expect(c.items.some((i) => i.t === 'prompt')).toBe(false);
     expect(c.items.filter((i) => i.t === 'pearl').every((i) => i.gem === -1)).toBe(true);
@@ -1232,16 +1204,13 @@ describe('12 boards, upgrades, head start', () => {
   it('head start: begins at the first chunk border at or past startDist, at that speed, with a rocket', () => {
     const t = applyLoadout(T, BOARDS[0]!, { 'up.headstart': 1 }, 1, 1);
     expect(t.startDist).toBeGreaterThan(0);
-    const lv = level(Array.from({ length: 6 }, () => ({ length: 400, items: [{ t: 'dollar', s: 10, x: 0 }] })));
-    const c = compileLevel(lv, t);
+    const c = compileLevel(level(Array.from({ length: 6 }, () => ({ length: 400, items: [{ t: 'dollar', s: 10, x: 0 }] }))), t);
     const st = createState(c, t);
     const seg = c.segs.findIndex((g) => g.s0 >= t.startDist);
     expect([st.seg, st.s]).toEqual([seg, c.segs[seg]!.s0]);
     expect(st.speedLevel).toBe(Math.floor(st.s / T.speedStepDist));
     expect(st.v).toBe(cruiseAt(st.s, c.segs[seg]!, c, t));
-    // the rocket of the head start is Endless only (6.0); this is a level
-    expect(st.nitroT).toBe(0);
-    expect(createState(buildEndless([lv], 3, t, { total: 8000 }), t).nitroT).toBe(t.headStartTime);
+    expect(st.nitroT).toBe(t.headStartTime);
     expect(c.items[st.nextItem]!.s).toBeGreaterThanOrEqual(st.s);
     expect(c.items[st.nextItem - 1]!.s).toBeLessThan(st.s);
     const r = play(c, idle, t, { max: 5 });

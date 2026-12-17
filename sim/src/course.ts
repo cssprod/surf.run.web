@@ -1,7 +1,7 @@
 // Level compile and the Endless builder (sim-spec sections 4.2 and 11).
 // Runs once per course, never per tick. Pure: the only randomness is the
 // seeded generator of hash.ts.
-import { halfWidth, loopX, cruiseAt, endlessCurve } from './lateral';
+import { halfWidth, loopX, cruiseAt } from './lateral';
 import { fnv1a32, hex8, rng } from './hash';
 import type {
   Biome, CItem, Chunk, Course, EndlessOpts, Item, LegacyLevel, LevelData, Seg, Tuning,
@@ -10,13 +10,6 @@ import { DEFAULT_TUNING } from './types';
 
 /** Ids that become `sub` (harmless) inside a tube span, exit included (sim-spec 4.2). */
 const SUB_IDS = new Set(['rock', 'coral', 'kelp', 'ice', 'surfer', 'jetski', 'jelly']);
-/** Ids that make an Endless chunk harder (tiers) and that a breather clears (sim-spec 11). */
-const HARD_IDS = new Set(['rock', 'coral', 'kelp', 'ice', 'surfer', 'jetski', 'jelly', 'berg', 'bolt', 'gust']);
-/** Hazards whose sideways position moves: they block every lane for a power-up (sim-spec 11). */
-const MOVER_IDS = new Set(['ice', 'surfer', 'jetski', 'berg', 'gust']);
-/** Power-ups the Endless generator places, in draw order; authored ones are left out of Endless (sim-spec 11). */
-export const ENDLESS_POWERS: readonly string[] = Object.freeze(['magnet', 'foil', 'nitro', 'wax', 'double']);
-const POWER_IDS = new Set(ENDLESS_POWERS);
 /** Most pearls a level may number (`gemMask` is 32-bit; sim-spec 4.2). */
 const MAX_GEMS = 30;
 
@@ -102,7 +95,7 @@ function lay(laid: Laid[], t: Tuning): { segs: Seg[]; items: CItem[]; length: nu
     });
     const sg = L.mirror ? -1 : 1;
     for (const it of c.items) {
-      if (L.endless && (it.t === 'prompt' || POWER_IDS.has(it.t))) continue;
+      if (L.endless && it.t === 'prompt') continue;
       const s = s0 + it.s * ls;
       let push = it.push ?? 0;
       let len = it.len ?? 0;
@@ -136,11 +129,8 @@ function courseHash(segs: Seg[], items: CItem[]): string {
 
 function finishCourse(
   id: string, endless: boolean, laid: Laid[], biomes: Biome[], t: Tuning, speedStep: number, capDist: number, par: number,
-  post?: (segs: Seg[], items: CItem[], length: number) => CItem[],
 ): Course {
-  const laidOut = lay(laid, t);
-  const { segs, length } = laidOut;
-  const items = post ? post(segs, laidOut.items, length) : laidOut.items;
+  const { segs, items, length } = lay(laid, t);
   const gems = items.filter((i) => i.t === 'pearl');
   if (!endless) {
     const seen = new Set<number>();
@@ -182,7 +172,7 @@ function transitionChunk(n: number, t: Tuning): Chunk {
 /**
  * Generated tube chunk of section 11 step 4 (length 130, span [30, 100]). The
  * span is 70 authored m so that it lasts 1.6 Longboard standing loops even at
- * endlessV4 (a 60 m span lasted only 1.49 at 80 m/s, below the guarantee).
+ * speedMax (a 60 m span lasted only 1.49 at 80 m/s, below the guarantee).
  */
 function tubeChunk(count: number, side: number, ls: number, cruise: number, t: Tuning): Chunk {
   const W = halfWidth(t);
@@ -194,134 +184,18 @@ function tubeChunk(count: number, side: number, ls: number, cruise: number, t: T
   return { id: `tube-${count}`, length: 130, closeOut: [30, 100], items };
 }
 
-/** Seconds at Endless cruise speed from `s0` to `s1` (exact: the curve is flat within each speed step). */
-export function endlessSeconds(s0: number, s1: number, t: Tuning): number {
-  let s = s0;
-  let sec = 0;
-  while (s < s1) {
-    if (!(t.speedStepDist > 0)) throw new Error('endlessSeconds: speedStepDist must be > 0');
-    const edge = Math.min(s1, (Math.floor(s / t.speedStepDist) + 1) * t.speedStepDist);
-    sec += (edge - s) / endlessCurve(s, t);
-    s = edge;
-  }
-  return sec;
-}
-
-/** World distance reached `sec` seconds after `s0` at Endless cruise speed (the inverse of `endlessSeconds`). */
-export function endlessAhead(s0: number, sec: number, t: Tuning): number {
-  if (!(sec >= 0 && s0 >= 0)) throw new Error(`endlessAhead: bad input ${s0}, ${sec} (a tuning without the Endless keys?)`);
-  let s = s0;
-  let left = sec;
-  for (;;) {
-    const v = endlessCurve(s, t);
-    if (!(v > 0)) throw new Error(`endlessAhead: Endless speed ${v} at ${s} m (a tuning without the speed table?)`);
-    const edge = (Math.floor(s / t.speedStepDist) + 1) * t.speedStepDist;
-    const need = (edge - s) / v;
-    if (need >= left) return s + left * v;
-    left -= need;
-    s = edge;
-  }
-}
-
-/** Hard items per authored metre: the tier order of a chunk (sim-spec 11). */
-const hardness = (c: Chunk): number => c.items.filter((it) => HARD_IDS.has(it.t)).length / c.length;
-
-/**
- * The chunks section `n` may draw from (sim-spec 11, tiers): all of them in
- * section 0 (the tutorial), else the easiest `ceil(count * frac)` (at least
- * one), `frac = min(1, endlessTierStart + (n - 1) * endlessTierStep)`, kept
- * in file order. Ties keep file order.
- */
-export function tierPool(pool: Chunk[], n: number, t: Tuning): Chunk[] {
-  if (n === 0) return pool;
-  const frac = Math.min(1, t.endlessTierStart + (n - 1) * t.endlessTierStep);
-  const k = Math.max(1, Math.ceil(pool.length * frac));
-  if (k >= pool.length) return pool;
-  const order = pool.map((c, i) => ({ i, h: hardness(c) })).sort((p, q) => p.h - q.h || p.i - q.i);
-  const keep = new Set(order.slice(0, k).map((o) => o.i));
-  return pool.filter((_, i) => keep.has(i));
-}
-
-const mkItem = (t: string, s: number, x: number): CItem => ({
-  t, s, x, air: false, h: 0, text: '', push: 0, len: 0, leap: false, gem: -1, sub: false,
-});
-
-/** Lanes a power-up may sit in, as fractions of floorHalf, in the order tried (fixed shape). */
-const POWER_LANES = [0, -0.45, 0.45, -0.8, 0.8];
-/** Metres between the lead-in coins of a power-up, and the search step along the course (fixed shape). */
-const POWER_COIN_GAP = 6;
-const POWER_SEARCH = 10;
-
-/**
- * Breathers and power-ups (sim-spec 11, steps 5 and 6), on the laid-out
- * Endless items: clear every hard item for `endlessBreather` seconds after
- * each tube exit, then place a power-up every endlessPowerMin..endlessPowerMax
- * seconds, never the same twice in a row, on a free lane led in by a line of
- * `endlessPowerLead` coins.
- */
-function breathersAndPowers(segs: Seg[], laidItems: CItem[], length: number, next: () => number, t: Tuning): CItem[] {
-  const clear: Array<[number, number]> = [];
-  for (const g of segs) if (g.close0 >= 0) clear.push([g.close1, endlessAhead(g.close1, t.endlessBreather, t)]);
-  const items = laidItems.filter((it) => it.sub || !HARD_IDS.has(it.t) || !clear.some(([a, b]) => it.s > a && it.s <= b));
-
-  const a = t.floorHalf;
-  const lead = t.endlessPowerLead * POWER_COIN_GAP;
-  const blockers = items.filter((it) => !it.sub && (HARD_IDS.has(it.t) || it.t === 'ramp' || it.t === 'vent'));
-  const tubes = segs.filter((g) => g.close0 >= 0).map((g) => [g.close0, g.close1] as const);
-  const free = (s: number, x: number): boolean => {
-    const ahead = 0.5 * endlessCurve(s, t);
-    if (s - lead < 0 || s > length - t.tubeLead) return false;
-    // not in a tube, its lead-in coins neither (right after the exit, in the breather, is the best place)
-    if (tubes.some(([p, q]) => s + ahead > p && s - lead < q)) return false;
-    for (const b of blockers) {
-      if (b.s < s - lead - ahead || b.s > s + ahead) continue;
-      if (MOVER_IDS.has(b.t) || b.t === 'ramp' || b.t === 'vent') return false;
-      if (Math.abs(b.x - x) < 2.5) return false;
-    }
-    return true;
-  };
-
-  const added: CItem[] = [];
-  let prevS = 0;
-  let last = '';
-  for (;;) {
-    const lo = endlessAhead(prevS, t.endlessPowerMin, t);
-    const hi = endlessAhead(prevS, t.endlessPowerMax, t);
-    if (hi > length - t.tubeLead) break;
-    const want = endlessAhead(prevS, t.endlessPowerMin + next() * (t.endlessPowerMax - t.endlessPowerMin), t);
-    const kinds = ENDLESS_POWERS.filter((k) => k !== last);
-    const kind = kinds[Math.floor(next() * kinds.length)]!;
-    let at = -1;
-    let x = 0;
-    // try want, then want +- 10, +- 20, ... inside [lo, hi]
-    for (let k = 0; at < 0 && (want + k * POWER_SEARCH <= hi || want - k * POWER_SEARCH >= lo); k++) {
-      for (const s of k === 0 ? [want] : [want + k * POWER_SEARCH, want - k * POWER_SEARCH]) {
-        if (s < lo || s > hi) continue;
-        const lane = POWER_LANES.find((f) => free(s, f * a));
-        if (lane !== undefined) { at = s; x = lane * a; break; }
-      }
-    }
-    if (at < 0) { prevS = hi; continue; }
-    added.push(mkItem(kind, at, x));
-    for (let k = 1; k <= t.endlessPowerLead; k++) added.push(mkItem('dollar', at - k * POWER_COIN_GAP, x));
-    last = kind;
-    prevS = at;
-  }
-  return [...items, ...added].sort((p, q) => p.s - q.s);
-}
-
 /** One long seeded course from the level pool (`ALL_LEVELS`). */
 export function buildEndless(levels: LevelData[], seed: number, t: Tuning = DEFAULT_TUNING, opts: EndlessOpts = {}): Course {
   const pool2 = levels.map((l) => asFormat2(l, t));
   if (pool2.length === 0) throw new Error('buildEndless: no levels');
   const total = opts.total ?? t.endlessTotal;
   const campaign = Math.max(1, Math.min(pool2.length, opts.campaign ?? pool2.length));
-  const speed = t.endlessV0;
-  const capDist = t.endlessD4;
+  const speed = t.endlessWaveSpeed * t.speedScale;
+  const capDist = t.speedStepDist * Math.ceil((t.speedCap - speed) / t.endlessSpeedStep);
   // a stand-in course for cruiseAt while laying chunks (speed depends only on D)
   const probeSeg: Seg = { id: '', biome: 0, s0: 0, s1: 0, ls: 1, speed, radius: t.refRadius, scale: 1, close0: -1, close1: -1, tubeLoops: 0 };
   const probe: Course = {
-    id: '', endless: true, length: 0, segs: [probeSeg], items: [], biomes: [], speedStep: 0, capDist,
+    id: '', endless: true, length: 0, segs: [probeSeg], items: [], biomes: [], speedStep: t.endlessSpeedStep, capDist,
     par: 0, coinsPlaced: 0, gems: 0, hash: '',
   };
   const lsAt = (D: number, c: Chunk): number => {
@@ -351,9 +225,8 @@ export function buildEndless(levels: LevelData[], seed: number, t: Tuning = DEFA
     if (n === 0) b = 0;
     else if (b === prev) b = b + 1 < m ? b + 1 : lo;
     prev = b;
-    const all = pool2[b]!.chunks.filter((c) => (c.weight ?? 1) > 0);
-    if (all.length === 0) throw new Error(`buildEndless: level ${pool2[b]!.id} has no chunk with weight > 0`);
-    const pool = tierPool(all, n, t);
+    const pool = pool2[b]!.chunks.filter((c) => (c.weight ?? 1) > 0);
+    if (pool.length === 0) throw new Error(`buildEndless: level ${pool2[b]!.id} has no chunk with weight > 0`);
     const sum = pool.reduce((acc, c) => acc + (c.weight ?? 1), 0);
     const side = n % 2 === 0 ? 1 : -1;
 
@@ -371,13 +244,10 @@ export function buildEndless(levels: LevelData[], seed: number, t: Tuning = DEFA
       if (!found) pick = 0;
       let chunk: Chunk = pool[pick]!;
       if (hasSpan(chunk) && S - lastTube < t.endlessTubeMinGap) {
-        let swapped = false;
         for (let j = 1; j < pool.length; j++) {
           const c = pool[(pick + j) % pool.length]!;
-          if (!hasSpan(c)) { chunk = c; swapped = true; break; }
+          if (!hasSpan(c)) { chunk = c; break; }
         }
-        // every chunk of the tier has a tube: the first tube-free chunk of the whole level
-        if (!swapped) chunk = all.find((c) => !hasSpan(c)) ?? chunk;
       } else if (!hasSpan(chunk) && S - lastTube > t.endlessTubeMaxGap) {
         const withTube = pool.find(hasSpan);
         if (withTube) chunk = withTube;
@@ -393,6 +263,5 @@ export function buildEndless(levels: LevelData[], seed: number, t: Tuning = DEFA
       add(placed, b, mirror);
     }
   }
-  return finishCourse('endless', true, laid, pool2.map(biomeOf), t, 0, capDist, 0,
-    (segs, items, length) => breathersAndPowers(segs, items, length, next, t));
+  return finishCourse('endless', true, laid, pool2.map(biomeOf), t, t.endlessSpeedStep, capDist, 0);
 }

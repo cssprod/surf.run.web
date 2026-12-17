@@ -61,7 +61,7 @@ export class Hud {
     $('pause').innerHTML = icon('pause', 'fill');
     this.el.shield.innerHTML = icon('shield');
     const powers = $('powers');
-    const mk = (cls: string, ic: 'foil' | 'magnet' | 'nitro' | 'double', label: string): Power => {
+    const mk = (cls: string, ic: 'foil' | 'magnet' | 'nitro', label: string): Power => {
       const el = document.createElement('span');
       el.className = `chip ${cls}`;
       el.hidden = true;
@@ -69,7 +69,7 @@ export class Hud {
       powers.appendChild(el);
       return { el, text: el.lastElementChild as HTMLElement, shown: false, secs: -1, label };
     };
-    this.powers = [mk('foil', 'foil', 'HOVER'), mk('magnet', 'magnet', 'MAGNET'), mk('boost', 'nitro', 'ROCKET'), mk('double', 'double', '2X')];
+    this.powers = [mk('foil', 'foil', 'HOVER'), mk('magnet', 'magnet', 'MAGNET'), mk('boost', 'nitro', 'ROCKET')];
     this.chipEls = [];
     for (let i = 0; i < CHIP_UI.max; i++) {
       const el = document.createElement('span');
@@ -146,7 +146,6 @@ export class Hud {
     this.power(this.powers[0]!, st.mode === 'ride' || st.mode === 'air' ? st.foilT : 0);
     this.power(this.powers[1]!, st.magnetT);
     this.power(this.powers[2]!, st.nitroT);
-    this.power(this.powers[3]!, st.doubleT);
 
     // warning chips
     const n = warnChips(st, c, t, this.chips);

@@ -21,7 +21,7 @@ describe('tuning.json', () => {
         want[k!] = Number(v);
       }
     }
-    expect(Object.keys(want).length).toBe(153);
+    expect(Object.keys(want).length).toBe(142);
     expect(T).toEqual(want);
     expect(Object.keys(T)).toEqual(Object.keys(want));
   });
@@ -68,7 +68,7 @@ describe('loadout (sim-spec 12)', () => {
     expect(t.steerSpeed).toBe(T.steerSpeed * fish.turn);
     expect(t.landToleranceDeg).toBe(T.landToleranceDeg * fish.land);
     expect([t.jumpVy, t.lipVy, t.rampVy, t.ventVy]).toEqual([T.jumpVy, T.lipVy, T.rampVy, T.ventVy].map((v) => v * fish.pop));
-    expect([t.startShields, t.shieldMax, t.startDist, t.headStartTime]).toEqual([2, 2, 2000, 3]);
+    expect([t.startShields, t.shieldMax, t.startDist, t.headStartTime]).toEqual([2, 2, 2000, 2]);
     expect(t.magnetTime).toBe(T.magnetTime);
     expect([t.trickLevel, t.grabIndex]).toEqual([7, 2]);
     expect(T.steerSpeed).toBe(15); // the default is not touched

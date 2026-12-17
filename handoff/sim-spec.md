@@ -244,7 +244,7 @@ interface SimState {
   points: number; coins: number; gems: number; gemMask: number;
   combo: number; comboT: number; bestCombo: number;
   lastTrick: number; lastLabel: string; prevLabel: string;
-  shield: number; foilT: number; magnetT: number; doubleT: number; nitroT: number; invulnT: number; foamT: number;
+  shield: number; foilT: number; magnetT: number; nitroT: number; invulnT: number; foamT: number;
   pushV: number; pushEnd: number;
   tubeK: number; inTube: boolean; tubeTravel: number; tubeLoops: number; tubeOpen: boolean;
   tubeWarned: number;            // index of the last segment whose tube was announced, -1
@@ -266,8 +266,7 @@ const EV = { LAUNCH: 1, LAND: 2, WIPE: 4, FINISH: 8, PICKUP: 16, STUMBLE: 32, SH
 ```
 `createState(course, t)`: everything 0, `''`, `false` or -1 (`leapItem`,
 `tubeWarned`), except `mode = 'ride'`, `spinDir = 1`,
-`shield = startShields` (0), `nitroT = course.endless ? headStartTime : 0`
-(2: every Endless run opens on the rocket; levels never do), and the start
+`shield = startShields` (0), `nitroT = headStartTime` (0), and the start
 point: `s` = 0, or, when `startDist > 0` (0), the `s0` of the first segment
 with `s0 >= startDist` (the last segment if there is none); `seg` that
 segment; `nextItem` the first item with `item.s >= s`;
@@ -290,7 +289,7 @@ tick ends there:** return the state at once; nothing later in the tick runs
 1. While `s >= segs[seg].s1` and a next segment exists: `seg += 1`.
 2. `scale`, `tubeK`, `inTube`, `noLaunch`, `slide` from section 3.2 with the
    current `s`.
-3. `foilT`, `magnetT`, `doubleT`, `invulnT`, `foamT`, `duckT`, `duckCd` each fall by `dt`
+3. `foilT`, `magnetT`, `invulnT`, `foamT`, `duckT`, `duckCd` each fall by `dt`
    to a floor of 0. `nitroT` likewise; on the tick it reaches 0 from above,
    `invulnT = max(invulnT, nitroGrace)` (1).
 4. `push = (s < pushEnd and tubeK == 0) ? pushV : 0`. Wind and bergs do not
@@ -326,20 +325,11 @@ tick later is a plain hop.
 ### 6.3 Forward speed
 ```
 steps  = floor(s / speedStepDist)                         // speedStepDist 400
-levels:  cruise = min(speedCap, segs[seg].speed + steps * course.speedStep)   // levelSpeedStep 1.5, speedCap 70
-Endless: cruise = endlessCurve(s)
-endlessCurve(s):                                          // the Endless speed table
-    q = steps * speedStepDist
-    points (0, endlessV0), (endlessD1, endlessV1), .., (endlessD4, endlessV4)
-         = (0, 35), (1600, 50), (4000, 62), (7600, 72), (11200, 80)
-    q >= endlessD4: endlessV4
-    else, with (d0, v0) the last point at or below q and (d1, v1) the next:
-         v0 + (v1 - v0) * (q - d0) / (d1 - d0)
+base   = segs[seg].speed + steps * course.speedStep       // levelSpeedStep 1.5, endlessSpeedStep 2.5
+cruise = min(speedCap, base)                              // speedCap 70
+if course.endless and base >= speedCap and s > course.capDist:
+    cruise = min(speedMax, speedCap + floor((s - course.capDist) / overdriveDist) * overdriveStep)   // 80, 1000, 1
 ```
-Speed is flat inside each 400 m step, so the time between two distances at
-cruise is an exact sum (`endlessSeconds(s0, s1)`, with its inverse
-`endlessAhead(s0, sec)`, used by the generator of section 11). The table
-reaches 50 m/s about 38 s into a run and its top, 80 m/s, about 3 min in.
 If `steps > speedLevel`: `speedLevel = steps`, set `SPEEDUP`.
 `target = cruise * (nitroT > 0 ? nitroMul : 1)` (1.5).
 `v += (target - v) * min(1, speedRelax * dt)` (1.2). `topSpeed = max(topSpeed, v)`.
@@ -500,12 +490,6 @@ so a revive does not meet it again.
 If `s >= course.length` and the mode is `ride` or `air`: `mode = 'done'`,
 `points += finishBonus` (500), set `FINISH`.
 
-### 6.12 Double score
-With `p0` the `points` of the state the tick started from: if `doubleT > 0`
-and `points > p0`, then `points += points - p0`. Ticks that ended earlier (a
-wipeout or a soft hit that returned) are not doubled. Coins and distance are
-not points, so 2x doubles tricks, loops, feats, smashes, pearls and bonuses.
-
 ## 7. Items
 All tests are made on the tick the rider passes the item. An item with `sub`
 does nothing at all (the wave has rolled over it; the view draws it as a dark
@@ -543,7 +527,6 @@ happens.
 | `wax` (code-built) | pick: if `shield < shieldMax` (1) then `shield += 1`, else `points += waxFullScore` (100) | |
 | `foil` (code-built) | pick: `foilT = foilTime` (6): hover | |
 | `magnet` | pick: `magnetT = magnetTime` (8) | |
-| `double` (2x badge) | pick: `doubleT = doubleTime` (10): double score (6.12). Placed by the Endless generator only | |
 | `nitro` (rocket board) | pick: `nitroT = nitroTime` (3), set `BOOST` | |
 | `rock` | `d <= hitHalfWidth` (1.0) on the water, height `rockHeight` (1.2): hard hit `rock`. A hop clears it | smash |
 | `coral` (buoy) | same, height `coralHeight` (2.4): hard hit `coral`. Go round, or clear it from a ramp or lip | smash |
@@ -1071,10 +1054,12 @@ pool for Endless and the Daily Challenge; the handoff package writes it out as
 campaign biomes (5; default all; clamped to 1 .. `levels.length`), `total`
 defaults to `endlessTotal` (60000 world metres). `levels` may also hold
 format 1 files (converted as in 4.2). `course.id = 'endless'`,
-`course.endless = true`, `speedStep = 0`, every segment's `speed` is
-`endlessV0` (35 m/s: chunk wave speeds are ignored, speed never drops at a
-biome change; the cruise speed is the table `endlessCurve` of 6.3), and
-`capDist = endlessD4` (11200, where the table reaches its top).
+`course.endless = true`, `speedStep = endlessSpeedStep`, every
+segment's `speed` is `endlessWaveSpeed * speedScale` (10, so 35 m/s: chunk
+wave speeds are ignored, speed never drops at a biome change), and
+`capDist = speedStepDist * ceil((speedCap - speed) / endlessSpeedStep)` (5600).
+Speed therefore runs 35 m/s rising 2.5 every 400 m to 70 at 5600 m (about
+1 min 55 s), then 1 more per 1000 m to `speedMax` 80.
 
 **Stretch.** A chunk written for 35 m/s would be played at up to 2.3 times its
 authored pace. So each Endless segment gets its own length scale, fixed when
@@ -1108,14 +1093,7 @@ Build, with running authored distance `S = 0`, world distance `D = 0`,
    `b = lo + floor(next() * (m - lo))`; if `n == 0` then `b = 0` (the run
    always starts in the first biome; the draw is still made); else if
    `b == prev` then `b = b + 1 < m ? b + 1 : lo`. `prev = b`.
-2. `all` = that level's chunks with `(weight ?? 1) > 0`, in file order.
-   **Tiers**: `pool = tierPool(all, n)`: in section 0 all of them; else the
-   easiest `k = max(1, ceil(count * frac))` with
-   `frac = min(1, endlessTierStart + (n - 1) * endlessTierStep)` (0.5, 0.25:
-   half the chunks in section 1, three quarters in section 2, all from
-   section 3), where a chunk's hardness is its number of `rock`, `coral`,
-   `kelp`, `ice`, `surfer`, `jetski`, `jelly`, `berg`, `bolt` and `gust`
-   items divided by its length (ties: file order); kept in file order.
+2. `pool` = that level's chunks with `(weight ?? 1) > 0`, in file order;
    `sum` = total of their weights.
 3. Transition chunk: id `transition-<n>`, length `endlessTransitionLen` (80),
    default radius, no tube, `side = n even ? 1 : -1`: five `dollar` at
@@ -1127,8 +1105,7 @@ Build, with running authored distance `S = 0`, world distance `D = 0`,
    Tube spacing: if the pick has a `closeOut` and
    `S - lastTube < endlessTubeMinGap` (250), take instead the next chunk in
    pool order without one (the search wraps round to the start of the pool;
-   if every chunk of the tier has a tube, the first chunk of `all` without
-   one; if there is none the pick stays); if the pick has none and
+   if every chunk has a tube the pick stays); if the pick has none and
    `S - lastTube > endlessTubeMaxGap` (450): take the first pool chunk with a
    `closeOut`, or, if the pool has none (Sunset Cove), the **generated tube
    chunk**: id `tube-<count>` (`count` from 0 over the whole course), length
@@ -1143,42 +1120,9 @@ Build, with running authored distance `S = 0`, world distance `D = 0`,
    when `mirror`, with `tubeLoops = n >= endlessLoopFromBiome ? 1 : 0` (2); if
    it has a `closeOut`, `lastTube = S + closeOut[1]`. `S += length`,
    `D += length * ls`.
-   Authored power-ups (`magnet`, `foil`, `nitro`, `wax`) are left out with
-   the prompts.
 Every segment records its biome index `b`. Items are compiled and sorted as in
-section 4.2. Then, on the compiled items, with the same generator:
-5. **Breathers.** For every tube, every item listed under Tiers (not `sub`)
-   with `close1 < s <= endlessAhead(close1, endlessBreather)` (2.5 s) is
-   removed: a few seconds of open water after each tube exit.
-6. **Power-ups**, one at a time, from `prev = 0` and `last = ''`:
-   `lo = endlessAhead(prev, endlessPowerMin)`,
-   `hi = endlessAhead(prev, endlessPowerMax)` (15, 25 s); stop when
-   `hi > length - tubeLead`. `want = endlessAhead(prev, endlessPowerMin +
-   next() * (endlessPowerMax - endlessPowerMin))`; `kinds` = `ENDLESS_POWERS`
-   (`magnet, foil, nitro, wax, double`) without `last`, kind
-   `kinds[floor(next() * kinds.length)]`. Try `s = want`, then
-   `want + 10, want - 10, want + 20, want - 20, ...` while inside
-   `[lo, hi]`, and at each `s` the lanes `x = f * floorHalf` for
-   `f = 0, -0.45, 0.45, -0.8, 0.8`; the first free spot wins. A spot is free
-   when `s - lead >= 0` (`lead = endlessPowerLead * 6`, 30 m),
-   `s <= length - tubeLead`, no tube span `[close0, close1]` overlaps
-   `[s - lead, s + ahead]` (`ahead = 0.5 * endlessCurve(s)`), and no
-   blocker (not `sub`) lies in `[s - lead - ahead, s + ahead]`: a blocker is a
-   Tiers item, a `ramp` or a `vent`; `ice`, `surfer`, `jetski`, `berg`,
-   `gust`, `ramp` and `vent` block every lane, the others when
-   `|item.x - x| < 2.5`. Place the power-up at `(s, x)` and `endlessPowerLead`
-   (5) `dollar` at `s - 6, s - 12, ..`, same `x`, then `last = kind`,
-   `prev = s`. If no spot is free, nothing is placed and `prev = hi` (the
-   sweep finds this never happens). Items are sorted by `s` again (stable,
-   generated items after the laid ones at equal `s`). Pearls in Endless have `gem = -1` (they score but set no bit).
+section 4.2. Pearls in Endless have `gem = -1` (they score but set no bit).
 The same seed always gives the same course. A replay stores the seed.
-
-Pacing (tested in `endless-sweep.test.ts` on 500 seeds): every two
-power-ups are 15 to 25 s apart at cruise and never the same kind, each led in
-by its coins on a clear lane; no hard item within 2.5 s of a tube exit; and a
-row of static hazards that shares no free floor 3 m wide with the row before
-(a forced lane change) comes at least 1 s after it (rows flown over from a
-ramp or vent excepted).
 
 What this guarantees (tested in `endless.test.ts` on 20 fixed seeds to
 `endlessTotal`): because `lastTube` starts at -10000, the first chunk after
@@ -1210,10 +1154,8 @@ upgrade in `upgrades` set to its value for that level; `trickLevel =
 playerLevel`; `grabIndex`. `applyLoadout` knows nothing about game modes: the
 game shell decides what to pass. For the Head Start it passes
 `{ ...save.upgrades, 'up.headstart': mode == 'endless' && save.headStartOn ? owned level : 0 }`
-(a shell test covers this), so `startDist` stays 0 and `headStartTime` keeps
-its default (2 s of rocket, which only Endless courses use: Endless, the
-weekly wave and the Daily Challenge) in levels, in the Daily Challenge and
-when the switch is off. The upgrade makes it 3 s and skips 1, 2 or 3 km. The replay stores
+(a shell test covers this), so `startDist` and `headStartTime` stay 0 in
+levels, in the Daily Challenge and when the switch is off. The replay stores
 the complete tuning, so board, upgrades and level never need to be known to
 replay a run. `STOCK` is the Daily Challenge loadout: the first board, no
 upgrades, `trickLevel` 3 (Spin, Rail Grab, Tail Grab, Backflip, Front Flip), `grabIndex`
@@ -1233,8 +1175,6 @@ type Tuning = typeof import('../data/tuning.json');
 const DEFAULT_TUNING: Tuning; const TRICKS; const BOARDS: Board[]; const UPGRADES: Upgrade[]; const STOCK: Tuning; const EV; const NO_INPUT: Input;
 compileLevel(d: LevelData | LegacyLevel, t?: Tuning, par?: number): Course   // LegacyLevel = format 1 (section 4.2)
 buildEndless(levels: LevelData[], seed: number, t?: Tuning, opts?: { total?: number; campaign?: number }): Course
-endlessCurve(s, t): number; endlessSeconds(s0, s1, t): number; endlessAhead(s0, sec, t): number   // 6.3
-tierPool(pool: Chunk[], n: number, t: Tuning): Chunk[]; ENDLESS_POWERS                          // section 11
 createState(c: Course, t?: Tuning): SimState
 step(prev: SimState, input: Input, t: Tuning, c: Course): SimState
 score(st: SimState, t: Tuning): number
@@ -1289,20 +1229,19 @@ them too: everything above; in the web repo `ITEM_STYLE` and `hex` of
 Units: (w) world metres, (a) authored metres, (r) reference metres across the
 channel, (s) seconds; speeds m/s; plain numbers are factors or counts.
 - World: `tickHz 60, refRadius 4, floorHalf 5.5 (r), wallRadius 6.6 (r), lipAngleDeg 100, lengthScale 3.5, speedScale 3.5, waveSpeed 12, tubeLead 80 (w), tubeWarn 3 (s), tubeLaunchMaxK 0.5, tubeSlideMul 0.5, tubeExitGrace 1.2 (s), viewScaleBlend 40 (w, view only)`.
-- Speed: `speedRelax 1.2, speedStepDist 400 (w), levelSpeedStep 1.5, speedCap 70, endlessV0 35, endlessD1 1600 (w), endlessV1 50, endlessD2 4000 (w), endlessV2 62, endlessD3 7600 (w), endlessV3 72, endlessD4 11200 (w), endlessV4 80, nitroMul 1.5, stumbleSpeedMul 0.75, reviveSpeedMul 0.8`.
+- Speed: `speedRelax 1.2, speedStepDist 400 (w), levelSpeedStep 1.5, speedCap 70, endlessWaveSpeed 10, endlessSpeedStep 2.5, overdriveStep 1, overdriveDist 1000 (w), speedMax 80, nitroMul 1.5, stumbleSpeedMul 0.75, reviveSpeedMul 0.8`.
 - Steering: `steerSpeed 15, steerRate 11, steerReverseMul 1.5, crouchSpeedMul 1.75, crouchRateMul 2, duckTime 0.8 (s), duckRearm 0.3 (s), wallSlide 7, airSteerSpeed 10, airSteerRate 6.5, lipMinSpeed 4, lipKick 7.5, lipDropSpeed 7.5, lipRearmFrac 0.3, lipLandMargin 1.5 (r)`.
 - Air: `jumpVy 11, gravity 30, jumpBufferTicks 12, chargeTicksFull 48, chargeJumpMul 1.1, lipVy 13, rampVy 15, ventVy 17, perfectMul 1.2, perfectEarlyTicks 12, perfectLateTicks 6, perfectBonus 50`.
 - Tricks and combo: `spinRateDeg 600, flipRateDeg 640, squareRateDeg 500, landToleranceDeg 45, cleanLandDeg 12, cleanBonus 100, staleMul 0.5, grabScorePerSec 300, grabMinTicks 10, grabIndex 1, trickLevel 99, comboTime 5 (s), comboStep 0.5, comboMax 5`.
 - Score: `coinScore 10, gemScore 100, tubeLoopScore 500, nearMissScore 50, nearStreakTime 3, nearStreakMax 5, coinRunGap 0.8, coinRunEvery 10, coinRunScore 100, distMilestone 500, distMilestoneScore 250, smashScore 50, sharkDodgeScore 100, boltScore 100, waxFullScore 100, finishBonus 500`.
 - Sizes (r for widths, metres for heights): `pickHalfWidth 1.4, pickMaxH 1.6, airPickHalfWidth 1.8, airPickMinH 0.8, magnetRadius 8, hitHalfWidth 1, nearMissWidth 2, rampHalfWidth 1.8, ventHalfWidth 1.8, sharkHalfWidth 1.3, standHeight 1.8, crouchHeight 1, rockHeight 1.2, kelpHeight 1.2, finHeight 1.4, iceHeight 1.6, surferHeight 2, coralHeight 2.4, jellyLow 1.2, jellyHigh 3.2, sharkBelly 1.4, sharkTop 2.6`.
-- Timers and protection (s): `foilTime 6, magnetTime 8, doubleTime 10, nitroTime 3, nitroGrace 1, boltTime 1.5, boltMinWall 0.5 (fraction), hitGrace 1.2, stumbleGrace 0.6, foamChase 6, reviveGrace 2.5, reviveMax 1, startShields 0, shieldMax 1, headStartTime 2, startDist 0 (w)`.
+- Timers and protection (s): `foilTime 6, magnetTime 8, nitroTime 3, nitroGrace 1, boltTime 1.5, boltMinWall 0.5 (fraction), hitGrace 1.2, stumbleGrace 0.6, foamChase 6, reviveGrace 2.5, reviveMax 1, startShields 0, shieldMax 1, headStartTime 0, startDist 0 (w)`.
 - Movers and pushes: `iceDrift 3.4, sharkAmp 4.5 (r), sharkPeriod 4 (s), sharkReach 2 (r), sharkLeapReach 9 (r), sharkLeapLead 1 (s), surferAmp 6 (r), surferPeriod 7 (s), moverPhasePerM 0.0037 (per w), gustPush 6, gustLen 40 (a), bergPush 12, bergLen 4 (a)`.
-- Endless: `endlessBiomeLength 1000 (a), endlessTransitionLen 80 (a), endlessTubeMinGap 250 (a), endlessTubeMaxGap 450 (a), endlessLoopFromBiome 2, endlessBonusFromBiome 3, endlessStretch 0.6, endlessTierStart 0.5, endlessTierStep 0.25, endlessBreather 2.5 (s), endlessPowerMin 15 (s), endlessPowerMax 25 (s), endlessPowerLead 5, endlessLintSlack 0.75, endlessTotal 60000 (w)`.
+- Endless: `endlessBiomeLength 1000 (a), endlessTransitionLen 80 (a), endlessTubeMinGap 250 (a), endlessTubeMaxGap 450 (a), endlessLoopFromBiome 2, endlessBonusFromBiome 3, endlessStretch 0.6, endlessLintSlack 0.75, endlessTotal 60000 (w)`.
 - Fixed by this spec and not tuning (they are shapes, not feel): the contents
   of the transition chunk and of the generated tube chunk (section 11), the
-  mirror chance 0.5, the five floor slots, the power-up lanes, coin spacing,
-  search step and clearances (section 11, step 6).
-- Removed with the old rules: `endlessWaveSpeed, endlessSpeedStep, overdriveStep, overdriveDist, speedMax (replaced by the Endless speed table), barrelRadius, startLead, startGap, maxGap, turnRateDeg, turnSpeedFalloff, wavePushDeg, climbCost, dropGain, cruiseOffset, highLineBonus, min/maxSpeedOffset, flatBonus, stallRate, stallFloorOffset, launchMinOffset, launchVy, launchVyPerSpeed, airGravity, landThetaDeg, landBoost, perfectLandDeg, landBonus, comboTimeMax, waxTime, barrelBonus*, every *Deg hit width, kelpSlow, stunTime, nitroBoost, closeOutSpeedMul, pearlValue, jetski*, surferAmpDeg, iceDriftDeg, gustPushDeg, bergPushDeg, boltMinThetaDeg, ventVy (re-valued), endlessSpeedRamp`.
+  mirror chance 0.5, the five floor slots.
+- Removed with the old rules: `barrelRadius, startLead, startGap, maxGap, turnRateDeg, turnSpeedFalloff, wavePushDeg, climbCost, dropGain, cruiseOffset, highLineBonus, min/maxSpeedOffset, flatBonus, stallRate, stallFloorOffset, launchMinOffset, launchVy, launchVyPerSpeed, airGravity, landThetaDeg, landBoost, perfectLandDeg, landBonus, comboTimeMax, waxTime, barrelBonus*, every *Deg hit width, kelpSlow, stunTime, nitroBoost, closeOutSpeedMul, pearlValue, jetski*, surferAmpDeg, iceDriftDeg, gustPushDeg, bergPushDeg, boltMinThetaDeg, ventVy (re-valued), endlessSpeedRamp`.
 
 ## 15. Replays and the parity tests
 A replay file (`replays/*.json`) is the `Replay` of section 13, version 4.

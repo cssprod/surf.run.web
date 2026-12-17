@@ -34,7 +34,7 @@ export function createState(c: Course, t: Tuning = DEFAULT_TUNING): SimState {
     points: 0, coins: 0, gems: 0, gemMask: 0,
     combo: 0, comboT: 0, bestCombo: 0,
     lastTrick: 0, lastLabel: '', prevLabel: '',
-    shield: t.startShields, foilT: 0, magnetT: 0, doubleT: 0, nitroT: c.endless ? t.headStartTime : 0, invulnT: 0, foamT: 0,
+    shield: t.startShields, foilT: 0, magnetT: 0, nitroT: t.headStartTime, invulnT: 0, foamT: 0,
     pushV: 0, pushEnd: 0,
     tubeK: 0, inTube: false, tubeTravel: 0, tubeLoops: 0, tubeOpen: false,
     tubeWarned: -1,
@@ -61,7 +61,6 @@ export function step(prev: SimState, input: Input, t: Tuning, c: Course): SimSta
   }
 
   const st: SimState = { ...prev };
-  const p0 = prev.points;
   const hits: number[] = [];
   st.tick += 1;
   st.ev = 0;
@@ -81,7 +80,6 @@ export function step(prev: SimState, input: Input, t: Tuning, c: Course): SimSta
   st.inTube = inTube;
   st.foilT = Math.max(0, st.foilT - dt);
   st.magnetT = Math.max(0, st.magnetT - dt);
-  st.doubleT = Math.max(0, st.doubleT - dt);
   st.invulnT = Math.max(0, st.invulnT - dt);
   st.foamT = Math.max(0, st.foamT - dt);
   st.duckT = Math.max(0, st.duckT - dt);
@@ -281,9 +279,6 @@ export function step(prev: SimState, input: Input, t: Tuning, c: Course): SimSta
     st.points += t.finishBonus;
     st.ev |= EV.FINISH;
   }
-
-  // 6.12 Double score: points gained on a tick that reaches here count twice while doubleT > 0
-  if (st.doubleT > 0 && st.points > p0) st.points += st.points - p0;
   return st;
 }
 

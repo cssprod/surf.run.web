@@ -21,7 +21,7 @@
 // Which key to use for an item: propKey(item.t, item.leap, item.sub).
 import * as THREE from 'three';
 import { PROPS as OLD } from './props-base';
-import { GHOSTS, beam, beamGem, double, leap, prompt, ramp, tubeMark, wax } from './props-new';
+import { GHOSTS, beam, beamGem, leap, prompt, ramp, tubeMark, wax } from './props-new';
 
 export type PropBuilder = () => THREE.Object3D;
 export { leapPose, LEAP_APEX, RAMP_H, RAMP_LEN, type LeapParts } from './props-new';
@@ -32,7 +32,6 @@ for (const [id, b] of Object.entries(GHOSTS)) ghostKeys[`sub.${id}`] = b;
 export const PROPS: Record<string, PropBuilder> = {
   ...OLD,
   wax,
-  double,
   ramp,
   leap,
   prompt,
