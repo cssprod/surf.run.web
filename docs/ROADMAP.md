@@ -5,8 +5,7 @@ launched, earning game: first on web portals (CrazyGames, then Poki), then on
 our own site as an installable PWA (and itch.io).
 
 It replaces the Unity milestones of the original "Concept to Release Plan"
-and folds in the M4 to M6 milestones of the old `tasks.md` (archived in
-`archive/tasks.md`). Every phase names the files it touches and ends on a
+and folds in the M4 to M6 milestones of the old `tasks.md` (`tasks.md`). Every phase names the files it touches and ends on a
 numeric exit gate. Numbers marked *(target)* are starting values to confirm
 with data.
 
@@ -100,7 +99,7 @@ plumbing that portals check before they accept a game.
 **Goal:** the owner's painted reference, alive on WebGL, without losing frame rate.
 
 The art direction is `docs/ART_DIRECTION.md` (the cartoon look). The old
-realistic plan for Unity is archived. What it wanted is retargeted here to
+realistic plan for Unity (lower half of that document) is superseded. What it wanted is retargeted here to
 WebGL and the cartoon style:
 
 - **Wave shader** (`web/src/scene/water.ts`, `tube.ts`): Fresnel rim,
