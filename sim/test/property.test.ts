@@ -13,7 +13,7 @@ const W = halfWidth(T);
 const RUNS = 10000;
 const TICKS = 240;
 
-const ALL_IDS = ['dollar', 'pearl', 'wax', 'foil', 'magnet', 'nitro', 'rock', 'coral', 'kelp', 'ice', 'surfer', 'jetski',
+const ALL_IDS = ['dollar', 'pearl', 'wax', 'foil', 'magnet', 'double', 'nitro', 'rock', 'coral', 'kelp', 'ice', 'surfer', 'jetski',
   'jelly', 'gust', 'berg', 'bolt', 'ramp', 'vent', 'prompt'];
 
 /** A random but seeded format-2 level: short chunks, every item id, tubes with and without loops, narrow chunks. */
@@ -53,7 +53,7 @@ const courses: Course[] = [
 const COUNTERS = ['nAirs', 'nTricks', 'nSpins', 'n720', 'nFlips', 'nGrabs', 'bestTrick', 'nLoops', 'bestTubeLoops', 'nTubes',
   'nPerfect', 'nNear', 'nSmash', 'nDodge', 'nDuck', 'nStumble', 'nShield', 'nRamp', 'nLipL', 'nLipR', 'airTicks', 'wallTicks',
   'topSpeed', 'revives', 'coins', 'gems', 'tick', 'bestCombo', 'nextItem', 'seg', 'speedLevel'] as const;
-const TIMERS = ['foilT', 'magnetT', 'nitroT', 'invulnT', 'foamT', 'duckT', 'duckCd', 'comboT', 'jumpBuf', 'charge'] as const;
+const TIMERS = ['foilT', 'magnetT', 'doubleT', 'nitroT', 'invulnT', 'foamT', 'duckT', 'duckCd', 'comboT', 'jumpBuf', 'charge'] as const;
 const ALL_EV = Object.values(EV).reduce((m, b) => m | b, 0);
 
 function tuningFor(i: number, r: () => number, c: Course): Tuning {
@@ -93,7 +93,7 @@ function checkInvariants(prev: SimState, st: SimState, c: Course, t: Tuning): vo
   if (!(st.x <= W && st.x >= -W)) throw new Error(`|x| > W: ${st.x}`);
   if (!(st.h >= 0)) throw new Error(`h < 0: ${st.h}`);
   if (st.mode === 'ride' && (st.h !== 0 || st.vh !== 0)) throw new Error('riding above the water');
-  if (!(st.v > 0 && st.v <= t.speedMax * t.nitroMul)) throw new Error(`v = ${st.v}`);
+  if (!(st.v > 0 && st.v <= Math.max(t.speedCap, t.endlessV4) * t.nitroMul)) throw new Error(`v = ${st.v}`);
   for (const k of COUNTERS) if (st[k] < prev[k]) throw new Error(`${k} fell ${prev[k]} -> ${st[k]}`);
   for (const k of TIMERS) if (st[k] < 0) throw new Error(`${k} < 0`);
   if (st.tick !== prev.tick && st.tick !== prev.tick + 1) throw new Error('tick jumped');
@@ -123,7 +123,9 @@ function checkInvariants(prev: SimState, st: SimState, c: Course, t: Tuning): vo
   // the lip launches once per trip up the face (6.5): a lip launch needs an armed lip and disarms it;
   // an unarmed rider has not been below the re-arm line; a snap is a riding rider turned back at the lip
   if ((st.ev & EV.LAUNCH) && st.launch === 'lip' && (!prev.lipArmed || st.lipArmed) && !(prev.mode === 'wiped')) throw new Error('a lip launch without an armed lip');
-  if (st.ev & EV.SNAP && (st.mode !== 'ride' || prev.lipArmed || st.lipArmed)) throw new Error('a snap with an armed lip or off the water');
+  // (a hop may start on the snap tick: 6.6 runs after 6.5)
+  const hopped = st.mode === 'air' && st.launch === 'hop' && (st.ev & EV.LAUNCH) !== 0;
+  if (st.ev & EV.SNAP && ((st.mode !== 'ride' && !hopped) || prev.lipArmed || st.lipArmed)) throw new Error('a snap with an armed lip or off the water');
   // a spin never stumbles: a stumble on a landing tick needs an unfinished flip or a soft item hit this tick
   if ((st.ev & EV.STUMBLE) && (st.ev & EV.LAND)) {
     const soft = st.hits.some((h) => c.items[h]!.t === 'kelp' || c.items[h]!.t === 'jelly');

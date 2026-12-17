@@ -185,16 +185,28 @@ export function loopTicks(x0: number, steer: number, crouch: boolean, t: Tuning,
 }
 
 /**
- * Cruise speed at `s` in segment `seg` (sim-spec 6.3, without nitro):
- * `min(speedCap, seg.speed + floor(s / speedStepDist) * course.speedStep)`,
- * with the Endless overdrive past `course.capDist`.
+ * The Endless speed curve (sim-spec 6.3): the table `endlessV0` at 0 m, then
+ * `(endlessD1, endlessV1)` .. `(endlessD4, endlessV4)`, straight lines between
+ * the points and flat after the last, read at `q = floor(s / speedStepDist) *
+ * speedStepDist` so speed still rises in steps.
+ */
+export function endlessCurve(s: number, t: Tuning): number {
+  const q = Math.floor(s / t.speedStepDist) * t.speedStepDist;
+  if (q >= t.endlessD4) return t.endlessV4;
+  let d0 = 0, v0 = t.endlessV0, d1 = t.endlessD1, v1 = t.endlessV1;
+  if (q >= t.endlessD3) { d0 = t.endlessD3; v0 = t.endlessV3; d1 = t.endlessD4; v1 = t.endlessV4; }
+  else if (q >= t.endlessD2) { d0 = t.endlessD2; v0 = t.endlessV2; d1 = t.endlessD3; v1 = t.endlessV3; }
+  else if (q >= t.endlessD1) { d0 = t.endlessD1; v0 = t.endlessV1; d1 = t.endlessD2; v1 = t.endlessV2; }
+  return v0 + (v1 - v0) * (q - d0) / (d1 - d0);
+}
+
+/**
+ * Cruise speed at `s` in segment `seg` (sim-spec 6.3, without nitro): levels
+ * `min(speedCap, seg.speed + floor(s / speedStepDist) * course.speedStep)`;
+ * Endless `endlessCurve(s)`.
  */
 export function cruiseAt(s: number, seg: Seg, c: Course, t: Tuning): number {
+  if (c.endless) return endlessCurve(s, t);
   const steps = Math.floor(s / t.speedStepDist);
-  const base = seg.speed + steps * c.speedStep;
-  let cruise = Math.min(t.speedCap, base);
-  if (c.endless && base >= t.speedCap && s > c.capDist) {
-    cruise = Math.min(t.speedMax, t.speedCap + Math.floor((s - c.capDist) / t.overdriveDist) * t.overdriveStep);
-  }
-  return cruise;
+  return Math.min(t.speedCap, seg.speed + steps * c.speedStep);
 }

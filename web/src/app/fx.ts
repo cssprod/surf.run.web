@@ -18,9 +18,9 @@ export const FX_UI = {
 };
 
 const PICKUP_SOUND: Record<string, string> = {
-  dollar: 'dollar', pearl: 'pearl', wax: 'wax', foil: 'power', magnet: 'magnet', nitro: 'rocket',
+  dollar: 'dollar', pearl: 'pearl', wax: 'wax', foil: 'power', magnet: 'magnet', nitro: 'rocket', double: 'power',
 };
-const PICKUP_KIND = new Set(['dollar', 'pearl', 'wax', 'foil', 'magnet', 'nitro']);
+const PICKUP_KIND = new Set(['dollar', 'pearl', 'wax', 'foil', 'magnet', 'nitro', 'double']);
 /** stumble sound by the item that tripped the rider */
 const SOFT_SOUND: Record<string, string> = { kelp: 'kelp', jelly: 'jelly' };
 

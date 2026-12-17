@@ -121,6 +121,26 @@ export function wax(): THREE.Object3D {
   return root;
 }
 
+// ------------------------------------------------------------------ double (2x score pickup)
+// A purple medal with a gold rim and a white X on its face, standing up to
+// face the rider and turning slowly: the HUD chip reads 2X while it lasts.
+export function double(): THREE.Object3D {
+  const face = (r: number): [number, number, number] => [0, 0, r];
+  const m = model([
+    part(cyl(0.46, 0.46, 0.12, 24), 0x8a2be2, { rot: [Math.PI / 2, 0, 0] }),
+    part(torus(0.46, 0.06, 24), 0xffc531),
+    part(box(0.5, 0.11, 0.03), 0xffffff, { rot: [0, 0, 0.785], at: face(0.07) }),
+    part(box(0.5, 0.11, 0.03), 0xffffff, { rot: [0, 0, -0.785], at: face(0.07) }),
+    part(box(0.5, 0.11, 0.03), 0xffffff, { rot: [0, 0, 0.785], at: face(-0.07) }),
+    part(box(0.5, 0.11, 0.03), 0xffffff, { rot: [0, 0, -0.785], at: face(-0.07) }),
+  ], MAT);
+  m.position.y = 0.75;
+  const root = new THREE.Group();
+  root.add(m);
+  root.userData = { spin: 1.6, bob: 0.08 };
+  return root;
+}
+
 // ------------------------------------------------------------------ leaping shark
 // The shark's body for a leap (`jetski` with `leap`): grey-blue like the fin
 // art, white belly, toothy grin. Built along +X (nose +X), centred on its

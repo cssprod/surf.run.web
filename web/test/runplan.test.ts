@@ -59,7 +59,7 @@ describe('Head Start rule', () => {
     expect(planRun(withHeadStart(3, false), 'endless', days, fixed(0), DEFAULT_TUNING).tuning.startDist).toBe(0);
     const lv = planRun(withHeadStart(3, true), 'level', days, fixed(0), DEFAULT_TUNING, cove);
     expect(lv.tuning.startDist).toBe(0);
-    expect(lv.tuning.headStartTime).toBe(0);
+    expect(lv.tuning.headStartTime).toBe(DEFAULT_TUNING.headStartTime); // the default, which only Endless courses use (createState)
     expect(lv.kit).not.toContain('up.headstart');
     expect(planRun(withHeadStart(3, true), 'custom', days, fixed(0), DEFAULT_TUNING, { ...cove, kind: 'custom' }).tuning.startDist).toBe(0);
     const daily = planRun(withHeadStart(3, true), 'daily', days, fixed(0), DEFAULT_TUNING);

@@ -26,6 +26,7 @@ export const ITEM_STYLE: Record<string, ItemStyle> = {
   foil: { color: 0x2f6bff, shape: 'gem', size: 0.55, label: 'Hydro-foil fin', kind: 'power' },
   magnet: { color: 0xff2f6b, shape: 'ring', size: 0.5, label: 'Pelican magnet', kind: 'power' },
   nitro: { color: 0xff9a1f, shape: 'gem', size: 0.55, label: 'Nitro spray', kind: 'power' },
+  double: { color: 0x8a2be2, shape: 'disc', size: 0.5, label: '2x score (Endless places it)', kind: 'power' },
   prompt: { color: 0xffffff, shape: 'box', size: 0.3, label: 'Tutorial prompt', kind: 'prompt' },
 };
 export const hex = (c: number): string => '#' + c.toString(16).padStart(6, '0');

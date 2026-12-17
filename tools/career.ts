@@ -162,20 +162,23 @@ export function career(p: Profile, days: number, start = '2027-03-01'): CareerRe
     save = shopped.save;
     if (shopped.bought.length) { dayNews.push(...shopped.bought.map((b) => `buy ${b}`)); if (!firstPurchase) firstPurchase = n + 1; }
     let dailyDone = false;
+    let lastWasLevel = false;
 
     for (let k = 0; k < p.runsPerDay; k++) {
       n++;
       let kind: RunLog['kind'] = 'level';
       let L: LevelData | null = pickLevel(save, failStreak);
-      // a stuck player tries something else: the Daily once a day, else Endless
+      // a stuck player (two fails in a row) presses Play, which is Endless, before trying the level again
+      // (the Daily instead once a day after five)
       if ((failStreak[L.id] ?? 0) >= 5 && isUnlocked(save, 'daily') && !dailyDone) { kind = 'daily'; L = null; }
-      else if ((failStreak[L.id] ?? 0) >= 5 && k === p.runsPerDay - 1 && isUnlocked(save, 'endless')) { kind = 'endless'; L = null; }
+      else if ((failStreak[L.id] ?? 0) >= 2 && lastWasLevel && isUnlocked(save, 'endless')) { kind = 'endless'; L = null; }
       // a player follows an open Endless mission once a day (the mission card says where to go)
       const wantsEndless = save.daily.missions.some((m) => !m.done && missionDef(m.id)?.text.includes('Endless'));
       if (kind === 'level' && wantsEndless && k === 1 && isUnlocked(save, 'endless')) { kind = 'endless'; L = null; }
       const wantsDaily = save.daily.missions.some((m) => !m.done && missionDef(m.id)?.stat === 'daily');
       if (kind === 'level' && wantsDaily && !dailyDone && k === 2 && isUnlocked(save, 'daily')) { kind = 'daily'; L = null; }
       if (kind === 'daily') dailyDone = true;
+      lastWasLevel = kind === 'level';
       const mode: RunMode = kind;
       const lo = runLoadout(save, mode);
       const seed = kind === 'daily' ? dailySeed(local) : fnv1a32(`career:${p.name}:${n}`);

@@ -5,12 +5,12 @@
 export * from './types';
 export {
   PI, halfWidth, tubeRadius, tubeK, inTubeAt, noLaunchAt, tiltAt, slideP, slideStrength, wallFrac,
-  lateralStep, verticalStep, airTicks, holdSteer, lipArcX, wrapX, loopX, loopTicks, cruiseAt,
+  lateralStep, verticalStep, airTicks, holdSteer, lipArcX, wrapX, loopX, loopTicks, cruiseAt, endlessCurve,
 } from './lateral';
 export { crossSection, segAt, viewScale, type SectionPoint } from './section';
 export { fnv1a32, hex8, rng } from './hash';
 export { STOCK, applyLoadout, playerLevel, xpForLevel } from './loadout';
-export { buildEndless, compileLevel } from './course';
+export { ENDLESS_POWERS, buildEndless, compileLevel, endlessAhead, endlessSeconds, tierPool } from './course';
 export { createState, step } from './step';
 export { itemX } from './items';
 export { airName, comboMult, trickName } from './tricks';

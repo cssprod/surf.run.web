@@ -29,7 +29,7 @@ export function courseOfReplay(r: Replay): Course {
 }
 
 /** Every item id with a rule in sim-spec section 7; each must take effect in at least one replay. */
-const MUST_TOUCH = ['dollar', 'pearl', 'wax', 'foil', 'magnet', 'nitro', 'rock', 'coral', 'kelp', 'ice', 'surfer', 'jetski',
+const MUST_TOUCH = ['dollar', 'pearl', 'wax', 'foil', 'magnet', 'double', 'nitro', 'rock', 'coral', 'kelp', 'ice', 'surfer', 'jetski',
   'jelly', 'gust', 'berg', 'bolt', 'ramp', 'vent'];
 
 interface Cover { touched: Record<string, number>; leaps: number; lipL: number; lipR: number; requiredLoops: number }
@@ -127,6 +127,7 @@ const LOOKS: Record<string, string> = {
   ice: 'ice block (code-built)', jetski: 'shark fin (owner art); leaping shark when `leap`', surfer: 'rival surfer (code-built)',
   gust: 'wind streaks (code-built)', berg: 'iceberg (code-built)', bolt: 'lightning (code-built)', vent: 'steam vent (code-built)',
   foil: 'hydrofoil (code-built)', magnet: 'magnet (owner art)', nitro: 'rocket board (owner art)', ramp: 'ramp (code-built)',
+  double: 'purple 2x medal (code-built)',
   prompt: 'none (tutorial chip in the HUD)',
 };
 
@@ -184,6 +185,7 @@ at the mouth), the V wake behind the board, pooled spray, horizon per biome.
 | Rocket | \`nitroT > 0\` (rocket or lightning) |  |
 | Hover | \`foilT > 0\` |  |
 | Magnet | \`magnetT > 0\` |  |
+| Double score | \`doubleT > 0\` (HUD chip 2X) |  |
 | Shield bubble | \`shield > 0\`; pops on \`SHIELD\` |  |
 | Blink | \`invulnT > 0\` |  |
 | Foam chasing | \`foamT > 0\` |  |

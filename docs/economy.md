@@ -123,16 +123,18 @@ Totals: designs 4,000 coins and 40 gems; wake 2,800 and 20; shorts 2,800 and
 | `up.hover` | Hover Time | 7, 8, 9, 10, 11 s | `foilTime` (6) | same | 9,000 |
 | `up.coin` | Coin Value | wallet payout +10% per level | none (meta only, `catalog.json`) | same | 9,000 |
 | `up.wax` | Wax Kit | L1 start with a shield; L2 carry two; L3 start with two | `startShields` 1, 1, 2; `shieldMax` 1, 2, 2 | 800 / 2,000 / 4,000 | 6,800 |
-| `up.headstart` | Head Start | Endless only, switchable: start about 1 / 2 / 3 km in, at the speed that distance has earned, landing on a 2 s rocket | `startDist` 1000, 2000, 3000; `headStartTime` 2, 2, 2 | 600 / 1,500 / 3,000 | 5,100 |
+| `up.headstart` | Head Start | Endless only, switchable: start about 1 / 2 / 3 km in, at the speed that distance has earned, on a 3 s rocket (every Endless run starts on a 2 s one) | `startDist` 1000, 2000, 3000; `headStartTime` 3, 3, 3 | 600 / 1,500 / 3,000 | 5,100 |
 | `up.lifeguard` | Lifeguard | L1 a paid revive costs 1 gem; L2 two free revives a day | none (meta only, `catalog.json`) | 1,500 / 3,500 | 5,000 |
 
 Upgrades total 52,900. **Whole launch catalogue: 80,000 coins and 75 gems.**
-No power-up is sold as a consumable: power-ups come only from the course.
+No power-up is sold as a consumable: power-ups come only from the course (in
+Endless, one every 15 to 25 s, never the same twice running: magnet, hover,
+rocket, wax and 2x score; sim-spec 11).
 
 Head Start is a real skip (sim-spec section 5, `createState`): the run begins
-at the first chunk border at or after the distance, already 2, 5 or 7 speed
-steps up (40, 47.5 or 52.5 m/s), and the skipped metres count in the score.
-It saves 25 to 70 seconds of the slow opening on every Endless run, which is
+at the first chunk border at or after the distance, already up the Endless
+speed table (about 44, 52 or 57 m/s), and the skipped metres count in the score.
+It saves 25 to 60 seconds of the opening on every Endless run, which is
 what a player who buys it wants. It is never applied in levels or the Daily
 Challenge: the game shell passes level 0 for it there and when the switch is
 off (sim-spec section 12).

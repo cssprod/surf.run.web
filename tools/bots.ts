@@ -325,7 +325,7 @@ export function planBot(c: Course, t: Tuning, o: PlanOpts = {}): Bot {
   const think = (st: SimState): Input => {
     if (lapseRand && o.lapse && st.mode === 'ride') {
       if (st.tick < lapseEnd) return held;
-      const pressure = (st.v / (t.endlessWaveSpeed * t.speedScale)) ** 2;
+      const pressure = (st.v / t.endlessV0) ** 2;
       if (lapseRand() * o.lapse.every < pressure) {
         lapseEnd = st.tick + o.lapse.len;
         held = inp(Math.round((lapseRand() * 2 - 1) * 20) / 20);
