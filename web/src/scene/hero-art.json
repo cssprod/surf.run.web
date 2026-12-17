@@ -1,0 +1,100 @@
+{
+ "cell": [
+  424,
+  216
+ ],
+ "poses": {
+  "ride": {
+   "riding": true
+  },
+  "lean-heel": {
+   "riding": true
+  },
+  "lean-toe": {
+   "riding": true
+  },
+  "carve-toe": {
+   "riding": true
+  },
+  "carve-heel": {
+   "riding": true
+  },
+  "duck": {
+   "riding": true
+  },
+  "duck-toe": {
+   "riding": true
+  },
+  "hop": {
+   "riding": false
+  },
+  "pop": {
+   "riding": false
+  },
+  "air": {
+   "riding": false
+  },
+  "spin": {
+   "riding": false
+  },
+  "spin-other": {
+   "riding": false
+  },
+  "spin-square": {
+   "riding": false
+  },
+  "grab-rail": {
+   "riding": false
+  },
+  "grab-tail": {
+   "riding": false
+  },
+  "grab-stalefish": {
+   "riding": false
+  },
+  "grab-indy": {
+   "riding": false
+  },
+  "grab-method": {
+   "riding": false
+  },
+  "grab-rocket": {
+   "riding": false
+  },
+  "grab-superhero": {
+   "riding": false
+  },
+  "backflip": {
+   "riding": false
+  },
+  "frontflip": {
+   "riding": false
+  },
+  "land": {
+   "riding": true
+  },
+  "stumble": {
+   "riding": true
+  },
+  "wipeout": {
+   "riding": false
+  },
+  "shield": {
+   "riding": true
+  },
+  "hover": {
+   "riding": true
+  },
+  "rocket": {
+   "riding": true
+  },
+  "magnet": {
+   "riding": true
+  }
+ },
+ "anchor": [
+  0.5083,
+  0.8472
+ ],
+ "rideTop": 0.0926
+}

@@ -1,4 +1,4 @@
-// The surfer and his board for the Tube Rider-style view (docs/ART_DIRECTION.md,
+// The surfer (the owner's painted boy, a picture per pose; see HERO) and his board for the Tube Rider-style view (docs/ART_DIRECTION.md,
 // "The surfer"). The same boy as before: messy brown hair, orange hibiscus
 // shorts, bead necklace, wristbands, yellow palm board (the owner's painted
 // deck). He is now an articulated rig: pelvis, torso and head are a small
@@ -16,7 +16,8 @@
 // few geometries and is for menus and run start only.
 import * as THREE from 'three';
 import { MAT_GLOW, ball, box, cone, cyl, limb, merge, part, torus } from './build';
-import { artMaterial } from './sprites';
+import { art, artMaterial } from './sprites';
+import HERO_ART from './hero-art.json';
 
 // ---------------------------------------------------------------- catalogue
 
@@ -122,10 +123,11 @@ export interface SurferPose {
 
 // ---------------------------------------------------------------- colours
 
-const SKIN = 0xdf8f55;
-const SKIN_DARK = 0xc9753f;
-const HAIR = 0x6b3216;
-const HAIR_LIGHT = 0x8f4a22;
+// measured from the character sheet (web/public/art/surfer-*.webp)
+const SKIN = 0xe8a06a;
+const SKIN_DARK = 0xd08455;
+const HAIR = 0x6e3518;
+const HAIR_LIGHT = 0x9a5428;
 const BEAD = 0x4a2412;
 const BAND = 0x6a5a22;
 
@@ -161,16 +163,17 @@ const KNEE_MIN_Y = DECK_Y + 0.12;
 
 function thighGeo(s: ShortsStyle, side: number): THREE.BufferGeometry {
   const p: THREE.BufferGeometry[] = [];
-  p.push(limb([0, 0, 0], [0, THIGH * 0.8, 0], 0.13, s.main));
-  p.push(part(torus(0.128, 0.024, 12), s.hem, { rot: [Math.PI / 2, 0, 0], at: [0, THIGH * 0.8, 0] }));
-  p.push(limb([0, THIGH * 0.7, 0], [0, THIGH, 0], 0.085, SKIN));
+  // board shorts to just above the knee, loose and boxy like the sheet's
+  p.push(limb([0, 0, 0], [0, THIGH * 0.86, 0], 0.138, s.main));
+  p.push(part(torus(0.136, 0.02, 12), s.hem, { rot: [Math.PI / 2, 0, 0], at: [0, THIGH * 0.86, 0] }));
+  p.push(limb([0, THIGH * 0.78, 0], [0, THIGH, 0], 0.078, SKIN));
   if (s.main === 0xe3312f) {
     // red stripe: a white band down the outside
     p.push(part(box(0.04, THIGH * 0.75, 0.05), 0xffffff, { at: [side * 0.125, THIGH * 0.4, 0] }));
   } else {
-    flower(p, [side * 0.12, 0.12, 0.05], [side, 0, 0.4], 0.065, s.print, s.dot);
-    flower(p, [-side * 0.03, 0.2, 0.125], [-side * 0.2, 0, 1], 0.06, s.print, s.dot);
-    flower(p, [0.02, 0.24, -0.125], [0, 0, -1], 0.06, s.print, s.dot);
+    flower(p, [side * 0.13, 0.13, 0.05], [side, 0, 0.4], 0.08, s.print, s.dot);
+    flower(p, [-side * 0.03, 0.24, 0.135], [-side * 0.2, 0, 1], 0.078, s.print, s.dot);
+    flower(p, [0.02, 0.26, -0.135], [0, 0, -1], 0.072, s.print, s.dot);
   }
   return merge(p);
 }
@@ -195,22 +198,24 @@ function pelvisGeo(s: ShortsStyle): THREE.BufferGeometry {
     p.push(part(box(0.04, 0.2, 0.04), 0xffffff, { at: [-0.215, 0.02, 0] }));
   } else {
     // the print, mostly on the back (+Z, what the camera sees) and the sides
-    flower(p, [-0.09, 0.05, 0.19], [-0.3, 0.1, 1], 0.075, s.print, s.dot);
-    flower(p, [0.11, -0.03, 0.18], [0.4, 0, 1], 0.065, s.print, s.dot);
-    flower(p, [-0.205, 0.02, 0.02], [-1, 0.1, 0.2], 0.07, s.print, s.dot);
-    flower(p, [0.21, 0.04, -0.02], [1, 0.1, 0], 0.07, s.print, s.dot);
+    flower(p, [-0.09, 0.05, 0.19], [-0.3, 0.1, 1], 0.088, s.print, s.dot);
+    flower(p, [0.11, -0.03, 0.18], [0.4, 0, 1], 0.08, s.print, s.dot);
+    flower(p, [-0.205, 0.02, 0.02], [-1, 0.1, 0.2], 0.08, s.print, s.dot);
+    flower(p, [0.21, 0.04, -0.02], [1, 0.1, 0], 0.08, s.print, s.dot);
   }
+  // the drawstring at the front of the waistband
+  p.push(part(box(0.012, 0.075, 0.012), 0xf4ede0, { rot: [0, 0, 0.25], at: [-0.025, 0.1, -0.2] }));
+  p.push(part(box(0.012, 0.075, 0.012), 0xf4ede0, { rot: [0, 0, -0.25], at: [0.025, 0.1, -0.2] }));
   return merge(p);
 }
 function torsoGeo(): THREE.BufferGeometry {
   const p: THREE.BufferGeometry[] = [];
   p.push(limb([0, 0.08, 0.0], [0, 0.32, 0.0], 0.16, SKIN));
-  p.push(part(ball(1, 12), SKIN, { scale: [0.255, 0.14, 0.16], at: [0, 0.4, 0] }));
-  p.push(part(ball(0.078, 8), SKIN, { at: [SH_X, SH_Y, 0] }));
-  p.push(part(ball(0.078, 8), SKIN, { at: [-SH_X, SH_Y, 0] }));
-  // a shallow spine groove and shoulder blades so the back reads in the light
-  p.push(part(box(0.018, 0.22, 0.02), SKIN_DARK, { at: [0, 0.27, 0.158] }));
-  for (const s of [1, -1]) p.push(part(ball(1, 8), SKIN, { scale: [0.08, 0.085, 0.03], at: [s * 0.1, 0.36, 0.145] }));
+  p.push(part(ball(1, 12), SKIN, { scale: [0.27, 0.15, 0.155], at: [0, 0.4, 0] }));
+  p.push(part(ball(0.07, 8), SKIN, { at: [SH_X, SH_Y, 0] }));
+  p.push(part(ball(0.07, 8), SKIN, { at: [-SH_X, SH_Y, 0] }));
+  // a smooth, slightly tapered back like the sheet's (no bumps: from the game camera they read as lumps)
+  p.push(part(ball(1, 12), SKIN, { scale: [0.2, 0.2, 0.15], at: [0, 0.3, 0.005] }));
   // neck and bead necklace
   p.push(limb([0, 0.44, 0], [0, 0.56, -0.01], 0.072, SKIN));
   for (let i = 0; i < 15; i++) {
@@ -222,25 +227,52 @@ function torsoGeo(): THREE.BufferGeometry {
 function headGeo(): THREE.BufferGeometry {
   const p: THREE.BufferGeometry[] = [];
   const c: V3 = [0, 0.14, 0];
-  p.push(part(ball(0.215, 14), SKIN, { at: c }));
-  p.push(part(ball(0.055, 6), SKIN_DARK, { at: [-0.21, 0.12, 0.01] }));
-  p.push(part(ball(0.055, 6), SKIN_DARK, { at: [0.21, 0.12, 0.01] }));
-  // a face for spins and the shop preview
-  p.push(part(ball(0.034, 6), 0x2a1a12, { at: [-0.075, 0.17, -0.195] }));
-  p.push(part(ball(0.034, 6), 0x2a1a12, { at: [0.075, 0.17, -0.195] }));
-  p.push(part(torus(0.06, 0.014, 8), 0x9a3b2a, { rot: [0, 0, Math.PI], scale: [1, 0.7, 1], at: [0, 0.075, -0.2] }));
-  // the big tousled mop (the old model's hair, about the head centre)
-  p.push(part(ball(1, 12), HAIR, { scale: [0.27, 0.225, 0.275], at: [0, c[1] + 0.1, 0.035] }));
-  p.push(part(ball(1, 10), HAIR, { scale: [0.23, 0.17, 0.14], at: [0, c[1] - 0.02, 0.19] }));
+  // a round head, a little wider at the cheeks (the sheet's soft cartoon face)
+  p.push(part(ball(1, 16), SKIN, { scale: [0.215, 0.225, 0.21], at: c }));
+  p.push(part(ball(1, 8), SKIN, { scale: [0.16, 0.1, 0.14], at: [0, 0.06, -0.04] }));
+  // ears
+  p.push(part(ball(1, 8), SKIN_DARK, { scale: [0.035, 0.06, 0.045], at: [-0.212, 0.13, 0.01] }));
+  p.push(part(ball(1, 8), SKIN_DARK, { scale: [0.035, 0.06, 0.045], at: [0.212, 0.13, 0.01] }));
+  // the face (seen in spins, flips and the shop): big eyes with whites, brows, nose, a closed smile
+  for (const x of [-0.075, 0.075]) {
+    p.push(part(ball(1, 10), 0xfbf6ee, { scale: [0.045, 0.052, 0.025], at: [x, 0.165, -0.196] }));
+    p.push(part(ball(1, 8), 0x7a3f17, { scale: [0.03, 0.036, 0.012], at: [x * 0.96, 0.162, -0.216] }));
+    p.push(part(ball(0.015, 6), 0x1c0f08, { at: [x * 0.96, 0.162, -0.226] }));
+    p.push(part(ball(0.007, 4), 0xffffff, { at: [x * 0.96 + 0.009, 0.174, -0.23] }));
+    p.push(part(box(0.075, 0.017, 0.02), HAIR, { rot: [0, 0, x > 0 ? -0.12 : 0.12], at: [x, 0.232, -0.19] }));
+  }
+  p.push(part(ball(1, 8), SKIN_DARK, { scale: [0.026, 0.024, 0.024], at: [0, 0.115, -0.215] }));
+  p.push(part(new THREE.TorusGeometry(0.045, 0.009, 6, 10, Math.PI), 0x8e3a26, { rot: [0, 0, Math.PI], scale: [1, 0.55, 1], at: [0, 0.07, -0.2] }));
+  // the tousled mop: a full cap, then soft swept locks (rounded, not spikes) falling forward and to the side
+  p.push(part(ball(1, 14), HAIR, { scale: [0.245, 0.2, 0.25], at: [0, c[1] + 0.085, 0.03] }));
+  p.push(part(ball(1, 12), HAIR, { scale: [0.215, 0.17, 0.13], at: [0, c[1] - 0.01, 0.175] }));
+  // locks lie on the cap (thin across it, long down it), each swept back and down from the crown with
+  // a little twist, so the outline is a soft tousled mop, not spikes
   const r = (i: number): number => Math.sin(i * 12.9898) * 0.5 + 0.5;
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2 + r(i) * 0.3;
-    const up = 0.25 + 0.75 * r(i + 40);
-    const rad = 0.24 * Math.cos(up * 1.25);
-    const x = Math.cos(a) * rad, z = Math.sin(a) * rad * 1.05;
-    p.push(part(cone(0.135, 0.2 + 0.07 * r(i + 9), 6), i % 3 ? HAIR : HAIR_LIGHT, {
-      rot: [Math.sin(a) * (1.25 - up * 0.8) + 0.15, 0, -Math.cos(a) * (1.25 - up * 0.8)],
-      at: [x, c[1] + 0.09 + 0.15 * up, 0.035 + z],
+  const C = new THREE.Vector3(0, c[1] + 0.085, 0.03);
+  const n = new THREE.Vector3(), t = new THREE.Vector3(), bx = new THREE.Vector3(), m = new THREE.Matrix4();
+  const e = new THREE.Euler(), up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < 40; i++) {
+    const a = (i / 40) * Math.PI * 2 * 4.0 + r(i) * 0.5; // four turns of a spiral from the crown down
+    const ph = 0.2 + 1.5 * (i / 40) + 0.12 * r(i + 3);
+    n.set(Math.sin(ph) * Math.cos(a), Math.cos(ph), Math.sin(ph) * Math.sin(a));
+    if (n.z < -0.35 && n.y < 0.5) continue; // keep the face clear (the fringe covers the forehead)
+    if (ph > 1.15 && n.z < 0.3) continue; // and the ears: only the back of the head is covered low down
+    t.copy(up).addScaledVector(n, -n.dot(up)).negate().normalize(); // down the cap
+    t.applyAxisAngle(n, (r(i + 7) - 0.5) * 0.9);
+    bx.crossVectors(t, n);
+    m.makeBasis(bx, t, n);
+    e.setFromRotationMatrix(m);
+    const L = 0.11 + 0.05 * r(i + 9);
+    p.push(part(ball(1, 7), i % 3 ? HAIR : HAIR_LIGHT, {
+      scale: [0.075, L, 0.045], rot: [e.x, e.y, e.z],
+      at: [C.x + n.x * 0.235 + t.x * L * 0.45, C.y + n.y * 0.2 + t.y * L * 0.45, C.z + n.z * 0.24 + t.z * L * 0.45],
+    }));
+  }
+  // the fringe over the forehead, swept to one side
+  for (let i = 0; i < 4; i++) {
+    p.push(part(ball(1, 7), i % 2 ? HAIR_LIGHT : HAIR, {
+      scale: [0.07, 0.04, 0.09], rot: [-0.5, 0.3, -0.4 + i * 0.15], at: [-0.11 + i * 0.07, c[1] + 0.13 - Math.abs(i - 1.5) * 0.012, -0.17],
     }));
   }
   return merge(p);
@@ -592,6 +624,24 @@ const GRABS: Float32Array[] = [
 const UP = new THREE.Vector3(0, 1, 0);
 const PIVOT = 0.75;   // spins and flips turn about the rider's middle
 
+/**
+ * The hero is the owner's painted boy: one picture per pose, cut from the owner's pose sheet
+ * (art-src/hero-poses.jpg, `python3 tools/cut-hero.py` writes web/public/art/hero/*.webp and
+ * hero-art.json). Every cell of the sheet was drawn from the same camera with the board in the same
+ * place, so one plane anchored at the board's middle shows any pose. In the riding poses the board is
+ * cut away and the real 3D board shows under his feet; the air poses carry their own board.
+ * `HERO.model` shows the code-built 3D boy instead (lab3 `&hero=model`).
+ */
+export const HERO = {
+  model: false,
+  /** the painted boy's height in the ride pose, metres */
+  height: 1.3,
+};
+type HeroPose = keyof typeof HERO_ART.poses;
+const GRAB_POSES: HeroPose[] = ['grab-rail', 'grab-tail', 'grab-stalefish', 'grab-indy', 'grab-method', 'grab-rocket', 'grab-superhero'];
+/** height of his middle above the deck, metres: flips turn the picture about it */
+const CUT_MID = 0.75;
+
 export class Surfer {
   /** placed and tilted onto the water by the view */
   readonly root = new THREE.Group();
@@ -624,6 +674,12 @@ export class Surfer {
   private flame: THREE.Mesh;
   private ring: THREE.Mesh;
   private bubble: THREE.Group;
+  /** the painted boy: one plane whose picture is the current pose (see HERO) */
+  private cut = new THREE.Group();
+  private cutPlane: THREE.Mesh;
+  private cutMat: THREE.MeshBasicMaterial;
+  private cutPose: HeroPose = 'ride';
+  private heroArt = new Map<HeroPose, THREE.Texture>();
 
   // blending state
   private cur = new Float32Array(N);
@@ -726,13 +782,28 @@ export class Surfer {
     this.bubble.add(shell, glint);
     this.bubble.position.set(0, 0.85, 0.05);
 
+    // the painted boy: the board's middle in the sheet (anchor) sits on the deck's middle
+    for (const name of Object.keys(HERO_ART.poses) as HeroPose[]) this.heroArt.set(name, art(`hero/${String(name)}`));
+    this.cutMat = artMaterial('hero/ride', true);
+    {
+      const [cw, ch] = HERO_ART.cell, [ax, ay] = HERO_ART.anchor;
+      const H = HERO.height / (ay! - HERO_ART.rideTop), W = H * cw! / ch!;
+      const geo = new THREE.PlaneGeometry(W, H).translate((0.5 - ax!) * W, H / 2 - (1 - ay!) * H + DECK_Y + 0.06 - CUT_MID, 0);
+      this.cutPlane = new THREE.Mesh(geo, this.cutMat);
+      this.cutPlane.renderOrder = 1;
+    }
+    this.cut.position.y = CUT_MID;
+    this.cut.add(this.cutPlane);
+    this.cut.visible = !HERO.model;
+    this.body.visible = HERO.model;
+
     this.lift.position.y = 0.06;
     this.lift.add(this.board, this.deck, this.body, this.strut, this.flame, this.ring, this.bubble);
     this.pivot.position.y = PIVOT;
     this.pivot.rotation.order = 'YXZ';
     this.lift.position.y -= PIVOT;
     this.pivot.add(this.lift);
-    this.rig.add(this.pivot);
+    this.rig.add(this.pivot, this.cut);
 
     this.shadow = new THREE.Mesh(
       new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
@@ -892,13 +963,14 @@ export class Surfer {
     this.body.scale.set(1 + sq * 0.45, 1 - sq, 1 + sq * 0.45);
 
     this.apply(t);
+    this.posePainted(o, t, dt, sq, duck, vh, h);
 
     // effects
     this.rig.visible = !o.blink || Math.floor(t * 12) % 2 === 0;
     this.strut.visible = o.foil;
     this.flame.visible = o.boost;
     if (o.boost) this.flame.scale.set(1 + Math.sin(t * 31) * 0.1, 1 + Math.sin(t * 37) * 0.1, 1 + Math.sin(t * 40) * 0.18);
-    this.ring.visible = o.magnet;
+    this.ring.visible = o.magnet && (HERO.model || this.cutPose !== 'magnet');   // the magnet picture has its ring
     if (o.magnet) { this.ring.scale.setScalar(1 + Math.sin(t * 8) * 0.1); this.ring.rotation.y = t * 2.5; }
     this.bubble.visible = !!o.shield && !o.wiped;
     if (this.bubble.visible) {
@@ -915,6 +987,53 @@ export class Surfer {
 
     this.wasAir = o.air; this.wasWiped = o.wiped; this.wasDuck = duck; this.wasStun = o.stun;
     this.prevSpin = o.spin; this.prevFlip = o.flip; this.prevH = h;
+  }
+
+  /**
+   * The painted boy: he squats (the picture squashes from the feet) for the duck, the carve, the
+   * tuck and grabs, springs on landing, bobs with the ride, keeps facing the camera through spins
+   * and shows his side and then his front as the spin turns him. Banks, flips and wipeouts come
+   * from the rig and pivot he stands in. View only; allocates nothing.
+   */
+  private posePainted(o: SurferPose, t: number, _dt: number, sq: number, duck: boolean, vh: number, h: number): void {
+    this.cut.visible = !HERO.model;
+    this.body.visible = HERO.model;
+    if (HERO.model) { this.board.visible = this.deck.visible = true; return; }
+    const lean = this.lean;
+    let p: HeroPose = 'ride';
+    let spin = 0, flip = 0;
+    if (o.wiped) p = 'wipeout';
+    else if (o.air) {
+      const ta = t - this.airAt;
+      const hop = o.launch === 'hop';
+      const flipping = Math.abs(Math.sin(o.flip / 2)) > 0.05;
+      if (ta < (hop ? 0.07 : 0.11)) p = 'pop';
+      else if (o.grab && !hop) p = GRAB_POSES[Math.max(1, Math.min(7, o.grabIndex ?? 1)) - 1]!;
+      else if (flipping && !hop) { p = this.flipDir > 0 ? 'backflip' : 'frontflip'; flip = o.flip; }
+      else if (Math.abs(Math.sin(o.spin)) > 0.02 || Math.abs(Math.cos(o.spin) - 1) > 0.02) {
+        p = this.spinDir > 0 ? 'spin' : 'spin-other'; spin = o.spin;
+      } else p = hop ? 'hop' : vh < 0 && h < 1.3 ? 'spin-square' : 'air';
+    } else if (o.stun) p = 'stumble';
+    else if (t - this.landAt < 0.25) p = 'land';
+    else if (duck) p = this.duckSide > 0 ? 'duck-toe' : 'duck';
+    else if (o.crouch) p = lean < 0 ? 'carve-heel' : 'carve-toe';
+    else if (o.foil) p = 'hover';
+    else if (o.boost) p = 'rocket';
+    else if (o.magnet) p = 'magnet';
+    else if (lean > 0.35) p = 'lean-toe';
+    else if (lean < -0.35) p = 'lean-heel';
+    if (p !== this.cutPose) { this.cutPose = p; this.cutMat.map = this.heroArt.get(p)!; }
+    // the riding pictures have no board: the 3D board shows; the air and wipeout pictures carry their own
+    const riding = HERO_ART.poses[p].riding;
+    this.board.visible = this.deck.visible = riding;
+    // a spin turns the picture like a card (mirrored on the far side); a flip turns it about his middle
+    const c = Math.cos(spin);
+    const sx = (Math.abs(c) < 0.2 ? 0.2 * Math.sign(c || 1) : c);
+    const bob = !o.air && !o.wiped ? Math.sin(t * 5.2) * 0.012 : 0;
+    this.cut.position.y = CUT_MID + bob;
+    // the flip pictures are drawn upside down (half way round): turn them from there
+    this.cut.rotation.z = flip ? flip - Math.sign(flip) * Math.PI : 0;
+    this.cut.scale.set((1 + sq * 0.45) * sx, 1 - sq, 1);
   }
 
   /**

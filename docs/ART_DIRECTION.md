@@ -111,7 +111,19 @@ everything in a run.
 ### The surfer
 A boy of about twelve: messy dark brown hair, orange hibiscus board shorts,
 bead necklace, wrist bracelets, on a yellow board with a cream stripe and a
-green palm near the tail. A 3D model dressed after the character sheet.
+green palm near the tail. In play he is the owner's painted boy: one picture
+per pose, cut from the owner's pose sheet (`art-src/hero-poses.jpg`, the lab3
+pose grid painted; `python3 tools/cut-hero.py` writes `web/public/art/hero/`
+and `web/src/scene/hero-art.json`). `art-src/hero-in-game-reference.jpg` is the
+target look in play: seen from behind, on the yellow palm board pointing up
+the channel. In the riding poses the board is cut away and his feet stand on
+the 3D board; the air, grab, flip and wipeout pictures carry their own board
+(the 3D board hides). Spins turn the picture like a card, flips turn it about
+his middle (`posePainted` in `web/src/scene/surfer.ts`). The code-built 3D boy
+is kept behind `HERO.model` (lab3 `&hero=model`); the poses in this table are
+his. The painted boy always wears the sheet's hibiscus shorts and board in the
+air pictures, so the Shop's shorts (and decks, in the air) do not show on him
+yet. The sheet is about 100 px per pose: a larger copy would make him sharper.
 | Pose | When |
 | --- | --- |
 | Low surf stance, knees bent, arms out (the reference image) | default |

@@ -102,7 +102,7 @@ describe('migrate', () => {
     s.daily.day = '2027-03-01'; s.daily.maxDay = '2027-03-01';
     s.achievements = { dist: 1 }; s.stats = { dist: 60000 };
     s.profile = { pid: 'abc', name: 'Sunny Otter 27' };
-    s.seen = ['hint.jump', 'ctl.sticks', 'ctl.touch'];
+    s.seen = ['hint.jump', 'ctl.sticks', 'ctl.touch', 'look.sheet'];
     s.legacy = { best: { 'coral-shallows': { score: 100, dist: 50 } } };
     s.settings.control = 'tilt';
     const r = migrate(serialize(s));
@@ -131,6 +131,21 @@ describe('migrate', () => {
     expect(s.cosmetics.owned).toContain('deck.palm');
     expect(s.cosmetics.deck).toBe('deck.palm'); // rainbow is not owned
     expect(s.best['sunset-cove']).toEqual({ score: 10, dist: 0, done: false, stars: 0, gemMask: 0 });
+  });
+  it('the character sheet look: an older save wears the palm deck, hibiscus shorts and white wake again once; owned items and the board stay', () => {
+    const old = defaultSave();
+    old.seen = ['ctl.sticks', 'ctl.touch'];
+    old.boards = ['longboard', 'fish']; old.board = 'fish';
+    old.cosmetics.owned.push('deck.hibiscus', 'shorts.purplestar', 'wake.pink');
+    old.cosmetics.deck = 'deck.hibiscus'; old.cosmetics.shorts = 'shorts.purplestar'; old.cosmetics.wake = 'wake.pink';
+    const moved = migrate(serialize(old)).save;
+    expect(moved.cosmetics).toMatchObject({ deck: 'deck.palm', shorts: 'shorts.hibiscus', wake: 'wake.white' });
+    expect(moved.cosmetics.owned).toEqual(expect.arrayContaining(['deck.hibiscus', 'shorts.purplestar', 'wake.pink']));
+    expect(moved.board).toBe('fish');
+    expect(moved.seen).toContain('look.sheet');
+    // worn again afterwards: kept
+    moved.cosmetics.shorts = 'shorts.purplestar';
+    expect(migrate(serialize(moved)).save.cosmetics.shorts).toBe('shorts.purplestar');
   });
   it('Touch is the default again: a save on Sticks moves back to Touch once; Tilt stays; Sticks picked afterwards is kept', () => {
     // a save from before Sticks (seen nothing), and one moved to Sticks: both end on Touch

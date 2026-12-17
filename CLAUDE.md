@@ -94,7 +94,7 @@ it launches on CrazyGames, then Poki, then our own site as a PWA. The plan is
   (`tools/handoff-gen.ts`).
 - `docs/ROADMAP.md` the release plan. `docs/ART_DIRECTION.md` the cartoon
   look (the realistic part below it is superseded). `docs/economy.md` economy design (section 14: the Phase 8 real-money
-  layer, not built). One hero for now: the boy in `web/src/scene/surfer.ts`.
+  layer, not built). One hero for now: the owner's painted boy, one picture per pose cut from `art-src/hero-poses.jpg` by `tools/cut-hero.py`, standing on the 3D board in `web/src/scene/surfer.ts` (`HERO.model` shows the code-built 3D boy).
 - `archive/rider-creator/` the shelved rider creator, as a patch (not built
   or tested). `tasks.md` is the old milestone list, folded into the roadmap.
 

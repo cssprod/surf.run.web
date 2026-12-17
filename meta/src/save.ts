@@ -14,6 +14,8 @@ export const SAVE_VERSION = 2;
 export const STICKS_SEEN = 'ctl.sticks';
 /** marks a save that has had the move back to the Touch scheme, the surf controls (see normalize) */
 export const TOUCH_SEEN = 'ctl.touch';
+/** marks a save whose hero has been put back in the character sheet's look once (see normalize) */
+export const LOOK_SEEN = 'look.sheet';
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
@@ -108,6 +110,13 @@ function normalize(s: Save): Save {
   if (!s.seen.includes(TOUCH_SEEN)) {
     if (s.settings.control === 'sticks') s.settings.control = 'touch';
     s.seen.push(TOUCH_SEEN);
+  }
+  // the owner asked for the hero of the character sheet back (yellow palm deck, orange hibiscus shorts, white
+  // wake): an older save wears them again once. Everything bought stays owned and can be worn again in the Shop;
+  // the board itself (handling) is not touched
+  if (!s.seen.includes(LOOK_SEEN)) {
+    s.cosmetics.deck = DEFAULTS.deck; s.cosmetics.wake = DEFAULTS.wake; s.cosmetics.shorts = DEFAULTS.shorts;
+    s.seen.push(LOOK_SEEN);
   }
   // the full-steer tilt angle the controls accept (8 to 24 degrees); older saves stored 25
   if (!(s.settings.tiltRange >= 8 && s.settings.tiltRange <= 24)) s.settings.tiltRange = 16;

@@ -10,12 +10,12 @@
 //   lab3.html?leap=sheet              the leaping shark through its phases; ?leap=live animates it
 //   lab3.html?loadouts=sheet          boards, decks and shorts
 //   lab3.html?backdrop=Arctic%20Fjord the sky, sun, clouds and horizon scenery of one biome on their own
-//   any page: &cam=game (gameplay camera and scale), &board=fish&deck=lava&shorts=storm&wake=pink,
+//   any page: &hero=model (the code-built 3D boy instead of the painted one), &cam=game (gameplay camera and scale), &board=fish&deck=lava&shorts=storm&wake=pink,
 //             &theme=Bioluminescent%20Night
 // window.__lab.ready turns true after the first frames are drawn (for screenshots).
 import * as THREE from 'three';
 import { LEAP_APEX, PROPS, leapPose } from './scene/props';
-import { DECKS, SHORTS, Surfer, type SurferPose } from './scene/surfer';
+import { DECKS, HERO, SHORTS, Surfer, type SurferPose } from './scene/surfer';
 import { Sky } from './scene/sky';
 import { artProgress } from './scene/sprites';
 import { themeOf } from './scene/themes';
@@ -23,6 +23,7 @@ import { themeOf } from './scene/themes';
 const q = new URLSearchParams(location.search);
 const th = themeOf(q.get('theme') ?? q.get('backdrop') ?? 'Sunset Cove');
 const gameCam = q.get('cam') === 'game';
+HERO.model = q.get('hero') === 'model';
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 renderer.setSize(innerWidth, innerHeight);

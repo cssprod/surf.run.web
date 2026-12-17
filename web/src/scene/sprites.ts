@@ -31,8 +31,11 @@ export function tintArt(to: THREE.Color, k: number): void {
   tint.lerp(to, k);
   for (let i = 0; i < tinted.length; i++) tinted[i]!.color.copy(tint);
 }
-export function artMaterial(name: string): THREE.MeshBasicMaterial {
-  const m = new THREE.MeshBasicMaterial({ map: art(name), alphaTest: 0.5, side: THREE.DoubleSide });
+/** `soft`: blended edges instead of a hard alpha cut (for a picture seen big, like the hero). */
+export function artMaterial(name: string, soft = false): THREE.MeshBasicMaterial {
+  const m = soft
+    ? new THREE.MeshBasicMaterial({ map: art(name), transparent: true, alphaTest: 0.03, side: THREE.DoubleSide })
+    : new THREE.MeshBasicMaterial({ map: art(name), alphaTest: 0.5, side: THREE.DoubleSide });
   tinted.push(m);
   return m;
 }
