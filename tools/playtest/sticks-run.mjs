@@ -1,4 +1,4 @@
-// A play-test of the Sticks scheme (the default controls) in a real browser:
+// A play-test of the Sticks scheme (picked in Settings; Touch is the default) in a real browser:
 // real multi-touch on the play area only, at phone sizes, reading
 // `window.__surf` to see what the game made of it. Not part of `npm test`:
 //   npm run dev                                   (in another shell)
@@ -57,12 +57,13 @@ for (const [name, w, h, side] of SIZES) {
   await page.waitForFunction(() => window.__surf && window.__surf.screen !== undefined, null, { timeout: 60000 });
   await sleep(1200);
   const fresh = await S();
-  check('a new player starts on Sticks', fresh.control === 'sticks', fresh.control);
+  check('a new player starts on Touch (the surf controls)', fresh.control === 'touch', fresh.control);
   // every trick unlocked, the Controls side under test
   await page.evaluate((sd) => {
     const save = JSON.parse(JSON.stringify(window.__surf.save));
     save.xp = 5_000_000;
     save.settings.buttons = sd;
+    save.settings.control = 'sticks';
     localStorage.setItem('surfrun.save', JSON.stringify(save));
   }, side);
   await page.reload({ waitUntil: 'load' });

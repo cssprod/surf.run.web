@@ -47,14 +47,16 @@ it launches on CrazyGames, then Poki, then our own site as a PWA. The plan is
   item id; contract in `props-base.ts`), `sky.ts` + `backdrop-*.ts` horizons,
   `themes.ts` colours per biome, `sprites.ts` the owner's painted sheets in
   `web/public/art/*.webp`, `build.ts` geometry helpers.
-- `web/src/input/` three touch schemes (Settings > Controls): Sticks, the
-  default (`sticks.ts`: a floating steer stick and a trick stick, no buttons,
-  after skate.run.web); Touch (steering zone beside the power pad, the pad,
-  GRAB, drawn spins and pushed flips); Tilt. Also keys, gamepad and the
+- `web/src/input/` three touch schemes (Settings > Controls): Touch, the
+  default (steering zone beside the power pad, the pad, GRAB, drawn spins and
+  pushed flips: the surf controls); Sticks (`sticks.ts`: a floating steer
+  stick and a trick stick, no buttons, after skate.run.web; it was the default
+  until the owner found it made the game play like the skate game); Tilt. Also keys, gamepad and the
   hold-line assist; reaches the sim only as an `Input`. Numbers in
   `defaults.ts`. `web/test/sticks.test.ts` plays every level with two thumbs;
   `tools/playtest/sticks-run.mjs` checks Sticks in a browser.
-- `web/src/main.ts` boot; `web/src/app/` run loop (`run.ts`, `runplan.ts`),
+- `web/src/main.ts` boot; `web/src/app/` run loop (`run.ts`, `runplan.ts`;
+  frames draw between the last two ticks, `interp.ts`, view only),
   HUD, toasts, chips, prompts, fx (events to sound and vibration), router,
   store, and `screens/` (loading, home, levels, today, shop, ranks, settings,
   pause, wipeout, results). `audio.ts` (synth), `haptics.ts`, `ui.ts` +
@@ -76,7 +78,8 @@ it launches on CrazyGames, then Poki, then our own site as a PWA. The plan is
   live through the real meta-game day by day (`sim/test/career.test.ts`,
   report `docs/career.txt`). `hotspots.ts` a coin-following, late-reacting
   player that counts wipeouts per metre (where humans will wipe).
-  `playtest/crawl.mjs` taps every screen at four sizes.
+  `playtest/crawl.mjs` taps every screen at four sizes; `playtest/motion.mjs`
+  measures drawn motion per frame (judder) and saves a contact sheet.
   `web/test/thumbs.test.ts` success rate of each air trick by touch;
   `meta/test/save-fuzz.test.ts` damaged saves; `sim/test/endless-sweep.test.ts`
   Endless quiet stretches and Daily fairness. `docs/bot-plan.md` is

@@ -12,6 +12,8 @@ export const BACKUP_BAD_KEY = 'surfrun.save.bad';
 export const SAVE_VERSION = 2;
 /** marks a save that has had the move to the Sticks scheme (see normalize) */
 export const STICKS_SEEN = 'ctl.sticks';
+/** marks a save that has had the move back to the Touch scheme, the surf controls (see normalize) */
+export const TOUCH_SEEN = 'ctl.touch';
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
@@ -99,6 +101,13 @@ function normalize(s: Save): Save {
   if (!s.seen.includes(STICKS_SEEN)) {
     if (s.settings.control === 'touch') s.settings.control = 'sticks';
     s.seen.push(STICKS_SEEN);
+  }
+  // then Touch (steering beside the power pad, the surf controls) became the default again: the owner found that
+  // Sticks, taken from the skate game, made it play like a skate game. A save on Sticks moves back once (Tilt
+  // stays; Sticks can be picked again in Settings)
+  if (!s.seen.includes(TOUCH_SEEN)) {
+    if (s.settings.control === 'sticks') s.settings.control = 'touch';
+    s.seen.push(TOUCH_SEEN);
   }
   // the full-steer tilt angle the controls accept (8 to 24 degrees); older saves stored 25
   if (!(s.settings.tiltRange >= 8 && s.settings.tiltRange <= 24)) s.settings.tiltRange = 16;

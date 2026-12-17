@@ -388,7 +388,7 @@ and the input layer (they are not called by `step`):
 - Riding, not `inTube`, `|x| >= W`: let `side = sign(x)`.
   `x = side * W`. If not `noLaunch` and `vx * side >= lipMinSpeed` (4):
   `vx = -side * lipKick` (7.5), and
-  - `lipArmed`: **lip launch**: `launch('lip', lipVy)` (13), then
+  - `lipArmed`: **lip launch**: `launch('lip', lipVy)` (9.75), then
     `lipSide = side`, `lipArmed = false`, `nLipR` or `nLipL` += 1;
   - not `lipArmed`: **a snap**: no air, set `SNAP` (the rider is turned back
     down the face).
@@ -420,7 +420,7 @@ perfectBonus * comboMult(combo)` (50), refresh the combo timer, `nPerfect += 1`,
 ### 6.6 Vertical
 Riding (and still riding after 6.5): if `jumpBuf > 0` and not `inTube` and not
 `crouch`: `jumpBuf = 0`,
-`vy = jumpVy * (1 + (chargeJumpMul - 1) * charge / chargeTicksFull)` (11, 1.1, 48),
+`vy = jumpVy * (1 + (chargeJumpMul - 1) * charge / chargeTicksFull)` (9, 1.1, 48),
 `charge = 0`, `launch('hop', vy)`. No hops inside a tube
 and none while crouching (the buffer keeps running, so standing up within
 0.2 s still hops; a ramp or lip reached while crouched with the buffer set is
@@ -433,7 +433,7 @@ In the air (including the tick of a launch):
    `perfect` and `tick - launchTick <= perfectLateTicks` (6) and
    `tick > launchTick`: `perfect = true`, `vh += (perfectMul - 1) * launchVy`,
    bonus and counters as in `launch`.
-2. `vh -= gravity * dt` (30); `h += vh * dt`; `airTicks += 1`.
+2. `vh -= gravity * dt` (22.4); `h += vh * dt`; `airTicks += 1`.
 3. Tricks (section 9.1).
 4. If `h <= 0`: land (section 9.1). A bad landing with the foam already
    chasing wipes the rider out, and the tick ends there.
@@ -537,8 +537,8 @@ happens.
 | `jelly` (code-built) | hovers from `jellyLow` (1.2) to `jellyHigh` (3.2): if `d <= hitHalfWidth` and `top > jellyLow` and `h < jellyHigh`: soft hit. Foil does not help. Duck or go round | pass |
 | `gust`, `berg` | always: `pushV = item.push`, `pushEnd = item.s + item.len`, set `PUSH` | |
 | `bolt` | always an effect, at any `x` (no sideways width test); if riding with `w >= boltMinWall` (0.5): `nitroT = max(nitroT, boltTime)` (1.5), `points += boltScore * comboMult(combo)` (100), refresh the combo timer, set `BOOST` ("ride high") | |
-| `ramp` (new, code-built) | riding, not `noLaunch`, `d <= rampHalfWidth` (1.8): `launch('ramp', rampVy)` (15), `nRamp += 1`. In the air with `launch == 'hop'` and `tick - launchTick <= perfectEarlyTicks` and not `noLaunch` and `d <= rampHalfWidth`: the same launch with `perfect` forced | |
-| `vent` | as `ramp` with `ventHalfWidth` (1.8) and `ventVy` (17); a vent is not counted in `nRamp` | |
+| `ramp` (new, code-built) | riding, not `noLaunch`, `d <= rampHalfWidth` (1.8): `launch('ramp', rampVy)` (12.4), `nRamp += 1`. In the air with `launch == 'hop'` and `tick - launchTick <= perfectEarlyTicks` and not `noLaunch` and `d <= rampHalfWidth`: the same launch with `perfect` forced | |
+| `vent` | as `ramp` with `ventHalfWidth` (1.8) and `ventVy` (12.75); a vent is not counted in `nRamp` | |
 | `prompt` | no rule | |
 
 Near miss: passing a `rock`, `coral`, `ice`, `surfer` or non-leaping `jetski`
@@ -903,7 +903,9 @@ ramps are added through `overrides.json` until it passes.
 - **Trail fill.** Between two consecutive non-air coins of a run, one coin at
   the midpoint (`s` and `x` averaged; in a tube, on the loop path). Trails
   read as trails at 35 m/s and up.
-- **Ramp sites.** For a level with `n` ramps, split its authored length into
+- **Ramp sites.** For a level with `n` ramps, split its authored length,
+  from `rampFrom` of it on (Sunset Cove 0.25, Coral Shallows 0.1, others 0: a
+  first player found the first ramp, 17 s and 10 s in, far too early), into
   `n` equal parts. In each part take the first legacy H1 hazard (in `s`
   order) that is not `noLaunch`, is 60 authored metres or more from another
   ramp, 1.6 s from a leaping shark, and has a clear landing (below). If a
@@ -1084,7 +1086,7 @@ next():
   return ((x XOR (x >>> 14)) as uint32) / 4294967296
 ```
 Build, with running authored distance `S = 0`, world distance `D = 0`,
-`prev = -1`, `lastTube = -10000`, and `n = 0, 1, 2, ...` while `D < total`
+`prev = -1`, `lastTube = 0` (the start counts as a tube exit), and `n = 0, 1, 2, ...` while `D < total`
 (tested once per biome section):
 1. `m = n < endlessBonusFromBiome ? campaign : levels.length` (3: the bonus
    biome, Lava Tubes, can appear from the fourth section on, for everyone).
@@ -1097,11 +1099,16 @@ Build, with running authored distance `S = 0`, world distance `D = 0`,
    `sum` = total of their weights.
 3. Transition chunk: id `transition-<n>`, length `endlessTransitionLen` (80),
    default radius, no tube, `side = n even ? 1 : -1`: five `dollar` at
-   `s = 20, 30, 40, 50, 60`, `x = 0.2 * side`; a `ramp` at `s = 66`,
-   `x = 0.2 * side`; three `air` `dollar` at `s = 69, 72, 75`, same `x`.
+   `s = 20, 30, 40, 50, 60`, `x = 0.2 * side`; for `n > 0` also a `ramp`
+   at `s = 66`, `x = 0.2 * side`, and three `air` `dollar` at
+   `s = 69, 72, 75`, same `x` (`transition-0`, the run's opening, has no
+   ramp: a first run starts on a quiet coin lead).
 4. `end = S + endlessBiomeLength` (1000). While `S < end`:
    `r = next() * sum`; walk the pool subtracting each weight and take the
    first chunk where `r <= 0` (if none, the first chunk of the pool).
+   The first pick of section 0 is the pool's first chunk whatever the draw
+   (the draw is still made): the run opens on the first level's own opening,
+   quiet on purpose, so a first run has no ramp before about 20 s.
    Tube spacing: if the pick has a `closeOut` and
    `S - lastTube < endlessTubeMinGap` (250), take instead the next chunk in
    pool order without one (the search wraps round to the start of the pool;
@@ -1125,9 +1132,11 @@ section 4.2. Pearls in Endless have `gem = -1` (they score but set no bit).
 The same seed always gives the same course. A replay stores the seed.
 
 What this guarantees (tested in `endless.test.ts` on 20 fixed seeds to
-`endlessTotal`): because `lastTube` starts at -10000, the first chunk after
-`transition-0` is always a tube (loop-free, a few seconds into a first run),
-so a new player meets a tube in the first Endless run; no two tubes are closer than
+`endlessTotal`): because `lastTube` starts at 0, the first tube starts no
+earlier than `endlessTubeMinGap` authored metres into the run (about 25 s on
+a first run; it was the first chunk after `transition-0`, 8 s in, which new
+players found far too early) and no later than the max-gap bound below, so a
+new player still meets a tube in the first Endless run; no two tubes are closer than
 `endlessTubeMinGap`; the gap between tubes is never more than
 `endlessTubeMaxGap` plus one chunk length, plus a transition chunk when a
 biome section ends inside the gap (the spacing rule is not applied to the
@@ -1231,7 +1240,7 @@ channel, (s) seconds; speeds m/s; plain numbers are factors or counts.
 - World: `tickHz 60, refRadius 4, floorHalf 5.5 (r), wallRadius 6.6 (r), lipAngleDeg 100, lengthScale 3.5, speedScale 3.5, waveSpeed 12, tubeLead 80 (w), tubeWarn 3 (s), tubeLaunchMaxK 0.5, tubeSlideMul 0.5, tubeExitGrace 1.2 (s), viewScaleBlend 40 (w, view only)`.
 - Speed: `speedRelax 1.2, speedStepDist 400 (w), levelSpeedStep 1.5, speedCap 70, endlessWaveSpeed 10, endlessSpeedStep 2.5, overdriveStep 1, overdriveDist 1000 (w), speedMax 80, nitroMul 1.5, stumbleSpeedMul 0.75, reviveSpeedMul 0.8`.
 - Steering: `steerSpeed 15, steerRate 11, steerReverseMul 1.5, crouchSpeedMul 1.75, crouchRateMul 2, duckTime 0.8 (s), duckRearm 0.3 (s), wallSlide 7, airSteerSpeed 10, airSteerRate 6.5, lipMinSpeed 4, lipKick 7.5, lipDropSpeed 7.5, lipRearmFrac 0.3, lipLandMargin 1.5 (r)`.
-- Air: `jumpVy 11, gravity 30, jumpBufferTicks 12, chargeTicksFull 48, chargeJumpMul 1.1, lipVy 13, rampVy 15, ventVy 17, perfectMul 1.2, perfectEarlyTicks 12, perfectLateTicks 6, perfectBonus 50`.
+- Air: `jumpVy 9, gravity 22.4, jumpBufferTicks 12, chargeTicksFull 48, chargeJumpMul 1.1, lipVy 9.75, rampVy 12.4, ventVy 12.75, perfectMul 1.2, perfectEarlyTicks 12, perfectLateTicks 6, perfectBonus 50`. Why (owner: the airs were too high): Lip and vent speeds 0.75 of their first values and gravity a hair under 0.75 (22.4, so no air is a tick shorter than before): the same air time, airs 0.75 as high. The hop 9: apex 1.73 m (was 2.0), as long above a rock (0.47 s) as before; a full charge, 2.1 m, still clears a surfer and never a buoy. The ramp 12.4 so its air still clears the rows behind it: 0.91 as high, 10% longer.
 - Tricks and combo: `spinRateDeg 600, flipRateDeg 640, squareRateDeg 500, landToleranceDeg 45, cleanLandDeg 12, cleanBonus 100, staleMul 0.5, grabScorePerSec 300, grabMinTicks 10, grabIndex 1, trickLevel 99, comboTime 5 (s), comboStep 0.5, comboMax 5`.
 - Score: `coinScore 10, gemScore 100, tubeLoopScore 500, nearMissScore 50, nearStreakTime 3, nearStreakMax 5, coinRunGap 0.8, coinRunEvery 10, coinRunScore 100, distMilestone 500, distMilestoneScore 250, smashScore 50, sharkDodgeScore 100, boltScore 100, waxFullScore 100, finishBonus 500`.
 - Sizes (r for widths, metres for heights): `pickHalfWidth 1.4, pickMaxH 1.6, airPickHalfWidth 1.8, airPickMinH 0.8, magnetRadius 8, hitHalfWidth 1, nearMissWidth 2, rampHalfWidth 1.8, ventHalfWidth 1.8, sharkHalfWidth 1.3, standHeight 1.8, crouchHeight 1, rockHeight 1.2, kelpHeight 1.2, finHeight 1.4, iceHeight 1.6, surferHeight 2, coralHeight 2.4, jellyLow 1.2, jellyHigh 3.2, sharkBelly 1.4, sharkTop 2.6`.

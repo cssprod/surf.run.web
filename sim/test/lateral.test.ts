@@ -144,14 +144,14 @@ describe('lateralStep', () => {
 });
 
 describe('verticalStep and air times (sim-spec 6.6)', () => {
-  it('hop 0.73 s with apex about 2.0 m (1.925 discrete); lip 0.87 s; ramp 1.0 s', () => {
-    expect(airTicks(T.jumpVy, T)).toBe(44);
+  it('hop 0.8 s with apex about 1.7 m (1.733 discrete); lip 0.87 s; ramp 1.1 s', () => {
+    expect(airTicks(T.jumpVy, T)).toBe(48);
     expect(airTicks(T.lipVy, T)).toBe(52);
-    expect(airTicks(T.rampVy, T) / T.tickHz).toBeCloseTo(1.0, 1);
+    expect(airTicks(T.rampVy, T) / T.tickHz).toBeCloseTo(1.1, 1);
     const o = { h: 0, vh: T.jumpVy };
     let top = 0;
-    for (let i = 0; i < 44; i++) { verticalStep(o, T); top = Math.max(top, o.h); }
-    expect(top).toBeCloseTo(1.925, 9);
+    for (let i = 0; i < 48; i++) { verticalStep(o, T); top = Math.max(top, o.h); }
+    expect(top).toBeCloseTo(1.7333, 4);
     expect(o.h).toBeLessThanOrEqual(0);
   });
 });

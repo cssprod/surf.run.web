@@ -20,7 +20,7 @@ const W = halfWidth(T);
 const SLOW = 600_000;
 
 describe('the show-off bot uses every control', () => {
-  const lips = { left: 0, right: 0 };
+  const lips = { left: 0, right: 0, ramps: 0 };
   it.each(ALL_LEVELS.map((L) => [L.id, L] as const))('%s: hops, ducks, both lips, perfect launches, spins, flips and grabs; replays exactly', (_id, L) => {
     // the Fish: enough pop for a 720 (the Longboard's lip air is one turn long)
     const t = applyLoadout(T, BOARDS.find((b) => b.id === 'fish')!, {}, 99, 2);
@@ -48,17 +48,20 @@ describe('the show-off bot uses every control', () => {
       const rep = JSON.parse(JSON.stringify(r.replay!)) as Replay;
       expect(replayMatches(rep, runReplay(rep, compileLevel(L, rep.tuning))), `seed ${seed} replay`).toBe(true);
     }
-    // (the planner picks one wall per level for its lip airs; both walls are checked over the campaign below)
-    const unused = Object.entries(sum).filter(([k, v]) => v === 0 && !['ducks', 'charged', 'lipLeft', 'lipRight'].includes(k)).map(([k]) => k);
+    // (the planner picks one wall per level for its lip airs, and may prefer lip airs to a level's few ramps;
+    // both walls and the ramps are checked over the six levels below)
+    const unused = Object.entries(sum).filter(([k, v]) => v === 0 && !['ducks', 'charged', 'lipLeft', 'lipRight', 'ramps'].includes(k)).map(([k]) => k);
     expect(unused, JSON.stringify(sum)).toEqual([]);
     expect(sum.lipLeft + sum.lipRight, JSON.stringify(sum)).toBeGreaterThan(0);
     expect(sum.finished, JSON.stringify(sum)).toBeGreaterThanOrEqual(2);
     lips.left += sum.lipLeft;
     lips.right += sum.lipRight;
+    lips.ramps += sum.ramps;
   }, SLOW);
-  it('over the six levels it launches off both lips', () => {
+  it('over the six levels it launches off both lips and off ramps', () => {
     expect(lips.left).toBeGreaterThan(0);
     expect(lips.right).toBeGreaterThan(0);
+    expect(lips.ramps).toBeGreaterThanOrEqual(6);
   });
 });
 

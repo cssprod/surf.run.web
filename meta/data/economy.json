@@ -178,7 +178,7 @@
     "localOwnRuns": 10,
     "sharedTopMax": 50,
     "rowMaxBytes": 300,
-    "plausibleScorePerSecond": 400,
+    "plausibleScorePerSecond": 1600,
     "plausibleCoinScore": 10,
     "plausibleMaxSpeed": 80,
     "retentionDays": {

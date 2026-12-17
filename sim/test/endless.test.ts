@@ -34,15 +34,23 @@ function tubesOf(c: Course): { tubes: Tube[]; start: number[]; len: number[] } {
 describe.each(SEEDS)('seed %i', (seed) => {
   const c = buildEndless(ALL_LEVELS, seed, T, { campaign: 5 });
 
+  it('opens on a quiet coin lead: no ramp in transition-0', () => {
+    const g = c.segs[0]!;
+    expect(g.id).toBe('transition-0');
+    expect(c.items.filter((it) => it.s < g.s1 && it.t === 'ramp')).toEqual([]);
+  });
+
   it('is the same course every time', () => {
     expect(buildEndless(ALL_LEVELS, seed, T, { campaign: 5 }).hash).toBe(c.hash);
     expect(c.length).toBeGreaterThanOrEqual(T.endlessTotal);
   });
 
-  it('tube spacing: the first tube early and loop-free, no two closer than the minimum, no gap beyond the bound', () => {
+  it('tube spacing: the first tube not before endlessTubeMinGap and loop-free, no two closer than the minimum, no gap beyond the bound', () => {
     const { tubes, len } = tubesOf(c);
     expect(tubes.length).toBeGreaterThan(10);
     const first = tubes[0]!;
+    // the start counts as a tube exit: a first run is not thrown into a tube in its first seconds
+    expect(first.start).toBeGreaterThanOrEqual(T.endlessTubeMinGap);
     expect(first.c0).toBeLessThanOrEqual(T.endlessTubeMaxGap + len[first.i - 1]! + (first.c0 - first.start));
     for (const tb of tubes) expect(tb.loops, `tube in section ${tb.section}`).toBe(tb.section >= T.endlessLoopFromBiome ? 1 : 0);
     for (let k = 1; k < tubes.length; k++) {

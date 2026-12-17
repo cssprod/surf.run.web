@@ -369,7 +369,7 @@ describe('6.6 vertical', () => {
     const r = play(c, (s) => ({ jump: ahead(c, s, ri) < 13 }), T, { until: (s) => s.s > 250 });
     const air = r.states.filter((s) => s.mode === 'air');
     expect(air.length).toBe(airTicks(T.jumpVy, T) - 1);
-    expect(Math.max(...air.map((s) => s.h))).toBeCloseTo(1.925, 2);
+    expect(Math.max(...air.map((s) => s.h))).toBeCloseTo(1.733, 2);
     expect(r.end.mode).toBe('ride');
     expect(r.end.nAirs).toBe(1);
   });
@@ -481,7 +481,8 @@ describe('6.9 items and "a wipe ends the tick"', () => {
   });
   it('a foam wipe at landing ends the tick before the advance', () => {
     const c = one([{ t: 'ramp', s: 30, x: 0 }]);
-    const r = play(c, (s) => ({ flip: s.mode === 'air' && s.vh < 0 ? 1 : 0 }), T, { from: { ...createState(c), foamT: 50 } });
+    // started well past the apex, the flip cannot come round before the landing
+    const r = play(c, (s) => ({ flip: s.mode === 'air' && s.vh < -2 ? 1 : 0 }), T, { from: { ...createState(c), foamT: 50 } });
     expect([r.end.mode, r.end.cause]).toEqual(['wiped', 'foam']);
     const prev = r.states[r.states.length - 2]!;
     expect(r.end.s).toBe(prev.s);
@@ -840,7 +841,7 @@ describe('9.1 air tricks', () => {
       expect(fin.end.nFlips).toBe(1);
       expect(Math.sign(firstLand(fin).flip) || Math.sign(fin.states[fin.states.length - 2]!.flip)).toBe(f);
       // started on the way down, the first flip does not come round: a soft hit
-      const unf = play(c, (s) => ({ flip: s.mode === 'air' && s.vh < 0 ? f : 0 }), T, landed);
+      const unf = play(c, (s) => ({ flip: s.mode === 'air' && s.vh < -2 ? f : 0 }), T, landed);
       expect(unf.end.ev & EV.STUMBLE).toBeTruthy();
       expect([unf.end.lastTrick, unf.end.lastLabel, unf.end.nStumble]).toEqual([0, '', 1]);
       // holding the command for the whole air is safe: as many whole flips as fit, then it waits
@@ -1132,7 +1133,11 @@ describe('11 Endless', () => {
     expect(c.items.some((i) => i.t === 'prompt')).toBe(false);
     expect(c.items.filter((i) => i.t === 'pearl').every((i) => i.gem === -1)).toBe(true);
     const tr = c.items.filter((i) => i.s >= c.segs[0]!.s0 && i.s < c.segs[0]!.s1);
-    expect(tr.map((i) => `${i.t}${i.air ? '^' : ''}`)).toEqual(['dollar', 'dollar', 'dollar', 'dollar', 'dollar', 'ramp', 'dollar^', 'dollar^', 'dollar^']);
+    // the opening transition is a quiet coin lead; later ones end on a ramp with three air coins
+    expect(tr.map((i) => `${i.t}${i.air ? '^' : ''}`)).toEqual(['dollar', 'dollar', 'dollar', 'dollar', 'dollar']);
+    const t1 = sections[1]!;
+    const tr1 = c.items.filter((i) => i.s >= t1.s0 && i.s < t1.s1);
+    expect(tr1.map((i) => `${i.t}${i.air ? '^' : ''}`)).toEqual(['dollar', 'dollar', 'dollar', 'dollar', 'dollar', 'ramp', 'dollar^', 'dollar^', 'dollar^']);
   });
   it('stretch: each segment ls = lengthScale * (1 + endlessStretch * (ratio - 1)), fixed at its start', () => {
     const c = buildEndless(pool, 3, T, { total: 30000, campaign: 2 });
@@ -1145,11 +1150,11 @@ describe('11 Endless', () => {
     }
     expect(c.segs[c.segs.length - 1]!.ls).toBeGreaterThan(T.lengthScale);
   });
-  it('tube spacing: first tube right away, no two tubes closer than endlessTubeMinGap, loops from the third section', () => {
+  it('tube spacing: the start counts as a tube exit, no two tubes closer than endlessTubeMinGap, loops from the third section', () => {
     for (const seed of [1, 2, 3, 4, 5]) {
       const c = buildEndless(pool, seed, T, { total: 30000, campaign: 2 });
       let S = 0;
-      let lastTube = -10000;
+      let lastTube = 0;
       let section = -1;
       let firstTube = -1;
       for (const g of c.segs) {
@@ -1169,7 +1174,8 @@ describe('11 Endless', () => {
         }
         S += len;
       }
-      expect(firstTube).toBe(T.endlessTransitionLen);
+      expect(firstTube).toBeGreaterThanOrEqual(T.endlessTubeMinGap);
+      expect(firstTube).toBeLessThanOrEqual(T.endlessTubeMaxGap + 300);
     }
   });
   it('a pool without tubes gets the generated tube chunk, coins on the loop path', () => {

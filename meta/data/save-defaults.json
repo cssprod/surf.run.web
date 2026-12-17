@@ -21,10 +21,10 @@
   "achievements": {},
   "stats": {},
   "profile": { "pid": "", "name": "" },
-  "seen": ["ctl.sticks"],
+  "seen": ["ctl.sticks", "ctl.touch"],
   "settings": {
     "music": 0.7, "sfx": 0.7, "haptics": true, "shake": true, "flashes": true, "reduceMotion": false,
-    "control": "sticks", "touchAnalog": true, "sens": 1, "tiltRange": 16, "tiltDead": 2, "tiltInvert": false,
+    "control": "touch", "touchAnalog": true, "sens": 1, "tiltRange": 16, "tiltDead": 2, "tiltInvert": false,
     "holdAssist": true, "buttons": "left", "buttonSize": 1,
     "quality": "auto", "fps": false,
     "online": "off", "tester": "", "unlockAll": false

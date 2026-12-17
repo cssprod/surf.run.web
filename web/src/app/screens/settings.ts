@@ -114,7 +114,7 @@ register<{ back?: string }>('settings', {
       html: `${titleBar('Settings', false)}
         <div class="panel settings">
           <h3 class="out">Controls</h3>
-          <label class="stat">Scheme ${seg('control', [['sticks', 'Sticks'], ['touch', 'Touch'], ['tilt', 'Tilt']], s.control)}</label>
+          <label class="stat">Scheme ${seg('control', [['touch', 'Touch'], ['sticks', 'Sticks'], ['tilt', 'Tilt']], s.control)}</label>
           <p class="small">${s.control === 'sticks' ? 'Two thumb sticks, no buttons: one thumb steers, the other is the trick stick: hold to crouch, lift to jump, drag in the air for tricks.'
             : s.control === 'touch' ? 'Hold a side to steer; the power pad and GRAB do the rest.' : 'Tilt the phone to steer.'}</p>
           ${tiltNote}

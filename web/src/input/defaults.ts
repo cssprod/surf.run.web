@@ -89,7 +89,7 @@ export const INPUT_DEFAULTS = {
   holdCoast: 1,
 
   // ---- option defaults (Settings)
-  steering: 'sticks' as Steering,
+  steering: 'touch' as Steering,
   analogTouch: true,
   /** touch sensitivity: full steer at touchFull / sensitivity (0.5 to 2) */
   sensitivity: 1,

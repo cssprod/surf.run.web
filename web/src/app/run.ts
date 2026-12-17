@@ -3,7 +3,7 @@
 // gathered per frame for the scene, sound, HUD and the collected set; pause,
 // restart, quit, the revive (paid first, then sent as the sim's recorded
 // input), and the end: settleRun, the local boards, the replay.
-import { Recorder, quantize, step, summarize, type Course, type SimState, type Tuning } from '@sim';
+import { Recorder, halfWidth, quantize, step, summarize, type Course, type SimState, type Tuning } from '@sim';
 import {
   RIVALS, boardKeysForRun, entryFromRun, isUnlocked, payRevive, revivePrice, settleRun,
   type ReviveOffer,
@@ -16,6 +16,7 @@ import type { Fx } from './fx';
 import type { Hud } from './hud';
 import { spinRefused, type Prompts, type Device } from './prompts';
 import { PRIO, type Toasts } from './toasts';
+import { lerpState } from './interp';
 
 /** UI-only timing of a run's end (seconds of scene shown before the sheet). */
 export const RUN_UI = {
@@ -33,6 +34,10 @@ export class Run {
   plan: RunPlan;
   course: Course;
   state: SimState;
+  /** the tick before `state`: frames draw between the two (interp.ts) */
+  private prev: SimState;
+  /** the drawn state, reused every frame */
+  private view: SimState;
   tuning: Tuning;
   recorder = new Recorder();
   /** the debug hook moved the rider: no replay is kept */
@@ -44,7 +49,7 @@ export class Run {
   private refused = 0;
   private startedAt = 0;
   private hitsAcc: number[] = [];
-  private extra: SceneExtra & { taken: Set<number>; hits: number[]; ev: number; carve: number; reduceMotion: boolean };
+  private extra: SceneExtra & { taken: Set<number>; hits: number[]; ev: number; carve: number; reduceMotion: boolean; tickF: number };
   private warm = 0;
   private settled = false;
 
@@ -54,7 +59,9 @@ export class Run {
     this.tuning = this.plan.tuning;
     this.course = courseOf(this.plan);
     this.state = firstState(this.plan, this.course);
-    this.extra = { taken: fx.taken, hits: this.hitsAcc, ev: 0, carve: 0, reduceMotion: false };
+    this.prev = this.state;
+    this.view = { ...this.state };
+    this.extra = { taken: fx.taken, hits: this.hitsAcc, ev: 0, carve: 0, reduceMotion: false, tickF: 0 };
     app.scene.setCourse(this.course, this.tuning);
   }
 
@@ -68,6 +75,7 @@ export class Run {
     this.tuning = this.plan.tuning;
     this.course = courseOf(this.plan);
     this.state = firstState(this.plan, this.course);
+    this.prev = this.state;
     this.recorder = new Recorder();
     this.debugged = false;
     this.settled = false;
@@ -139,6 +147,7 @@ export class Run {
         const input = quantize(c.sample());
         this.recorder.push(input);
         const next = step(st, input, this.tuning, this.course);
+        this.prev = st;
         this.state = next;
         ex.carve = input.steer;
         // a first spin asked for when it no longer fits is refused by the sim (9.1): say so, once a run
@@ -164,14 +173,24 @@ export class Run {
     this.hud.sticks(playing ? app.controls.stickThumbs() : []);
     this.toasts.update(now);
     this.prompts.update(this.state, this.course, this.device(), now, playing);
-    app.scene.render(this.state, this.course, this.tuning, frameDt, ex);
+    app.scene.render(this.drawn(), this.course, this.tuning, frameDt, ex);
     return true;
+  }
+
+  /** The state to draw: between the last two ticks while the run is live, else the newest. */
+  private drawn(): SimState {
+    const st = this.state;
+    if (app.phase !== 'run') { this.extra.tickF = st.tick; return st; }
+    const a = Math.min(1, this.acc * this.tuning.tickHz);
+    this.extra.tickF = this.prev.tick === st.tick - 1 ? st.tick - 1 + a : st.tick;
+    return lerpState(this.prev, st, a, halfWidth(this.tuning), this.view);
   }
 
   private ended(phase: 'wiped' | 'over'): void {
     app.phase = phase;
     this.endT = 0;
     this.acc = 0;
+    this.prev = this.state;
     app.controls.releaseAll();
   }
 
@@ -189,6 +208,8 @@ export class Run {
     if (app.phase !== 'pause') return;
     app.phase = 'run';
     this.acc = 0;
+    // acc restarts at 0: draw from the newest tick, not one behind it (a step back on resume)
+    this.prev = this.state;
     app.controls.releaseAll();
     app.router.hide();
     app.audio.setScene('run');
@@ -314,6 +335,7 @@ export class Run {
     while (st.nextItem < c.items.length && c.items[st.nextItem]!.s < st.s) st.nextItem++;
     while (st.seg + 1 < c.segs.length && c.segs[st.seg]!.s1 <= st.s) st.seg++;
     this.state = st;
+    this.prev = st;
     this.debugged = true;
   }
 }

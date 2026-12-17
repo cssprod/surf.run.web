@@ -164,8 +164,11 @@ function transitionChunk(n: number, t: Tuning): Chunk {
   const side = n % 2 === 0 ? 1 : -1;
   const x = 0.2 * side;
   const items: Item[] = [20, 30, 40, 50, 60].map((s) => ({ t: 'dollar', s, x }));
-  items.push({ t: 'ramp', s: 66, x });
-  for (const s of [69, 72, 75]) items.push({ t: 'dollar', s, x, air: true });
+  // the run's opening chunk is a quiet coin lead: no ramp in the first seconds (owner: the jump came too early)
+  if (n > 0) {
+    items.push({ t: 'ramp', s: 66, x });
+    for (const s of [69, 72, 75]) items.push({ t: 'dollar', s, x, air: true });
+  }
   return { id: `transition-${n}`, length: t.endlessTransitionLen, items };
 }
 
@@ -208,7 +211,9 @@ export function buildEndless(levels: LevelData[], seed: number, t: Tuning = DEFA
   let S = 0;
   let D = 0;
   let prev = -1;
-  let lastTube = -10000;
+  // the start counts as a tube exit, so the first tube comes after endlessTubeMinGap at the earliest
+  // (it was -10000, which forced a tube right after the opening chunk: 8 s into the run)
+  let lastTube = 0;
   let tubes = 0;
   const add = (chunk: Chunk, biome: number, mirror: boolean): void => {
     const ls = lsAt(D, chunk);
@@ -233,6 +238,8 @@ export function buildEndless(levels: LevelData[], seed: number, t: Tuning = DEFA
     add(transitionChunk(n, t), b, false);
 
     const end = S + t.endlessBiomeLength;
+    // the run opens on the first level's own first chunk (quiet on purpose: no ramp, no tube) after transition-0
+    let opening = n === 0;
     while (S < end) {
       let r = next() * sum;
       let pick = 0;
@@ -242,6 +249,7 @@ export function buildEndless(levels: LevelData[], seed: number, t: Tuning = DEFA
         if (r <= 0) { pick = i; found = true; break; }
       }
       if (!found) pick = 0;
+      if (opening) { pick = 0; opening = false; }
       let chunk: Chunk = pool[pick]!;
       if (hasSpan(chunk) && S - lastTube < t.endlessTubeMinGap) {
         for (let j = 1; j < pool.length; j++) {

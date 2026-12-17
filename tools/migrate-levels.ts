@@ -40,6 +40,8 @@ export interface Plan extends LintPlan {
   wallId: string;
   /** floor jelly (Bioluminescent Night) */
   jelly: number;
+  /** share of the level before the first ramp part (absent = 0): the first levels keep their opening ramp-free */
+  rampFrom?: number;
 }
 /**
  * `single` (LintPlan): one coin line at a time. The first three levels never
@@ -48,8 +50,8 @@ export interface Plan extends LintPlan {
  * (`floorTrail`, from Hurricane Alley on).
  */
 export const PLAN: Record<string, Plan> = {
-  'sunset-cove': { ramps: 3, wallRows: 0, sharks: 2, sharkLeaps: 1, leapAll: 1, lipLines: 2, coins: 250, single: true, wallId: 'rock', jelly: 0, openRows: true },
-  'coral-shallows': { ramps: 4, wallRows: 4, sharks: 2, sharkLeaps: 1, leapAll: 1, lipLines: 3, coins: 270, single: true, wallId: 'coral', jelly: 0 },
+  'sunset-cove': { ramps: 3, wallRows: 0, sharks: 2, sharkLeaps: 1, leapAll: 1, lipLines: 2, coins: 250, single: true, wallId: 'rock', jelly: 0, openRows: true, rampFrom: 0.25 },
+  'coral-shallows': { ramps: 4, wallRows: 4, sharks: 2, sharkLeaps: 1, leapAll: 1, lipLines: 3, coins: 270, single: true, wallId: 'coral', jelly: 0, rampFrom: 0.1 },
   'bioluminescent-night': { ramps: 3, wallRows: 4, sharks: 2, sharkLeaps: 1, leapAll: 1, lipLines: 2, coins: 240, single: true, wallId: 'coral', jelly: 3 },
   'hurricane-alley': { ramps: 4, wallRows: 5, sharks: 0, sharkLeaps: 0, leapAll: 2, lipLines: 3, coins: 320, wallId: 'rock', jelly: 0 },
   'arctic-fjord': { ramps: 4, wallRows: 5, sharks: 2, sharkLeaps: 2, leapAll: 2, lipLines: 3, coins: 345, wallId: 'rock', jelly: 0 },
@@ -584,9 +586,11 @@ class LevelBuild {
     const t = this.t;
     const n = this.plan.ramps;
     const len = g.course.length;
+    // the owner (first phone play): the first ramp came far too early; the first levels start their parts later
+    const from = len * (this.plan.rampFrom ?? 0);
     for (let k = 0; k < n; k++) {
-      const p0 = len * k / n;
-      const p1 = len * (k + 1) / n;
+      const p0 = from + (len - from) * k / n;
+      const p1 = from + (len - from) * (k + 1) / n;
       let site: Node | null = null;
       let rw = 0;
       const cands = this.nodes.filter((q) => q.h1 && q.li >= 0).sort((p, q) => this.w(p) - this.w(q));

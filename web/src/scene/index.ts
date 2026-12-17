@@ -83,6 +83,8 @@ export interface SceneExtra {
   hits?: readonly number[];
   carve?: number;
   reduceMotion?: boolean;
+  /** the drawn time in ticks, between the last two (the run loop interpolates): moving hazards glide between ticks */
+  tickF?: number;
 }
 export interface SceneLoadout { board?: string; wake?: string | number; shorts?: string }
 
@@ -237,13 +239,15 @@ export class Scene {
   }
 
   /** Draw calls, triangles, pixel ratio, tier and frame time of the last frame. */
-  get stats(): { calls: number; triangles: number; ratio: number; tier: string; ms: number; spray: number; rows: number } {
+  get stats(): { calls: number; triangles: number; ratio: number; tier: string; ms: number; spray: number; rows: number; drawnS: number; drawnX: number } {
     const i = this.renderer.info;
     return {
       calls: i.render.calls, triangles: i.render.triangles, ratio: this.renderer.getPixelRatio(), tier: this.quality.tier,
-      ms: this.quality.avgMs, spray: this.spray.alive, rows: this.channel.rows,
+      ms: this.quality.avgMs, spray: this.spray.alive, rows: this.channel.rows, drawnS: this.prevS, drawnX: this.drawnX,
     };
   }
+  /** the x last drawn (play-test motion probes) */
+  private drawnX = 0;
 
   resize(): void {
     const el = this.renderer.domElement.parentElement ?? this.host;
@@ -376,6 +380,7 @@ export class Scene {
     const po = path.centre(this.prevS, this.p);
     this.spray.shift(-po.x, -po.z);
     this.prevS = st.s;
+    this.drawnX = st.x;
 
     // events since the last frame
     const newTick = st.tick !== this.lastTick;
@@ -424,7 +429,7 @@ export class Scene {
     this.spray.update(dt);
 
     // ---- items
-    this.placeItems(st, c, t, extra?.taken ?? NONE);
+    this.placeItems(st, c, t, extra?.taken ?? NONE, extra?.tickF ?? st.tick);
 
     // ---- camera, sky, light
     this.cam.reduceMotion = !!extra?.reduceMotion;
@@ -547,7 +552,7 @@ export class Scene {
     }
   }
 
-  private placeItems(st: SimState, c: Course, t: Tuning, taken: ReadonlySet<number>): void {
+  private placeItems(st: SimState, c: Course, t: Tuning, taken: ReadonlySet<number>, tickF: number): void {
     const T = SCENE_TUNING;
     const path = this.path;
     while (this.first < c.items.length && c.items[this.first]!.s < st.s - T.behind) this.first++;
@@ -573,7 +578,7 @@ export class Scene {
       if (pickup && taken.has(i)) continue;
       if (pool.used >= pool.items.length) continue;
       const m = pool.items[pool.used++]!;
-      let x = this.ix(it, st.tick, t);
+      let x = this.ix(it, tickF, t);
       let h = 0;
       if (it.air) h = it.h > 0 ? it.h : T.airDefault;
       else if (pickup) h = T.pickupFloat;
@@ -588,7 +593,7 @@ export class Scene {
           x = this.leap.x0;
           dx = this.leap.x1 - this.leap.x0;
           aimed = this.leap.aimed;
-          phase = (st.tick - this.leap.tick) / (2 * t.tickHz);
+          phase = (tickF - this.leap.tick) / (2 * t.tickHz);
         } else {
           const tArm = dist / Math.max(1, st.v) - t.sharkLeapLead;
           phase = -Math.min(1, Math.max(0, tArm));

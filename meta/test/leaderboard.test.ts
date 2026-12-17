@@ -119,7 +119,9 @@ describe('SharedProvider', () => {
   it('rejects impossible, oversize and CPU rows', async () => {
     const p = new SharedProvider(new FakeStore(), () => today);
     expect(plausible(entry())).toBe(true);
-    expect(plausible(entry({ score: 2000 + 1000 + 400 * 60 + 1 }))).toBe(false);
+    // 1600 points a second: above what the score-ceiling bot makes on any level (about 1190; a flawless run's combo climbs)
+    expect(plausible(entry({ score: 2000 + 1000 + 1600 * 60 + 1 }))).toBe(false);
+    expect(plausible(entry({ score: 2000 + 1000 + 1200 * 60 }))).toBe(true);
     expect(plausible(entry({ dist: 80 * 60 + 1 }))).toBe(false);
     await expect(p.submit('endless', entry({ score: 999999 }))).rejects.toThrow();
     await expect(p.submit('endless', entry({ name: 'x'.repeat(300) }))).rejects.toThrow();

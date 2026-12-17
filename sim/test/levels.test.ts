@@ -20,6 +20,9 @@ import { cleanBot, gemBot, idleBot, lineBot, loopBot, planBot, runBot, yoyoBot }
 import { computePar } from '../../tools/par';
 import { ENDLESS_SEED, RIVALS, buildRivals, endlessBoard, levelBoard, practiceSeed } from '../../tools/rivals';
 import type { RivalTable } from '../../meta/src/types';
+import economy from '../../meta/data/economy.json';
+
+const LBR = economy.leaderboard;
 import {
   BOARDS, DEFAULT_TUNING, EV, STOCK, applyLoadout, compileLevel, createState, decodeFrames, quantize, replayMatches, runReplay, score, step,
   type Course, type LevelData, type Replay, type Tuning,
@@ -179,7 +182,7 @@ describe('rivals', () => {
     }
     // the shared provider's plausibility rule (economy, fairness) holds for every row
     for (const rows of [...Object.values(table.boards), ...table.practice]) {
-      for (const r of rows) expect(r.score).toBeLessThanOrEqual(r.dist + 10 * r.coins + 400 * r.seconds);
+      for (const r of rows) expect(r.score).toBeLessThanOrEqual(r.dist + LBR.plausibleCoinScore * r.coins + LBR.plausibleScorePerSecond * r.seconds);
     }
     // the rows are what the bots do: re-run two level boards, the all-time Endless board and Monday's practice
     expect(table.boards['level:sunset-cove']).toEqual(levelBoard(ALL_LEVELS[0]!));

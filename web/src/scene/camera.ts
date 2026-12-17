@@ -66,6 +66,10 @@ export const CAMERA_TUNING = {
   shakeDecay: 5,
 };
 
+/** Share of the way to a target covered in `dt` at `rate` (1/s): the same follow at 60, 90 or 120 frames a second
+ * (the old `min(1, rate * dt)` followed faster at a low frame rate and jerked on a long frame). */
+const ease = (rate: number, dt: number): number => 1 - Math.exp(-rate * dt);
+
 export class CameraRig {
   readonly camera = new THREE.PerspectiveCamera(64, 1, 0.1, 1200);
   private cx = 0;
@@ -117,7 +121,7 @@ export class CameraRig {
     const seam = kHere >= T.seamK;
     if (!this.started) this.svx = vx;
     // the lead uses a smoothed sideways speed: the sim flips vx at a lip launch in one tick
-    this.svx += (vx - this.svx) * Math.min(1, T.leadRate * dt);
+    this.svx += (vx - this.svx) * ease(T.leadRate, dt);
     const lead = this.fit(x + this.svx * T.lead / follow, W, wrap);
     const target = this.fit(lead * side, W, wrap);
     // the drawn rider's offset from the water point under him (off a lip it leans up and in, profile.ts)
@@ -130,12 +134,12 @@ export class CameraRig {
     if (!this.started) {
       this.cx = target; this.lx = lead; this.aside = oside; this.aup = oup; this.started = true;
     }
-    const kf = Math.min(1, follow * dt);
+    const kf = ease(follow, dt);
     this.cx = this.fit(this.cx + this.short(target - this.cx, W, seam) * kf, W, seam);
     // the look point follows the rider fully (same lag), so the rider stays in frame on a lip
     this.lx = this.fit(this.lx + this.short(lead - this.lx, W, seam) * kf, W, seam);
-    this.aside += (oside - this.aside) * Math.min(1, T.airSideRate * dt);
-    this.aup += (oup - this.aup) * Math.min(1, T.airRate * dt);
+    this.aside += (oside - this.aside) * ease(T.airSideRate, dt);
+    this.aup += (oup - this.aup) * ease(T.airRate, dt);
 
     const sp = Math.min(1, Math.max(0, (v - T.speedFrom) / Math.max(1, topSpeed - T.speedFrom)));
     const back = T.back + T.backPerSpeed * Math.max(0, v - T.speedFrom);
@@ -183,7 +187,7 @@ export class CameraRig {
 
     const fov = T.fov + (aspect < 0.8 ? T.fovPortrait : 0) + T.fovSpeed * sp + (boost ? T.fovBoost : 0);
     if (Math.abs(cam.fov - fov) > 0.02 || cam.aspect !== aspect) {
-      cam.fov += (fov - cam.fov) * Math.min(1, 6 * dt);
+      cam.fov += (fov - cam.fov) * ease(6, dt);
       if (Math.abs(cam.fov - fov) < 0.05) cam.fov = fov;
       cam.aspect = aspect;
       cam.updateProjectionMatrix();

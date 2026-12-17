@@ -55,7 +55,7 @@ const coarse = (): boolean => typeof matchMedia === 'function' && matchMedia('(p
 /** The device the player is using, as the tutorial and the reminders name it. */
 export function deviceNow(): Device {
   const st = app.controls?.state;
-  if (!st) return 'sticks';
+  if (!st) return 'touch';
   if (st.steering === 'tilt') return 'tilt';
   if (st.device === 'keyboard') return 'keys';
   if (st.device === 'gamepad') return 'pad';

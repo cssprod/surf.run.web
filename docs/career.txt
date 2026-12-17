@@ -2,80 +2,80 @@ Career bots, 14 days each (written by CAREER_WRITE=1 npx vitest run sim/test/car
 
 == Novice: 42 runs over 14 days
 first finish run 1, first star run 1, first purchase run 1
-opened: sunset-cove d1, coral-shallows d1, endless d1, daily d1, bioluminescent-night d2, hurricane-alley d3, arctic-fjord d4, lava-tubes d5
-longest fail streak: sunset-cove 1, coral-shallows 2, bioluminescent-night 3, hurricane-alley 1, arctic-fjord 2, lava-tubes 1
-missions never finished: perfects ({n} perfect launches); tricks (Land {n} tricks)
-day 1: 1/3 finished, coins 247 gems 3; gift, open coral-shallows, open endless, open daily, star, level 2, buy up.magnet, mission star, achievement lips, tricks Tail Grab
-day 2: 1/3 finished, coins 81 gems 5; gift, buy up.rocket, open bioluminescent-night, star, buy up.hover, mission near, level 3, buy up.coin, mission endless, achievement endless, tricks Backflip,Front Flip
-day 3: 1/3 finished, coins 224 gems 7; gift, mission gems, open hurricane-alley, star, buy shortboard, achievement hitless
-day 4: 1/3 finished, coins 560 gems 10; gift, open arctic-fjord, star, level 4, buy up.magnet, mission combo, mission distance, achievement sharks, mission coins-total, mission daily
-day 5: 1/3 finished, coins 488 gems 14; gift, buy up.rocket, mission lips, open lava-tubes, star, buy up.hover, mission gems, mission hitless, mission coins-run
-day 6: 2/3 finished, coins 324 gems 21; gift, buy up.coin, star, buy up.headstart, achievement loops, achievement near, achievement stars, level 5, mission coins-run, tricks Stalefish, buy up.wax, medal 2, mission loops, mission daily
-day 7: 2/3 finished, coins 516 gems 26; gift, achievement dist, buy fish, mission endless, achievement endless, level 6
-day 8: 2/3 finished, coins 1108 gems 27; gift, mission coins-total
-day 9: 1/3 finished, coins 610 gems 28; gift, buy up.magnet, mission endless, mission distance, achievement gems
-day 10: 2/3 finished, coins 420 gems 28; gift, achievement coins, level 7, buy up.rocket, item shorts.storm, mission dodges, mission daily, achievement daily
-day 11: 2/3 finished, coins 876 gems 30; gift, mission lips
-day 12: 3/3 finished, coins 491 gems 34; gift, buy up.hover, mission hitless, mission distance
-day 13: 0/3 finished, coins 622 gems 34; gift, level 8, buy up.coin, medal 2, mission gems, mission daily, tricks Indy
-day 14: 2/3 finished, coins 17 gems 37; gift, mission hitless, buy up.headstart
+opened: sunset-cove d1, coral-shallows d1, endless d1, daily d1, bioluminescent-night d1, hurricane-alley d3, arctic-fjord d3, lava-tubes d4
+longest fail streak: sunset-cove 1, coral-shallows 1, bioluminescent-night 2, hurricane-alley 1, arctic-fjord 1, lava-tubes 1
+missions never finished: perfects ({n} perfect launches); lips (Launch off both lips in one run); loops (Loop tubes {n} times); tricks (Land {n} tricks)
+day 1: 2/3 finished, coins 108 gems 2; gift, open coral-shallows, open endless, open daily, star, level 2, buy up.magnet, mission star, tricks Tail Grab, open bioluminescent-night, star, level 3, buy up.rocket, buy up.hover, mission coins-run, achievement lips, achievement hitless, tricks Backflip,Front Flip
+day 2: 0/3 finished, coins 415 gems 5; gift, buy up.coin, mission near, level 4, buy shortboard, mission gems, mission endless, achievement endless, achievement endless
+day 3: 2/3 finished, coins 458 gems 10; gift, buy up.magnet, open hurricane-alley, star, achievement sharks, open arctic-fjord, star
+day 4: 1/3 finished, coins 268 gems 17; gift, open lava-tubes, star, level 5, buy up.rocket, mission distance, tricks Stalefish, buy up.hover, mission combo, mission coins-total, achievement near, mission daily
+day 5: 2/3 finished, coins 438 gems 18; gift, star, buy up.coin, achievement stars, mission hitless
+day 6: 1/3 finished, coins 382 gems 20; gift, buy up.headstart, level 6, achievement dist, buy up.wax, medal 2, mission daily
+day 7: 2/3 finished, coins 394 gems 23; gift, achievement loops, level 7, buy fish, item shorts.storm, mission endless
+day 8: 3/3 finished, coins 755 gems 24; gift
+day 9: 1/3 finished, coins 444 gems 25; gift, level 8, buy up.magnet, mission endless, tricks Indy, mission distance, achievement coins
+day 10: 2/3 finished, coins 1188 gems 25; gift, mission dodges, mission daily, achievement daily
+day 11: 2/3 finished, coins 296 gems 26; gift, buy up.rocket
+day 12: 1/3 finished, coins 1177 gems 27; gift, level 9
+day 13: 2/3 finished, coins 52 gems 29; gift, buy up.hover, achievement gems, mission gems, buy up.coin, medal 2, mission daily
+day 14: 3/3 finished, coins 1071 gems 33; gift, mission hitless
 
 == Beginner: 56 runs over 14 days
-first finish run 2, first star run 2, first purchase run 1
-opened: sunset-cove d1, endless d1, daily d1, coral-shallows d1, bioluminescent-night d1, hurricane-alley d2, arctic-fjord d2, lava-tubes d3
-longest fail streak: sunset-cove 1, coral-shallows 1, bioluminescent-night 1, hurricane-alley 0, arctic-fjord 2, lava-tubes 1
-missions never finished: perfects ({n} perfect launches); combo (Reach combo x{n}); tricks (Land {n} tricks)
-day 1: 2/4 finished, coins 270 gems 6; gift, open endless, open daily, level 2, buy up.magnet, mission coins-run, tricks Tail Grab, open coral-shallows, star, buy up.rocket, mission star, achievement hitless, open bioluminescent-night, star, level 3, buy up.hover, tricks Backflip,Front Flip
-day 2: 2/4 finished, coins 551 gems 15; gift, buy up.coin, buy shortboard, mission gems, mission endless, achievement sharks, achievement endless, achievement lips, open hurricane-alley, star, level 4, buy up.magnet, mission near, achievement near, open arctic-fjord, star
-day 3: 1/4 finished, coins 264 gems 19; gift, buy up.rocket, achievement gems, open lava-tubes, star, buy up.hover, mission coins-total, mission distance
-day 4: 3/4 finished, coins 469 gems 29; gift, star, level 5, buy up.coin, achievement stars, tricks Stalefish, mission coins-run, buy up.headstart, medal 1, mission daily, achievement loops, achievement dist
-day 5: 4/4 finished, coins 1085 gems 30; gift, buy up.wax, mission gems, mission hitless, achievement coins, level 6
-day 6: 3/4 finished, coins 382 gems 31; gift, buy fish, buy up.magnet, medal 2, mission coins-run, mission daily, mission near
-day 7: 3/4 finished, coins 631 gems 38; gift, level 7, buy up.rocket, item shorts.storm, buy up.hover, mission loops, mission endless, achievement tube3, achievement endless, achievement endless, mission coins-total
-day 8: 3/4 finished, coins 486 gems 40; gift, star, level 8, buy up.coin, tricks Indy
-day 9: 2/4 finished, coins 69 gems 41; gift, mission coins-total, mission endless, mission distance, buy up.headstart
-day 10: 3/4 finished, coins 1292 gems 42; gift, mission dodges, mission coins-run, mission daily, achievement daily
-day 11: 4/4 finished, coins 1161 gems 47; gift, level 9, buy up.lifeguard, mission coins-total, achievement gems, achievement sharks
-day 12: 4/4 finished, coins 475 gems 50; gift, mission hitless, mission distance, buy up.wax, star
-day 13: 3/4 finished, coins 2337 gems 55; gift, mission coins-total, level 10, medal 2, mission gems, mission daily
-day 14: 2/4 finished, coins 1011 gems 60; gift, buy up.magnet, mission hitless
+first finish run 1, first star run 1, first purchase run 1
+opened: sunset-cove d1, coral-shallows d1, endless d1, daily d1, bioluminescent-night d1, hurricane-alley d2, arctic-fjord d2, lava-tubes d4
+longest fail streak: sunset-cove 0, coral-shallows 2, bioluminescent-night 1, hurricane-alley 0, arctic-fjord 4, lava-tubes 0
+missions never finished: perfects ({n} perfect launches); combo (Reach combo x{n}); tricks (Land {n} tricks); loops (Loop tubes {n} times); lips (Launch off both lips in one run)
+day 1: 2/4 finished, coins 218 gems 6; gift, open coral-shallows, open endless, open daily, star, level 2, buy up.magnet, buy up.rocket, mission coins-run, mission star, achievement lips, tricks Tail Grab, open bioluminescent-night, star, level 3, buy up.hover, achievement hitless, tricks Backflip,Front Flip
+day 2: 2/4 finished, coins 145 gems 18; gift, buy up.coin, level 4, buy shortboard, buy up.magnet, mission gems, mission near, mission endless, achievement sharks, achievement endless, achievement endless, open hurricane-alley, star, open arctic-fjord, star, level 5, buy up.rocket, tricks Stalefish
+day 3: 0/4 finished, coins 166 gems 21; gift, buy up.hover, achievement gems
+day 4: 3/4 finished, coins 623 gems 28; gift, open lava-tubes, star, achievement near, star, buy up.coin, achievement stars, level 6, buy up.headstart, medal 1, mission daily, mission coins-total, mission distance, achievement dist
+day 5: 4/4 finished, coins 144 gems 29; gift, buy up.wax, mission hitless, mission gems, achievement coins, level 7, buy fish, item shorts.storm
+day 6: 3/4 finished, coins 252 gems 31; gift, buy up.magnet, medal 1, mission daily
+day 7: 3/4 finished, coins 953 gems 34; gift, level 8, buy up.rocket, mission endless, mission coins-run, tricks Indy, mission coins-total
+day 8: 4/4 finished, coins 1007 gems 34; gift, buy up.hover, level 9, mission coins-total
+day 9: 3/4 finished, coins 1488 gems 35; gift, buy up.coin, mission dodges, mission endless, mission distance, achievement loops, mission coins-total
+day 10: 3/4 finished, coins 1290 gems 39; gift, buy up.headstart, level 10, mission daily, achievement daily
+day 11: 4/4 finished, coins 728 gems 40; gift, buy up.lifeguard, mission coins-total
+day 12: 4/4 finished, coins 824 gems 41; gift, mission hitless, mission coins-run, mission distance, buy up.wax, level 11, mission coins-total, achievement sharks
+day 13: 3/4 finished, coins 274 gems 42; gift, mission gems, buy up.magnet, medal 3, mission daily, achievement medals
+day 14: 4/4 finished, coins 2060 gems 45; gift, mission hitless, level 12, tricks Method
 
 == Regular: 84 runs over 14 days
 first finish run 1, first star run 1, first purchase run 1
-opened: sunset-cove d1, coral-shallows d1, endless d1, daily d1, bioluminescent-night d1, hurricane-alley d1, arctic-fjord d1, lava-tubes d1
-longest fail streak: sunset-cove 0, coral-shallows 0, bioluminescent-night 0, hurricane-alley 1, arctic-fjord 0, lava-tubes 0
-missions never finished: perfects ({n} perfect launches); combo (Reach combo x{n}); tricks (Land {n} tricks); loops (Loop tubes {n} times)
-day 1: 5/6 finished, coins 538 gems 18; gift, open coral-shallows, open endless, open daily, star, level 2, buy up.magnet, buy up.rocket, mission coins-run, mission star, achievement hitless, tricks Tail Grab, open bioluminescent-night, star, buy up.hover, open hurricane-alley, star, level 3, buy up.coin, tricks Backflip,Front Flip, open arctic-fjord, star, buy shortboard, achievement combo, achievement sharks, achievement gems, open lava-tubes, star, level 4
-day 2: 5/6 finished, coins 518 gems 29; gift, buy up.magnet, star, buy up.rocket, mission gems, mission near, achievement loops, achievement near, achievement stars, level 5, buy up.hover, buy up.coin, buy up.headstart, mission endless, achievement dist, achievement tube3, achievement endless, achievement endless, achievement endless, achievement lips, tricks Stalefish, achievement coins, level 6, buy up.wax
-day 3: 6/6 finished, coins 61 gems 30; gift, buy fish, mission coins-total, level 7, buy up.magnet, item shorts.storm, mission distance
-day 4: 5/6 finished, coins 705 gems 31; gift, mission coins-run, buy up.rocket, medal 2, mission daily
-day 5: 6/6 finished, coins 431 gems 31; gift, buy up.hover, mission gems, mission hitless, level 8, tricks Indy, buy up.coin
-day 6: 5/6 finished, coins 1313 gems 31; gift, mission coins-run, buy up.headstart, medal 1, mission daily, level 9
-day 7: 5/6 finished, coins 127 gems 34; gift, buy up.lifeguard, mission endless, mission coins-total, buy up.wax
-day 8: 6/6 finished, coins 49 gems 40; gift, achievement sharks, achievement lips, level 10, mission coins-total, buy up.magnet, mission distance
-day 9: 6/6 finished, coins 2172 gems 41; gift, mission dodges, mission coins-total, mission distance
-day 10: 5/6 finished, coins 99 gems 42; gift, buy up.rocket, level 11, medal 3, mission coins-total, mission daily, achievement daily, achievement medals, buy up.hover
-day 11: 6/6 finished, coins 2153 gems 44; gift, mission coins-total, mission lips, mission distance
-day 12: 6/6 finished, coins 2211 gems 44; gift, buy up.coin, mission coins-run, mission hitless, level 12, tricks Method
-day 13: 5/6 finished, coins 1940 gems 45; gift, buy twinfin, mission gems, medal 2, mission daily, achievement dist
-day 14: 6/6 finished, coins 1365 gems 48; gift, buy up.headstart, mission hitless, level 13
+opened: sunset-cove d1, coral-shallows d1, endless d1, daily d1, bioluminescent-night d1, hurricane-alley d1, arctic-fjord d1, lava-tubes d2
+longest fail streak: sunset-cove 0, coral-shallows 0, bioluminescent-night 1, hurricane-alley 1, arctic-fjord 1, lava-tubes 4
+missions never finished: combo (Reach combo x{n}); tricks (Land {n} tricks); lips (Launch off both lips in one run)
+day 1: 4/6 finished, coins 423 gems 19; gift, open coral-shallows, open endless, open daily, star, level 2, buy up.magnet, buy up.rocket, mission coins-run, mission star, achievement hitless, tricks Tail Grab, open bioluminescent-night, star, level 3, buy up.hover, achievement combo, achievement tube3, tricks Backflip,Front Flip, buy up.coin, open hurricane-alley, star, level 4, open arctic-fjord, star, buy shortboard, achievement loops, achievement gems, achievement sharks
+day 2: 5/6 finished, coins 539 gems 40; gift, open lava-tubes, star, level 5, buy up.magnet, mission gems, tricks Stalefish, buy up.rocket, buy up.hover, buy up.coin, mission near, mission endless, achievement near, achievement endless, achievement endless, achievement endless, achievement lips, star, level 6, buy up.headstart, achievement stars, buy up.wax, achievement dist, achievement gems, star, mission perfects, achievement coins
+day 3: 6/6 finished, coins 2 gems 46; gift, star, level 7, buy fish, item shorts.storm, star, mission coins-total, buy up.magnet, mission distance
+day 4: 3/6 finished, coins 939 gems 53; gift, level 8, tricks Indy, buy up.rocket, medal 2, mission coins-run, mission daily, star, achievement hitless
+day 5: 3/6 finished, coins 456 gems 57; gift, buy up.hover, star, level 9, mission gems, buy up.coin, mission near, mission hitless
+day 6: 5/6 finished, coins 1157 gems 61; gift, level 10, buy up.headstart, medal 1, mission coins-run, mission daily
+day 7: 4/6 finished, coins 1924 gems 64; gift, buy up.lifeguard, mission endless, level 11, mission coins-total, mission loops
+day 8: 6/6 finished, coins 1375 gems 65; gift, buy up.wax, achievement sharks, mission coins-total, mission distance
+day 9: 6/6 finished, coins 853 gems 65; gift, mission loops, level 12, buy up.magnet, achievement ducks, tricks Method, mission coins-total, mission distance
+day 10: 4/6 finished, coins 2260 gems 65; gift, medal 1, mission daily, achievement daily
+day 11: 6/6 finished, coins 1668 gems 66; gift, level 13, buy up.rocket, mission dodges, mission coins-total
+day 12: 5/6 finished, coins 660 gems 66; gift, mission hitless, buy up.hover, mission distance
+day 13: 5/6 finished, coins 656 gems 67; gift, level 14, item wake.ember, mission gems, medal 1, mission daily, buy up.coin, mission coins-total, achievement near
+day 14: 6/6 finished, coins 971 gems 76; gift, star, achievement gems, achievement stars, mission hitless, buy twinfin, achievement dist
 
 == Skilled: 112 runs over 14 days
 first finish run 1, first star run 1, first purchase run 1
 opened: sunset-cove d1, coral-shallows d1, endless d1, daily d1, bioluminescent-night d1, hurricane-alley d1, arctic-fjord d1, lava-tubes d1
-longest fail streak: sunset-cove 0, coral-shallows 0, bioluminescent-night 0, hurricane-alley 0, arctic-fjord 0, lava-tubes 0
-missions never finished: none
-day 1: 8/8 finished, coins 288 gems 51; gift, open coral-shallows, open endless, open daily, star, level 2, buy up.magnet, buy up.rocket, buy up.hover, buy up.coin, mission coins-run, mission perfects, mission star, achievement lips, achievement hitless, tricks Tail Grab, open bioluminescent-night, star, level 3, buy shortboard, tricks Backflip,Front Flip, open hurricane-alley, star, buy up.magnet, achievement combo, achievement combo, achievement perfect, achievement gems, achievement stars, open arctic-fjord, star, level 4, buy up.rocket, achievement sharks, open lava-tubes, star, buy up.hover, achievement near, achievement gems, star, level 5, buy up.coin, achievement tricks, achievement loops, achievement stars, tricks Stalefish, star, buy up.headstart
-day 2: 7/8 finished, coins 174 gems 56; gift, level 6, buy up.wax, mission gems, achievement flips, level 7, buy fish, item shorts.storm, mission near, mission endless, achievement dist, achievement coins, achievement tube3, achievement endless, achievement endless, achievement endless, buy up.magnet, level 8, tricks Indy, buy up.rocket, achievement perfect
-day 3: 8/8 finished, coins 638 gems 59; gift, mission perfects, level 9, buy up.hover, mission coins-total, mission distance, buy up.coin, achievement combo, achievement smash
-day 4: 7/8 finished, coins 1129 gems 67; gift, mission coins-run, mission combo, level 10, buy up.headstart, achievement near, medal 2, mission daily, buy up.lifeguard, achievement lips, level 11
-day 5: 8/8 finished, coins 1913 gems 68; gift, buy up.wax, mission gems, mission lips, mission hitless, level 12, tricks Method
-day 6: 7/8 finished, coins 1574 gems 73; gift, buy up.magnet, medal 3, mission coins-run, mission daily, achievement tricks, achievement sharks, achievement medals, buy up.rocket, mission loops, achievement flips, level 13
-day 7: 7/8 finished, coins 627 gems 78; gift, buy up.hover, mission endless, achievement loops, level 14, item wake.ember, mission loops, mission coins-total, buy up.coin
-day 8: 8/8 finished, coins 814 gems 88; gift, level 15, buy twinfin, mission coins-total, achievement dist, star
-day 9: 7/8 finished, coins 2780 gems 98; gift, mission combo, achievement hitless, level 16, buy up.headstart, mission coins-total, mission endless, mission loops, mission distance, tricks Rocket Air, star, star
-day 10: 7/8 finished, coins 3038 gems 99; gift, buy up.lifeguard, level 17, medal 2, mission daily, achievement daily, mission coins-total
-day 11: 8/8 finished, coins 2702 gems 102; gift, mission lips, achievement perfect, buy up.wax, mission coins-total, level 18
-day 12: 8/8 finished, coins 1302 gems 102; gift, mission hitless, mission distance, buy up.magnet, mission tricks
-day 13: 7/8 finished, coins 2124 gems 110; gift, mission gems, level 19, buy up.rocket, medal 3, mission daily, mission coins-run, star, mission combo, achievement coins
-day 14: 8/8 finished, coins 502 gems 119; gift, mission hitless, level 20, tricks Superhero, buy up.hover
+longest fail streak: sunset-cove 0, coral-shallows 1, bioluminescent-night 0, hurricane-alley 0, arctic-fjord 0, lava-tubes 0
+missions never finished: lips (Launch off both lips in one run)
+day 1: 8/8 finished, coins 378 gems 52; gift, open coral-shallows, open endless, open daily, star, level 2, buy up.magnet, buy up.rocket, buy up.hover, buy up.coin, mission coins-run, mission perfects, mission star, achievement lips, achievement spin720, tricks Tail Grab, open bioluminescent-night, star, level 3, buy shortboard, achievement hitless, tricks Backflip,Front Flip, open hurricane-alley, star, level 4, buy up.magnet, achievement combo, achievement combo, achievement tube3, achievement perfect, achievement gems, achievement stars, open arctic-fjord, star, buy up.rocket, open lava-tubes, star, level 5, buy up.hover, achievement tricks, achievement sharks, tricks Stalefish, star, level 6, buy up.coin, buy up.headstart, achievement combo, achievement gems, achievement spin720, achievement flips, star, achievement loops, achievement stars, star, buy up.wax
+day 2: 6/8 finished, coins 777 gems 67; gift, mission gems, level 7, level 8, buy fish, buy up.magnet, item shorts.storm, mission near, mission endless, achievement dist, achievement coins, achievement near, achievement endless, achievement endless, achievement endless, tricks Indy, buy up.rocket, level 9, star, buy up.hover, achievement perfect, level 10
+day 3: 8/8 finished, coins 120 gems 73; gift, star, buy up.coin, mission perfects, mission coins-total, level 11, buy up.headstart, mission distance, buy up.lifeguard
+day 4: 7/8 finished, coins 2377 gems 81; gift, mission coins-run, level 12, tricks Method, buy up.wax, medal 2, mission combo, mission daily, star, achievement sharks, level 13
+day 5: 8/8 finished, coins 682 gems 85; gift, buy up.magnet, mission hitless, mission gems, achievement spin720, level 14, item wake.ember, buy up.rocket, achievement tricks, achievement flips
+day 6: 7/8 finished, coins 384 gems 91; gift, level 15, buy up.hover, medal 3, mission coins-run, mission daily, achievement medals, level 16, tricks Rocket Air, buy up.coin
+day 7: 7/8 finished, coins 1375 gems 96; gift, level 17, achievement lips, mission tricks, mission loops, buy twinfin, achievement near, level 18, mission coins-total
+day 8: 7/8 finished, coins 1225 gems 114; gift, buy up.headstart, mission endless, achievement loops, star, mission coins-total, mission distance, level 19, mission loops, star, buy up.lifeguard, item deck.gold, achievement dist, achievement gems, achievement stars, achievement hitless, achievement hitless
+day 9: 8/8 finished, coins 152 gems 114; gift, mission coins-total, mission dodges, buy up.wax
+day 10: 7/8 finished, coins 712 gems 124; gift, level 20, tricks Superhero, medal 3, mission combo, mission daily, mission distance, achievement perfect, achievement daily, mission coins-total, buy up.magnet
+day 11: 8/8 finished, coins 4055 gems 125; gift, level 21, mission coins-total
+day 12: 7/8 finished, coins 4317 gems 127; gift, buy up.rocket, medal 3, mission coins-run, mission tricks, mission daily, mission distance, level 22, item shorts.aurora
+day 13: 7/8 finished, coins 747 gems 129; gift, buy up.hover, mission gems, achievement coins, medal 3, mission daily, level 23, buy up.coin
+day 14: 7/8 finished, coins 4027 gems 132; gift, medal 1, mission daily
