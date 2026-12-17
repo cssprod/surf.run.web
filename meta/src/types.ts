@@ -26,6 +26,8 @@ export interface DailyState {
 }
 export interface Settings {
   music: number; sfx: number; haptics: boolean; shake: boolean; flashes: boolean; reduceMotion: boolean;
+  /** accessibility: a black-and-white warning sign over every hard hazard (never colour alone), and a HUD on solid plates */
+  hazardMarks: boolean; highContrast: boolean;
   control: 'sticks' | 'touch' | 'tilt'; touchAnalog: boolean; sens: number; tiltRange: number; tiltDead: number; tiltInvert: boolean;
   holdAssist: boolean;
   /** the side of the power pad and grab button (the other thumb steers) */

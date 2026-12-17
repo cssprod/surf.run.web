@@ -358,6 +358,9 @@ shares by month 3; clip view-to-play rate ≥ 2% *(target)*.
 
 ## First 6 weeks (ordered backlog)
 
+Done: 1 (platform adapter, `none` and `crazygames`, lifecycle and loading wired, checked by `tools/playtest/portal-run.mjs`), 2 (`platform/errors.ts`; `tools/size-report.mjs` in `npm run check`: 1.9 MB first playable and total today), 3 (Settings > Screen: hazard signs and a high-contrast HUD).
+
+
 1. `web/src/platform/` interface with `none.ts` and `crazygames.ts`; gameplay start and stop wired in `run.ts`; loading progress in `screens/loading.ts`.
 2. Error reporting (`platform/errors.ts`) and the size report in `npm run check`, failing above 5 MB.
 3. Colour-blind hazard cues and the high-contrast HUD option.

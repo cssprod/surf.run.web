@@ -349,3 +349,20 @@ h3.out, h3.section { margin: 6px 0 0; font-size: 24px; --stroke: 4.5px; --drop: 
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
   #airname { top: calc(var(--top) + 20px); left: 30%; right: 30%; font-size: 19px; }
 }
+
+/* High-contrast HUD (Settings > Screen): every number and line of text sits on a solid dark plate with
+   white type, the controls get a bold white outline, and nothing depends on colour alone. */
+body.high-contrast #scorebox,
+body.high-contrast #top .coins,
+body.high-contrast #runbits > *:not([hidden]),
+body.high-contrast #warn > *,
+body.high-contrast #trick.show,
+body.high-contrast #airname:not([hidden]),
+body.high-contrast #prompt:not([hidden]) {
+  background: rgba(0, 0, 0, .82); color: #fff; border: 2px solid #fff; border-radius: 12px; padding: 4px 10px;
+  text-shadow: none; filter: none;
+}
+body.high-contrast #scorebox small, body.high-contrast #scorebox b, body.high-contrast .num { color: #fff; -webkit-text-stroke: 0; text-shadow: none; }
+body.high-contrast #prog { outline: 2px solid #fff; background: #000; }
+body.high-contrast #progfill { background: #fff; }
+body.high-contrast .powerpad, body.high-contrast .btn-grab, body.high-contrast #pause { outline: 3px solid #fff; outline-offset: 2px; filter: none !important; }

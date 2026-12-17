@@ -85,6 +85,15 @@ it launches on CrazyGames, then Poki, then our own site as a PWA. The plan is
   Endless quiet stretches and Daily fairness. `docs/bot-plan.md` is
   the bug-hunt plan. Also `par.ts`, `rivals.ts`, `level-lint.ts`; `probes.ts` rule-probe levels for
   the golden replays.
+- `web/src/platform/` the portal adapter (Phase 5): `types.ts` the one
+  interface (lifecycle, loading, happy moment, rewarded ads, analytics, error
+  reports, payments), `none.ts` (default), `crazygames.ts` (SDK v3, loaded only
+  there), `index.ts` picks it (`?platform=`, `VITE_PLATFORM`, the host) and
+  `Lifecycle` keeps gameplay start and stop paired (the loop says only whether
+  a run is moving), `errors.ts` scrubbed, rate-limited error reports.
+  `tools/playtest/portal-run.mjs` checks the pairing in a browser with a stub
+  SDK; `tools/size-report.mjs` (end of `npm run check`) fails the build above
+  3 MB first playable or 5 MB total.
 - `web/src/track.ts` local beta event log; `tools/beta-report.mjs` turns
   exports into the Phase 3 gate numbers. `docs/beta-plan.md` is the procedure.
 - `handoff/` Phase 4 package for the Unity port, **shelved**. Kept because

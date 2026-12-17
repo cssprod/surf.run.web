@@ -3,6 +3,7 @@
 // gathered per frame for the scene, sound, HUD and the collected set; pause,
 // restart, quit, the revive (paid first, then sent as the sim's recorded
 // input), and the end: settleRun, the local boards, the replay.
+import { platform } from '../platform/index';
 import { Recorder, halfWidth, quantize, step, summarize, type Course, type SimState, type Tuning } from '@sim';
 import {
   RIVALS, boardKeysForRun, entryFromRun, isUnlocked, payRevive, revivePrice, settleRun,
@@ -49,7 +50,7 @@ export class Run {
   private refused = 0;
   private startedAt = 0;
   private hitsAcc: number[] = [];
-  private extra: SceneExtra & { taken: Set<number>; hits: number[]; ev: number; carve: number; reduceMotion: boolean; tickF: number };
+  private extra: SceneExtra & { taken: Set<number>; hits: number[]; ev: number; carve: number; reduceMotion: boolean; hazardMarks: boolean; tickF: number };
   private warm = 0;
   private settled = false;
 
@@ -61,7 +62,7 @@ export class Run {
     this.state = firstState(this.plan, this.course);
     this.prev = this.state;
     this.view = { ...this.state };
-    this.extra = { taken: fx.taken, hits: this.hitsAcc, ev: 0, carve: 0, reduceMotion: false, tickF: 0 };
+    this.extra = { taken: fx.taken, hits: this.hitsAcc, ev: 0, carve: 0, reduceMotion: false, hazardMarks: false, tickF: 0 };
     app.scene.setCourse(this.course, this.tuning);
   }
 
@@ -173,6 +174,9 @@ export class Run {
     this.hud.sticks(playing ? app.controls.stickThumbs() : []);
     this.toasts.update(now);
     this.prompts.update(this.state, this.course, this.device(), now, playing);
+    // view settings, read every frame (they change from the pause sheet)
+    const vs = app.store.save.settings;
+    ex.reduceMotion = vs.reduceMotion; ex.hazardMarks = vs.hazardMarks;
     app.scene.render(this.drawn(), this.course, this.tuning, frameDt, ex);
     return true;
   }
@@ -298,6 +302,7 @@ export class Run {
       wallet: app.store.save.coins, combo: st.bestCombo, board: plan.board, seed: plan.seed,
       seconds: Math.round((performance.now() - this.startedAt) / 1000),
     });
+    if (r.report.newBestScore) platform.happyMoment();
     for (const u of r.report.levelUps) track('levelup', { level: u.level });
     for (const m of r.report.missions) track('mission_done', { id: m.id });
     if (r.report.stars) track('star', { level: c.id, bits: r.report.stars });

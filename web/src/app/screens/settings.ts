@@ -131,6 +131,8 @@ register<{ back?: string }>('settings', {
           <label class="stat">Graphics ${seg('quality', [['auto', 'Auto'], ['high', 'High'], ['medium', 'Med'], ['low', 'Low']], s.quality)}</label>
           ${toggle('s-motion', 'Reduce motion', s.reduceMotion)}
           ${toggle('s-flash', 'Lightning flashes', s.flashes)}
+          ${toggle('s-marks', 'Hazard signs (colour-blind aid)', s.hazardMarks)}
+          ${toggle('s-contrast', 'High-contrast HUD', s.highContrast)}
           <div class="row">${btn('beta', exportOpen ? 'Hide beta data' : 'Export beta data', { cls: 'sm quiet', icon: 'export' })}</div>
         </div>
         ${exportOpen ? exportPanel() : ''}
@@ -185,6 +187,8 @@ register<{ back?: string }>('settings', {
         });
         chk('s-motion', (v) => set({ reduceMotion: v }));
         chk('s-flash', (v) => set({ flashes: v }));
+        chk('s-marks', (v) => set({ hazardMarks: v }));
+        chk('s-contrast', (v) => set({ highContrast: v }));
       },
     };
   },

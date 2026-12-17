@@ -23,7 +23,7 @@
   "profile": { "pid": "", "name": "" },
   "seen": ["ctl.sticks", "ctl.touch", "look.sheet"],
   "settings": {
-    "music": 0.7, "sfx": 0.7, "haptics": true, "shake": true, "flashes": true, "reduceMotion": false,
+    "music": 0.7, "sfx": 0.7, "haptics": true, "shake": true, "flashes": true, "reduceMotion": false, "hazardMarks": false, "highContrast": false,
     "control": "touch", "touchAnalog": true, "sens": 1, "tiltRange": 16, "tiltDead": 2, "tiltInvert": false,
     "holdAssist": true, "buttons": "left", "buttonSize": 1,
     "quality": "auto", "fps": false,

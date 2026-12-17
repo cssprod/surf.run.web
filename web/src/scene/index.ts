@@ -66,6 +66,10 @@ export const SCENE_TUNING = {
   shaftFrom: 12,
   shaftTo: 120,
   shafts: 6,
+  /** hazard signs (Settings): how many, the nearest and farthest shown, size and height over the hazard, metres */
+  marks: 24, markFrom: 4, markTo: 140, markSize: 0.95, markLift: 1.9,
+  /** the sign grows by its own size every this many metres away */
+  markGrow: 30,
   shadows: 16,
   /** spray: particles per second at top speed, etc. */
   rooster: 120,
@@ -83,6 +87,8 @@ export interface SceneExtra {
   hits?: readonly number[];
   carve?: number;
   reduceMotion?: boolean;
+  /** accessibility: a black-and-white warning sign over every hard hazard ahead */
+  hazardMarks?: boolean;
   /** the drawn time in ticks, between the last two (the run loop interpolates): moving hazards glide between ticks */
   tickF?: number;
 }
@@ -146,6 +152,7 @@ export class Scene {
   private pools = new Map<string, Pool>();
   private poolList: Pool[] = [];
   private shafts: THREE.Object3D[] = [];
+  private marks: THREE.Sprite[] = [];
   private shadows: THREE.Mesh[] = [];
   private pose: SurferPose = {
     air: false, wiped: false, spin: 0, flip: 0, carve: 0, grab: false, stun: false, foil: false, boost: false, magnet: false, time: 0,
@@ -207,6 +214,18 @@ export class Scene {
       m.userData.gem = gem;
       this.shafts.push(m);
       this.scene.add(m);
+    }
+    // hazard signs (Settings): one shared picture, a pool of sprites
+    {
+      const mat = new THREE.SpriteMaterial({ map: hazardSignTexture(), depthWrite: false, fog: false });
+      for (let n = 0; n < SCENE_TUNING.marks; n++) {
+        const sp = new THREE.Sprite(mat);
+        sp.center.set(0.5, 0);
+        sp.visible = false;
+        sp.renderOrder = 3;
+        this.marks.push(sp);
+        this.scene.add(sp);
+      }
     }
     // item pools: every model is built once here and recycled (keys: propKey of the item)
     for (const key of Object.keys(PROPS)) {
@@ -429,7 +448,7 @@ export class Scene {
     this.spray.update(dt);
 
     // ---- items
-    this.placeItems(st, c, t, extra?.taken ?? NONE, extra?.tickF ?? st.tick);
+    this.placeItems(st, c, t, extra?.taken ?? NONE, extra?.tickF ?? st.tick, !!extra?.hazardMarks);
 
     // ---- camera, sky, light
     this.cam.reduceMotion = !!extra?.reduceMotion;
@@ -552,7 +571,7 @@ export class Scene {
     }
   }
 
-  private placeItems(st: SimState, c: Course, t: Tuning, taken: ReadonlySet<number>, tickF: number): void {
+  private placeItems(st: SimState, c: Course, t: Tuning, taken: ReadonlySet<number>, tickF: number, marks: boolean): void {
     const T = SCENE_TUNING;
     const path = this.path;
     while (this.first < c.items.length && c.items[this.first]!.s < st.s - T.behind) this.first++;
@@ -565,7 +584,7 @@ export class Scene {
       this.leap.x0 = this.ix(it, st.leapTick, t); this.leap.x1 = st.leapX1; this.leap.aimed = st.leapAimed;
     }
     for (let n = 0; n < this.shafts.length; n++) this.shafts[n]!.visible = false;
-    let shaftN = 0, shadowN = 0, ghostN = 0;
+    let shaftN = 0, shadowN = 0, ghostN = 0, markN = 0;
     const ghosts = this.water.uniforms.uGhost!.value as THREE.Vector4[];
     for (let i = this.first; i < c.items.length; i++) {
       const it = c.items[i]!;
@@ -616,6 +635,14 @@ export class Scene {
       let sc = pool.base;
       if (pool.kind === 'hazard') sc *= 1 + (T.farHazardScale - 1) * smooth(T.farFrom, T.farTo, dist);
       m.scale.setScalar(sc);
+      // hazard sign (Settings, colour-blind aid): the same black-and-white triangle over every hard hazard
+      if (marks && pool.kind === 'hazard' && !it.sub && dist > T.markFrom && dist < T.markTo && markN < this.marks.length) {
+        const mk = this.marks[markN++]!;
+        const g = path.place(it.s, x, h + T.markLift * sc + bob, this.q);
+        mk.position.set(g.x, g.y, g.z);
+        mk.scale.setScalar(T.markSize * (1 + dist / T.markGrow));   // keeps a readable size on screen far ahead
+        mk.visible = true;
+      }
       // light shaft over gems and ramps
       const gem = it.t === 'pearl';
       if ((gem || it.t === 'ramp') && dist > T.shaftFrom && dist < T.shaftTo) {
@@ -648,9 +675,38 @@ export class Scene {
     void shaftN;
     for (let n = ghostN; n < GHOST_N; n++) ghosts[n]!.w = 0;
     for (let n = shadowN; n < this.shadows.length; n++) this.shadows[n]!.visible = false;
+    for (let n = markN; n < this.marks.length; n++) this.marks[n]!.visible = false;
   }
 }
 
 const NONE_HITS: readonly number[] = [];
+
+/**
+ * The hazard sign: a white-rimmed black triangle with a white "!" (shape and
+ * contrast, never colour alone), drawn once into a canvas. Pickups never get it.
+ */
+function hazardSignTexture(): THREE.Texture {
+  const S = 128;
+  const cv = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  if (!cv) return new THREE.Texture();
+  cv.width = cv.height = S;
+  const g = cv.getContext('2d')!;
+  const tri = (inset: number): void => {
+    g.beginPath();
+    g.moveTo(S / 2, 6 + inset);
+    g.lineTo(S - 6 - inset * 0.87, S - 8 - inset * 0.5);
+    g.lineTo(6 + inset * 0.87, S - 8 - inset * 0.5);
+    g.closePath();
+  };
+  g.lineJoin = 'round';
+  tri(0); g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = 10; g.strokeStyle = '#ffffff'; g.stroke();
+  tri(12); g.fillStyle = '#111111'; g.fill();
+  g.fillStyle = '#ffffff';
+  g.fillRect(S / 2 - 7, 44, 14, 42);
+  g.beginPath(); g.arc(S / 2, 100, 8, 0, Math.PI * 2); g.fill();
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 /** PROPS keys that are not level items */
 const NOT_ITEMS = new Set(['beam', 'beam.gem', 'tubemark']);

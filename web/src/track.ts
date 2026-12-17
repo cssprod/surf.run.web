@@ -15,12 +15,16 @@ const MAX = 4000;
 const events: TrackEvent[] = store.get<TrackEvent[]>(KEY, []);
 const sessionStart = Date.now();
 let sessionRuns = 0;
+/** where events also go (the platform adapter's analytics; set at boot) */
+let sink: ((e: string, data: Record<string, unknown>) => void) | null = null;
+export function setTrackSink(fn: (e: string, data: Record<string, unknown>) => void): void { sink = fn; }
 
 export function track(e: string, data: Record<string, unknown> = {}): void {
   if (e === 'run_start') sessionRuns += 1;
   events.push({ t: Date.now(), e, ...data });
   if (events.length > MAX) events.splice(0, events.length - MAX);
   store.set(KEY, events);
+  try { sink?.(e, data); } catch { /* an analytics SDK never breaks the game */ }
 }
 
 /** What the log holds, for the export panel. */

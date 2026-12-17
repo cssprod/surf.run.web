@@ -7,7 +7,7 @@ import { artProgress } from '../../scene/sprites';
 
 export const LOAD_UI = { minMs: 900, timeoutMs: 9000 };
 
-export function runLoading(warmed: () => number, done: () => void): void {
+export function runLoading(warmed: () => number, done: () => void, progress: (p: number) => void = () => {}): void {
   const $ = (id: string): HTMLElement => document.getElementById(id)!;
   const fill = $('loadfill'), tip = $('loadtip'), loading = $('loading');
   const began = performance.now();
@@ -22,6 +22,7 @@ export function runLoading(warmed: () => number, done: () => void): void {
     const art = artProgress() || (w >= 1 ? 1 : 0);
     const p = late ? 1 : 0.15 * +fontsIn + 0.7 * art + 0.15 * w;
     fill.style.width = `${Math.round(100 * p)}%`;
+    progress(Math.min(1, p));
     if (p >= 0.999 && (t > LOAD_UI.minMs || late)) {
       fontsDone();
       tip.textContent = 'Ready!';

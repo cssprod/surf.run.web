@@ -8,7 +8,9 @@ import { setHaptics, vibrate } from './haptics';
 import { Controls } from './input/index';
 import { addSection, store as panelStore } from './panel';
 import { Scene } from './scene/index';
-import { track } from './track';
+import { setTrackSink, track } from './track';
+import { lifecycle, platform } from './platform/index';
+import { installErrorReporting } from './platform/errors';
 import { Fx } from './app/fx';
 import { Hud } from './app/hud';
 import { Prompts, setStickSide } from './app/prompts';
@@ -33,6 +35,11 @@ import './app/screens/tricks';
 import './app/screens/ranks';
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
+
+// --- platform (docs/ROADMAP.md, Phase 5): the portal SDK, error reports, analytics ----
+installErrorReporting(platform, __BUILD__, (r) => track('error', { ...r }));
+setTrackSink((e, data) => platform.analytics(e, data));
+void platform.init();
 
 /** UI-only: how long a notice stays (ms). */
 const NOTICE_MS = 2600;
@@ -116,6 +123,7 @@ app.applySettings = (): void => {
   syncPadView();
   fx.opts.flashes = s.flashes;
   document.body.classList.toggle('reduce-motion', s.reduceMotion);
+  document.body.classList.toggle('high-contrast', s.highContrast);
 };
 
 // --- controls ----------------------------------------------------------------------
@@ -194,10 +202,13 @@ app.scene.renderer.setAnimationLoop((now: number) => {
   syncDevice();
   if (app.phase === 'pause' || (app.phase === 'menu' && app.router.isOpen)) app.controls.pollPad();
   app.run.frame(frameDt, now);
+  // the portal hears gameplay start and stop in pairs: play is on only while a run is moving
+  lifecycle.setPlaying(app.phase === 'run' && !document.hidden);
 });
 
 exposeDebug();
 runLoading(() => app.run.warmed, () => {
   app.router.show('home');
+  platform.loadingDone();
   if (app.store.newer) track('save_newer', {});
-});
+}, (p) => platform.loadingProgress(p));
