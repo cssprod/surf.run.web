@@ -1,740 +1,581 @@
 # Surf Run: image prompts for every piece of artwork
 
 Text-to-image prompts for everything `docs/ART_DIRECTION.md` and
-`handoff/asset-list.md` need drawn: key frames, biome references, wave
-look-dev, surfer, poses, boards, all 17 gameplay items, effects, textures,
-interface, icons, achievements and store art: about 200 prompts.
+`handoff/asset-list.md` need drawn, in the kid-friendly cartoon 3D style:
+home screen, key frames, biome references, the wave, the hero surfer, poses,
+boards, all 17 gameplay items, effects, textures, interface, icons,
+achievements and store art.
 
 ## How to use this file
 
-1. **Most of these images are reference and concept art, not finished game
-   assets.** The game is a real-time 3D Unity build. Models, normal maps,
-   shaders and animations are built by artists *from* these images.
-   Exceptions that can ship almost as generated: the app icon, achievement
-   icons, and tileable base-colour textures (after clean-up).
+1. **Most of these images are concept and reference art.** The game is a
+   real-time 3D Unity build: models, shaders and animations are built *from*
+   these images. The app icon and achievement icons can ship after clean-up.
 2. **Store screenshots and the feature graphic must be captured in the game
-   engine** (store-listing.md sections 6 and 7; art direction pass 10). Google
-   Play treats images that do not show the real game as misleading. The prompts
-   in section 12 are marked *composition reference only*. Use them to plan
-   shots, never upload them.
+   engine.** Google Play treats images that do not show the real game as
+   misleading. Section 12's prompts for those are *composition reference only*.
 3. **Paste the shared style block (S1) at the start of every prompt in
-   sections 1 to 9**, then the biome lock (S2) if the prompt names a biome.
-   For section 11 (interface), use S3 instead.
-4. **Aspect ratios:** the game is **landscape only**. Key frames and gameplay
-   views use 16:9 (crop to 19.5:9 later). Character sheets use 3:2. Items and
-   icons use 1:1. Textures use 1:1 tileable.
-5. Generate 4 variants (`n=4`) for exploration, then edit the best one with a
-   preserve list instead of regenerating.
-6. **Lock the surfer.** Make the anchor image (5.1) first. Pass it as a
-   reference image with every later surfer prompt, and repeat its locked
+   sections 1 to 10**, then the biome block (S2) if the prompt names a biome.
+   Interface prompts (section 11) use S3.
+4. **The game is landscape only.** Gameplay images 16:9, character sheets 3:2,
+   items and icons 1:1.
+5. Generate 4 variants (`n=4`) when exploring. When one is close, edit it with
+   a preserve list ("change X; keep everything else the same") instead of
+   regenerating.
+6. **Lock the hero.** Make the hero anchor (5.1) first. Attach it as a
+   reference image to every later surfer prompt and repeat its locked
    description, or the character will change between images.
-7. Every hazard must read in silhouette, desaturated, at phone size (art
-   direction 8). Check each result in greyscale at 10% size before you accept
-   it.
+7. Check every hazard in greyscale at 10% size: it must still read.
 
 ---
 
 ## S. Shared blocks
 
 ### S1. Shared style block (paste first)
-> Photorealistic, physically based image in the style of a professional surf
-> photographer shooting from inside the wave with a wide-angle lens in a
-> waterproof housing. Real water optics: water is clear and pale green-gold
-> where thin near the lip and deep blue-green where thick at the base, with
-> sunlight glowing through the curling crest. Natural, energy-conserving light
-> from one dominant source. Sharp focus from near to far, deep depth of field.
-> Natural contrast, neutral colour grading, no film grain, no lens dirt, no
-> chromatic aberration. No watermark, no logos, no text.
+> A bright, cheerful, stylised 3D cartoon render, like a still from a modern
+> animated family film. Rounded, chunky, toy-like shapes with soft bevelled
+> edges. Soft toon shading with gentle colour-tinted shadows and a warm rim
+> light, clean simple textures, thin dark outlines on characters and objects.
+> The water is glossy and smooth, shading from a light bright colour at the
+> curling lip to a deep saturated colour at the base, with white cartoon foam
+> with scalloped edges and little star-shaped sparkles. Happy, relaxed,
+> easy-going mood. Clean, uncluttered composition. No realism, no scary
+> elements, no watermark, no logos, no text.
 
-### S2. Biome locks (paste after S1 when the prompt names a biome)
-- **Sunset Cove:** A tropical point break twenty minutes before sunset. The
-  sun is 6 degrees above the horizon, behind and seaward of the wave, so the
-  lip is backlit like amber glass. Warm 2,800 K light, warm haze, long light
-  shafts. Clean water: thin water glows gold-green, thick water is teal. The
-  palette is amber, gold, teal and deep blue, with no saturated orange-red
-  objects in the environment.
-- **Coral Shallows:** A tropical reef pass in late morning. The sun is high (55
-  degrees), white 5,800 K light, crisp hard shadows and clear air. Very clear
-  turquoise water, with a colourful coral reef visible through the base of the
-  wave and strong rippling caustic light on the reef.
-- **Bioluminescent Night:** A warm sea on a moonless night with a faint low
-  moon glow and stars. The wave is almost black. The main light comes from
-  bioluminescent plankton: wherever the water is disturbed it emits cyan-blue
-  light (about 480 nm) that fades within a second or two. Still air and slight
-  mist. Dark but readable, honestly lit, not a blue-tinted day.
-- **Hurricane Alley:** Open ocean under a storm cell in the afternoon.
-  Overcast 7,000 K grey light, low fast-moving clouds, driving diagonal rain,
-  wind tearing spray off the lip. Grey-green aerated water with heavy white
-  foam streaks running up the face.
-- **Arctic Fjord:** A glacier-fed fjord under a low polar sun 10 degrees
-  high. Neutral 5,000 K sunlight with strong blue fill from the sky and ice.
-  Very clear cold air, light falling snow. The water is milky turquoise from
-  glacial flour. Snow-covered cliffs and a glacier face in the distance.
-- **Lava Tubes:** A volcanic coast at dusk where lava enters the sea. A dim
-  purple-grey sky. The main light is glowing molten lava at about 1,400 K
-  (deep orange-red), reflected in the dark water. Black basalt, billowing
-  white steam, falling ash, heat shimmer.
+### S2. Biome blocks (paste after S1 when the prompt names a biome)
+- **Sunset Cove:** a golden beach-party evening. A big warm sun low in the sky
+  behind the wave makes the curling lip glow gold like honey. Peach and
+  coral-pink sky with puffy golden clouds, a palm-covered island in the
+  distance. Water from bright aqua at the lip to deep teal.
+- **Coral Shallows:** a sunny rainbow reef playground at midday. Bright blue
+  sky with round white clouds, crystal-clear aqua water, and a colourful
+  cartoon coral reef with little fish visible under the wave.
+- **Bioluminescent Night:** a magical glow-in-the-dark night. A big friendly
+  moon and twinkling stars over a deep navy-blue sea (never pure black).
+  Wherever the water moves, it glows with cyan and mint sparkles.
+- **Hurricane Alley:** a wild but goofy windy storm. Swirling slate-blue and
+  white cartoon clouds, short bright rain streaks, teal-grey water with lots
+  of white foam streaks, and a zig-zag electric-yellow cartoon lightning bolt
+  in the distance. Exciting, not scary.
+- **Arctic Fjord:** a sparkling snowy wonderland. Clear pale-blue sky, round
+  snowy mountains, a shiny glacier and chunky icebergs, big soft snowflakes
+  falling. Milky mint-turquoise water with ice-blue and lavender accents.
+- **Lava Tubes:** a bubbly volcano island at dusk. A plum and lavender sky, a
+  round friendly volcano puffing smoke rings, warm orange lava rivers glowing
+  on dark rounded rocks, fluffy white steam clouds. Dark purple-blue water with
+  orange reflections.
 
 ### S3. Interface style block (section 11)
-> A clean, flat, quiet mobile game interface for a landscape phone screen.
-> Dark navy panels (#0B1D2A, raised surfaces #14324A) at 70% opacity over a
-> live 3D ocean scene. White primary text and pale blue-grey (#D8E4EA)
-> secondary text in a humanist sans-serif with tabular numerals, similar in
-> character to Inter. Warm yellow (#FFD166) for the primary action, coins and
-> progress; mint green (#4BE0A0) for success; red (#FF4D4D) for danger; cyan
-> (#39D5FF) for combos and tricks. 12 px rounded buttons and cards, 8 px
-> rounded chips, generous 16 to 24 px spacing, large touch targets.
-> Line icons with a 2 px stroke and rounded joins. No glass, wood or water
-> textures in the interface itself. No watermark.
+> A bright, friendly, chunky mobile game interface for a landscape phone
+> screen, easy for young children to use. Rounded deep ocean-blue panels
+> (#0E3A5C) and cream cards (#FFF4DC) with 20 px rounded corners and soft drop
+> shadows. Big pressable buttons with a soft bottom edge. Sunny yellow
+> (#FFC93C) for the main action and coins, green (#3DDC84) for success, coral
+> red (#FF5A5F) for danger, bright cyan (#33D6FF) for tricks and combos. A
+> rounded, friendly sans-serif font with very few words, always paired with a
+> big icon. Chunky rounded line icons. Lots of space, large touch targets. No
+> watermark.
 
 ---
 
-## 1. Biome key frames (art pass 0, the target for passes 2 and 3)
+## 0. Home screen
 
-The single most important images. Each is the frame the engine must match.
-16:9, highest quality. Leave room for the HUD: the top band and the corners
-are covered by the meter, score, coins and pause button. Keep the centre of
-the frame for the surfer and the path ahead.
+**0.1 Home screen (single prompt, everything included).**
 
-**1.1 Sunset Cove key frame.** [S1 + S2 Sunset Cove] A view from inside a
-large curling barrel wave, camera low and a few metres behind a lone adult
-surfer riding high on the curved wall to the right of centre. The wave wall
-arcs overhead like a tunnel, about 4 metres in radius, and the lip curls over
-the top-left of the frame, glowing translucent amber where the low sun shines
-through it from behind. A thin bright ragged lip edge sheds a curtain of lit
-droplets. Ahead, the open end of the tube shows sky and sun. Behind the camera
-a white foam ball churns, with mist drifting forward into the bottom corners.
-A line of three small round gold sand dollars floats on a faint foam trail on
-the wall ahead, and one dark, angular wet reef rock with white water around it
-breaks the surface further up the face. Fine flow streaks run up the wall and
-over the lip. Rail spray arcs off the surfer's board and falls. 16:9.
+```
+A bright, cheerful, stylised 3D cartoon home screen for a landscape mobile surfing game called "Surf Run", 16:9, like a still from a modern animated family film.
 
-**1.2 Coral Shallows key frame.** [S1 + S2 Coral Shallows] Inside a clear
-turquoise barrel at late morning, camera behind a surfer carving low across the
-face. The base of the wave is so clear that a coral reef rushes past beneath,
-seen through the water and lit by rippling caustics. Two dark coral heads with
-bright white water around them break the surface ahead, one on each side of a
-clean line marked by small iridescent white pearls on a foam trail. The lip is
-pale aqua and backlit at the top of the frame. Crisp hard sunlight, clear air.
-16:9.
+Background, filling the whole screen: a big, glossy, curling cartoon wave on a golden beach-party evening. A huge warm sun sits low behind the wave, so the rounded curling lip glows gold like honey, and little droplets and star-shaped sparkles pop off its scalloped white foam edge. The water shades from bright aqua near the lip to deep teal at the base, with smooth flowing white speed lines running up the face. Peach and coral-pink sky with puffy golden clouds, a small palm-covered island in the distance. On the right half, a happy cartoon surfer with big expressive eyes, a huge smile, chunky rounded proportions, messy hair and bright board shorts rides the wave on a colourful surfboard, waving at the viewer, with a playful fan of spray behind the board. A seagull floats nearby. Soft toon shading, warm rim light, thin dark outlines, rounded toy-like shapes. Happy, relaxed, easy-going mood.
 
-**1.3 Bioluminescent Night key frame.** [S1 + S2 Bioluminescent Night] Inside
-a black barrel at night, camera behind a surfer whose board draws a glowing
-cyan-blue wake across the dark water. Rail spray glows blue-green as it falls
-and fades. The lip is a faint glowing line against a starry sky, and the foam
-ball behind is a churning cloud of blue light. Ahead, a translucent moon
-jellyfish hangs in the air glowing softly violet-white. The wall is lit only by
-the bioluminescence. The deep blacks still show a dark blue water texture.
-Readable shapes, honest darkness. 16:9.
+Interface, on the left side: the title "Surf Run" (EXACT, verbatim) in big, chunky, rounded, bubbly letters, white with a deep ocean-blue outline and a slight wave-shaped tilt. Below it, one giant sunny-yellow (#FFC93C) rounded button with a soft shadow and a white play-triangle icon, with the word "Play" in a rounded friendly font. Under that, a row of three smaller round, deep ocean-blue (#0E3A5C) icon buttons: a surfboard icon, a star icon and a gear icon. In the top right corner, a rounded pill showing a shiny gold coin icon and the number "245". Big touch targets, lots of space, very few words. Each piece of text appears once and is perfectly legible.
 
-**1.4 Hurricane Alley key frame.** [S1 + S2 Hurricane Alley] Inside a grey-green
-storm barrel, camera behind a surfer leaning into the wall. A bolt of lightning
-strikes the open ocean beyond the tube mouth and lights the whole barrel
-blue-white for an instant, freezing every raindrop and wind-torn spray droplet
-in mid-air. Heavy foam streaks run up the face, and a squall line of spray
-crosses the wall diagonally ahead. Low dark clouds race overhead. A jet ski
-crosses the face ahead, throwing a high white wake. 16:9.
-
-**1.5 Arctic Fjord key frame.** [S1 + S2 Arctic Fjord] Inside a milky turquoise
-barrel in a glacier-fed fjord, camera behind a surfer in a hooded wetsuit.
-Small chunks of clear blue-white ice drift down the face ahead, dense and blue
-in their cores, white where aerated. Through the tube mouth, a tall glacier
-terminus and a large iceberg stand against snowy cliffs. Light snow falls and
-melts into the water. A cold low sun rim-lights the lip from behind. 16:9.
-
-**1.6 Lava Tubes key frame.** [S1 + S2 Lava Tubes] Inside a dark barrel off a
-black basalt volcanic coast at dusk, camera behind a surfer. Rivers of glowing
-orange lava pour into the sea beyond the tube, sending up towering white
-steam. Their orange glow reflects across the wet face of the wave and lights
-the lip from the shore side. Ahead, a patch of bubbling water erupts into a
-pressurised column of white steam right under the surfer's line. Falling ash
-and heat shimmer. The gameplay coins are pale and cool-toned so they stand out
-from the orange. 16:9.
+No watermark, no logos, no extra text.
+```
+16:9, high quality, `n=4`. If the title comes out garbled, add "spelled
+S-U-R-F R-U-N" after it, or remove the interface paragraph and lay the buttons
+over the image in an editor.
 
 ---
 
-## 2. Biome reference: skies, water and signature moments
+## 1. Biome key frames (art pass 0)
 
-Each biome's reference sheet needs a sky, a close study of its water, and its
-signature moment (art direction 6).
+The frames the engine must match. 16:9, highest quality. Keep the top band
+and corners simple (HUD goes there) and the centre for the surfer and the path
+ahead.
 
-### 2.1 Sky backplates (2:1, wide panorama)
-Use these as reference for the procedural sky and clouds. Prompt pattern:
-"[S1 without the wave sentence] A wide panoramic sky plate seen from sea
-level, horizon on the lower third, open ocean below, no land in the
-foreground. [sky detail]. 2:1."
-- **Sunset Cove:** Sun just above the horizon at 6 degrees, a warm gold-amber
-  glow, thin high cirrus lit pink and orange, soft warm haze toward the
-  horizon, a distant tropical headland with palms in silhouette on one side.
-- **Coral Shallows:** A deep blue tropical sky with a high sun out of frame,
-  small scattered fair-weather cumulus, a pale turquoise horizon haze, a low
-  green island far off.
-- **Bioluminescent Night:** A moonless night sky full of stars with the Milky
-  Way arcing across, a faint glow from a moon below the horizon, the black sea
-  sparkling with tiny blue specks of bioluminescence.
-- **Hurricane Alley:** A massive storm cell with low ragged scud racing
-  overhead, dark grey-blue shelf cloud, rain curtains in the distance, a single
-  lightning bolt, a lighter band at the horizon.
-- **Arctic Fjord:** A crisp pale-blue polar sky with a low sun at 10 degrees,
-  steep snow-covered fjord walls on both sides, a glacier at the end of the
-  fjord, light snow in the air.
-- **Lava Tubes:** A dusky purple-grey sky smudged with ash clouds, a volcano
-  with a glowing summit inland, lava rivers reaching the coast, huge steam
-  plumes catching the orange glow from below.
+**1.0 Style frame (make first).** [S1 + S2 Sunset Cove] A view from inside a
+big curling cartoon barrel wave, camera a few metres behind the cartoon hero
+surfer riding high on the curved wall right of centre. The wave arcs overhead
+like a glossy tunnel, the gold-glowing lip curling across the top. Ahead, a
+line of three shiny round gold sand dollars bounces on a sparkly foam trail,
+and a chunky dark rock with a white foam ring around it sits further up the
+wall. Behind the camera, a fluffy tumbling foam ball of cartoon suds with
+bubbles popping off it. 16:9.
 
-### 2.2 Water profile close-ups (1:1)
-Pattern: "[S1 + S2 biome] A close-up study of the face of a breaking wave,
-side-lit, filling the frame, showing how the colour changes from the thin
-translucent lip at the top to the thick water at the base, with surface
-texture, foam and light. [detail]. 1:1."
-- **Sunset Cove:** The thin lip glows amber-gold, shading through gold-green
-  to deep teal at the base, with glassy surface and fine wind lines.
-- **Coral Shallows:** Crystal clear aqua, with the reef visible through the
-  lower water and caustic light patterns dancing on the coral.
-- **Bioluminescent Night:** Black water with streaks of cyan-blue light where
-  the surface tears and foams, and the light fading behind each disturbance.
-- **Hurricane Alley:** Grey-green aerated water, choppy rough surface, thick
-  streaks of white foam and wind-blown spray.
-- **Arctic Fjord:** Milky opaque turquoise, soft scattering, slush and small
-  ice fragments in the surface.
-- **Lava Tubes:** Dark water over black sand, mirror-like reflections of
-  orange lava glow, steam lifting off the surface.
+**1.1 Sunset Cove.** Same as 1.0, used as the biome's key frame.
+
+**1.2 Coral Shallows.** [S1 + S2 Coral Shallows] Inside a clear aqua cartoon
+barrel, camera behind the hero carving low across the face. Through the clear
+base of the wave, a rainbow reef with little fish zooms past. Two bulbous
+coral boulders with foam rings sit ahead, one on each side of a line of
+shimmering pearls on a sparkly trail. 16:9.
+
+**1.3 Bioluminescent Night.** [S1 + S2 Bioluminescent Night] Inside a deep
+navy cartoon barrel at night, camera behind the hero, whose board draws a
+glowing cyan trail across the water. Spray glows mint as it falls. Ahead, a
+round, sleepy-faced jellyfish bobs in the air, glowing softly, with a bright
+outline. A big moon peeks through the tube mouth. 16:9.
+
+**1.4 Hurricane Alley.** [S1 + S2 Hurricane Alley] Inside a teal-grey cartoon
+barrel on a windy day, camera behind the hero leaning into the wall with hair
+blowing. A zig-zag yellow cartoon lightning bolt flashes beyond the tube mouth
+and lights up the barrel. Swirly wind lines cross the face ahead, and a goofy
+jet-ski rider in a yellow raincoat crosses the wave yelling "whoa!", with a
+big white wake. 16:9.
+
+**1.5 Arctic Fjord.** [S1 + S2 Arctic Fjord] Inside a milky mint cartoon
+barrel, camera behind the hero in a snow suit and bobble hat. Shiny faceted
+ice blocks slide down the face ahead. Through the tube mouth, a big glossy
+iceberg and snowy rounded mountains. Big soft snowflakes drift down. 16:9.
+
+**1.6 Lava Tubes.** [S1 + S2 Lava Tubes] Inside a dark purple-blue cartoon
+barrel by a volcano island, camera behind the hero. Beyond the tube, a round
+volcano puffs smoke rings and orange lava rivers glow on dark rounded rocks.
+Ahead, a bubbling patch of water is about to puff a big white steam cloud.
+Coins here are cool silver-white so they stand out from the orange. 16:9.
+
+---
+
+## 2. Biome references
+
+### 2.1 Skies (2:1 wide)
+Pattern: "[S1 + S2 biome] A wide panoramic cartoon sky plate seen from sea
+level, horizon on the lower third, calm open sea below. [detail]. 2:1."
+- **Sunset Cove:** a big low sun, peach and pink gradient, puffy gold-lit
+  clouds, a tiny palm island.
+- **Coral Shallows:** bright blue sky, round fluffy clouds, a little green
+  island with a lighthouse.
+- **Bioluminescent Night:** a big friendly moon, swirls of
+  stars, a soft purple glow at the horizon, sparkles on the sea.
+- **Hurricane Alley:** swirling cartoon storm clouds, rain streaks in the
+  distance, one zig-zag lightning bolt, a bright gap at the horizon.
+- **Arctic Fjord:** pale blue sky, round snowy mountains on both sides, a
+  glossy glacier, a few soft snowflakes.
+- **Lava Tubes:** plum-to-orange dusk sky, a round volcano puffing smoke
+  rings, glowing lava rivers, fluffy steam clouds.
+
+### 2.2 Water swatches (1:1)
+Pattern: "[S1 + S2 biome] A close-up of the face of a cartoon wave filling the
+frame, showing the colour gradient from the glowing lip at the top to the
+deep base, the flow lines, the foam shapes and the sparkles. 1:1."
+Make one for each of the six biomes.
 
 ### 2.3 Signature moments (16:9)
-- **Sunset Cove, the amber lip:** [S1 + S2 Sunset Cove] Seen from deep inside
-  the barrel looking up and out, the entire curling lip is lit from behind by
-  the setting sun and glows like amber glass, droplets falling from its edge
-  catching the light like sparks. No surfer. 16:9.
-- **Coral Shallows, looking down through the wall:** [S1 + S2 Coral Shallows]
-  A view looking down through the transparent lower face of the wave at
-  colourful brain and staghorn coral rushing past a metre below the surface,
-  sharp caustics on the coral, the surfer's board edge visible at the top of
-  the frame. 16:9.
-- **Bioluminescent Night, drawing light:** [S1 + S2 Bioluminescent Night] A
-  surfer carving a deep turn on a black wave, the board's path and rail spray
-  drawing a long glowing cyan-blue line that fades behind them. 16:9.
-- **Hurricane Alley, frozen rain:** [S1 + S2 Hurricane Alley] The instant of
-  a lightning strike seen from inside the barrel: every raindrop and spray
-  droplet frozen as a sharp bright point in the blue-white flash, the wave wall
-  lit in hard detail. 16:9.
-- **Arctic Fjord, the calving shockwave:** [S1 + S2 Arctic Fjord] A huge
-  section of glacier ice calving into the fjord beside the wave, a white
-  explosion of water, and a visible ridge of shockwave travelling up the face
-  of the barrel toward the surfer. 16:9.
-- **Lava Tubes, the vent:** [S1 + S2 Lava Tubes] A column of pressurised white
-  steam erupting from a fissure under the water, launching a surfer into the
-  air, against glowing lava rock and an orange-lit sky. 16:9.
+- **Sunset Cove:** looking up from inside the barrel at the whole curling lip
+  glowing gold like honey, droplets sparkling as they fall.
+- **Coral Shallows:** looking down through the clear wave at rainbow coral
+  and a school of little cartoon fish racing alongside the board.
+- **Bioluminescent Night:** the hero carving a big S-turn, the board drawing a
+  long glowing cyan ribbon on the dark wave.
+- **Hurricane Alley:** a cartoon lightning flash lighting up the whole
+  barrel, raindrops frozen as little bright streaks, the hero grinning.
+- **Arctic Fjord:** a big iceberg wobbling and breaking off with a comic
+  "ker-splash", a rounded ripple wave travelling up the face toward the hero.
+- **Lava Tubes:** a steam vent puffing the hero high into the air, arms out,
+  laughing, in front of the glowing volcano.
 
 ---
 
-## 3. Wave look development (art pass 2, Sunset Cove)
+## 3. The wave (art pass 2, Sunset Cove)
 
-References for each layer of the wave shader and its effects. [S1 + S2 Sunset
-Cove] on each. 16:9 unless stated.
+[S1 + S2 Sunset Cove] on each. 16:9 unless stated.
 
-**3.1 The lip edge.** An extreme close-up of the curling lip of a wave seen
-from inside, backlit by a low sun: a thin, bright, slightly ragged edge of
-water pouring over, a sheet of translucent water below it, and a curtain of
-individual lit droplets falling from the edge. The edge is the brightest line
-in the frame.
-
-**3.2 Close-out curtain.** From inside a barrel, the lip has thrown forward
-and slammed down ahead, sealing the tube with a falling sheet of thick
-translucent water. The light inside the barrel dims by about a stop. The sun
-refracts through the curtain as a soft gold glow.
-
-**3.3 The foam ball.** A look backward inside a barrel at the churning foam
-ball chasing the surfer: a dense white leading front of turbulent foam,
-layered soft clouds of whitewater behind it, and fine mist blowing forward
-ahead of it, backlit by the sun.
-
-**3.4 Swallowed by the foam.** A first-person view from the moment the foam
-ball overtakes the camera: the frame filled with bright churning white mist
-and foam, shapes of water barely visible, droplets on the lens at the edges
-only.
-
-**3.5 Flow streaks on the face.** A close-up of the wall of a wave showing
-fine foam streaks and wind lines being drawn upward along the face and over
-the lip, glassy water between them, a sense of strong upward flow.
-
-**3.6 Rail spray.** A surfer's board carving hard across a wave face, a fan
-of spray thrown off the downhill rail in a clean ballistic arc. Each droplet is
-lit gold on the sun side and tinted by the sky on the other.
-
-**3.7 Landing splash.** A surfboard landing flat on a wave face after an
-aerial, a ring of spray bursting outward in all directions from the impact.
-
-**3.8 Wipeout burst.** A surfer falling off their board at speed, a
-directional burst of spray and whitewater thrown forward along their line of
-travel.
-
-**3.9 Light shafts.** Inside a barrel, sunlight streaming through the curling
-lip in distinct volumetric shafts that cut through hanging sea mist.
-
-**3.10 Lens water.** A view through a water-housing camera port just after a
-splash: a few large clear droplets and a thin sheet of water across the
-corners and edges of the frame, distorting the view there. The centre of the
-frame is clear and sharp, showing the barrel ahead.
-
-**3.11 Caustics on the board.** A close-up of a surfboard deck and the
-surfer's feet in thin, sunlit water, with bright rippling caustic light
-patterns crossing the deck and wax.
+- **3.1 The lip:** a close-up of the thick, rounded, curling lip from inside,
+  a bright scalloped white-and-aqua edge glowing gold where the sun shines
+  through, round droplets popping off it.
+- **3.2 Close-out curtain:** from inside the barrel, a smooth glossy sheet of
+  water pouring over and sealing the tube ahead, the inside dimming slightly
+  and turning bluer.
+- **3.3 The foam ball:** looking back at a big fluffy tumbling cloud of
+  cartoon whitewater, like rolling soap suds, bubbles popping off the front.
+- **3.4 Caught by the foam:** the screen filled with big round bubbles and
+  white suds, the wave faintly visible through them, playful not scary.
+- **3.5 Flow lines:** a close-up of the wave face with smooth white speed lines
+  and little foam dashes flowing up and over the lip.
+- **3.6 Rail spray:** a cartoon board carving, a playful fan of chunky round
+  droplets arcing off the rail and falling.
+- **3.7 Landing splash:** a board landing flat, a round "splash crown" of
+  droplets bursting outward.
+- **3.8 Wipeout splash:** a big comic splash with bubbles, the board flying
+  up, the surfer's legs sticking out of the foam.
+- **3.9 Light rays:** soft golden cartoon light rays shining through the lip.
+- **3.10 Screen bubbles:** a gameplay view with a few big round bubbles
+  floating at the screen edges and corners, the centre clear.
+- **3.11 Sparkles:** a close-up of star-shaped glints twinkling on the sunny
+  side of the wave.
 
 ---
 
-## 4. Atmosphere and weather (art passes 3 and 6)
+## 4. Weather (art passes 3 and 6)
 
 [S1 + S2 biome] on each. 16:9.
-
-**4.1 Sunset Cove sea haze.** A long view down a breaking wave at sunset,
-warm golden haze softening the distant wave wall, the far end of the wave
-fading toward the sky colour.
-
-**4.2 Hurricane Alley rain on water.** A close-up of heavy rain hitting the
-surface of a wave, each drop leaving a small ring and splash, the surface
-darker and rougher, wind streaking the spray sideways.
-
-**4.3 Arctic Fjord snow on water.** Snowflakes falling onto a moving wave face
-and vanishing as they touch the water, a dusting of snow settled on the
-stationary rocks and ice nearby.
-
-**4.4 Lava Tubes ash and steam.** Flakes of grey ash and glowing embers
-falling through steam over dark water, some sizzling as they land, heat
-shimmer above a lava flow behind.
-
-**4.5 Bioluminescent Night mist.** A still, dark sea with a thin layer of
-mist over the water, lit from below by soft blue bioluminescent glow where
-small waves break.
+- **4.1 Sunset Cove haze:** a long view down the wave, the far end soft and
+  pastel, fading into the peach sky.
+- **4.2 Hurricane Alley rain:** short bright rain streaks hitting the wave,
+  each making a tiny round ripple ring.
+- **4.3 Arctic Fjord snow:** big soft snowflakes drifting down and vanishing
+  into the water with a tiny sparkle.
+- **4.4 Lava Tubes ash:** dark flecks and little orange sparks drifting through
+  fluffy steam.
+- **4.5 Bioluminescent Night glow:** twinkling cyan and mint plankton sparkles
+  wherever small waves break on a calm navy sea.
 
 ---
 
-## 5. Surfer character (art pass 4)
+## 5. The hero surfer (art pass 4)
 
-Realistic, slightly idealised adult, not a celebrity, not child-like.
+**5.1 Hero anchor (make first, then always attach as a reference).**
+A stylised 3D cartoon character turnaround sheet of one original hero surfer:
+a cheerful, energetic, age-neutral young character with big expressive eyes,
+a big friendly smile, rounded chunky proportions with the head about a
+quarter of body height, messy sun-bleached hair, warm brown skin, wearing
+bright turquoise board shorts with a yellow wave pattern and a white rash
+vest. Shown standing in a relaxed pose from four angles (front,
+three-quarter, side, back), evenly spaced on a plain light grey background.
+Soft even studio lighting, clean toon shading, thin dark outlines. 3:2. No
+text, no logos.
 
-**5.1 Character anchor (make first, then always pass as a reference).**
-A photorealistic full-body character reference sheet of one original adult
-surfer, about 28 years old, athletic lean build, about 1.75 m tall, sun-tanned
-skin, shoulder-length dark brown hair wet and clumped, short stubble, calm
-focused expression, wearing a plain black short-sleeve spring wetsuit with
-thin blue-grey side panels and no logos. Shown in a neutral standing A-pose
-from four angles: front, three-quarter, side and back, evenly spaced on a
-plain light grey studio background. Soft, even, shadowless studio lighting for
-modelling reference, with real wet skin and neoprene texture. 3:2. No text, no
-logos.
+Lock these traits in every later surfer prompt: *"the same hero as the
+reference image: cheerful young cartoon surfer, big eyes, big smile, chunky
+rounded proportions, messy sun-bleached hair, warm brown skin."*
 
-Lock these traits in every later surfer prompt: *"the same surfer as the
-reference image: athletic adult, about 28, sun-tanned, wet shoulder-length
-dark brown hair, short stubble, calm focused expression."*
+**5.2 Outfit sheets (four-view turnaround, 3:2, same background).**
+"[locked traits] Turnaround sheet, front, three-quarter, side and back, plain
+light grey background, soft even light. Wearing [outfit]."
+- Sunset Cove and Coral Shallows: turquoise board shorts and white rash vest
+  (the default).
+- Bioluminescent Night: a navy wetsuit with glowing cyan stripes.
+- Hurricane Alley: a bright yellow rain jacket over a wetsuit, hood down.
+- Arctic Fjord: a puffy lavender snow-surf suit and a red bobble hat.
+- Lava Tubes: an orange explorer wetsuit with big goggles on the forehead.
 
-**5.2 Outfit variants (each a four-view sheet, 3:2, same background).**
-Pattern: "[locked traits] Character reference sheet, neutral A-pose, front,
-three-quarter, side and back, plain light grey background, even shadowless
-light. Wearing [outfit]."
-- Sunset Cove and Coral Shallows: board shorts in a muted sea-green print and
-  a fitted rash vest in sand beige.
-- Bioluminescent Night: a black long-sleeve 2 mm wetsuit with fine reflective
-  piping down the arms and legs.
-- Hurricane Alley: a full 4/3 mm black wetsuit with dark grey shoulder panels.
-- Arctic Fjord: a 5/4 mm hooded black wetsuit, neoprene boots and gloves, only
-  the face showing.
-- Lava Tubes: a charcoal full wetsuit with a heat-resistant matte texture and
-  dark booties.
+**5.3 Unlockable looks sheet.** [locked traits] A sheet showing the hero's
+head and shoulders twelve times, each with a different unlockable: sunglasses,
+bucket hat, flower crown, shark-fin hat, headband, star sunglasses, cap
+backwards, snorkel mask, headphones, crab hat, pirate bandana, lei. 3:2.
 
-**5.3 Wet material study.** A photorealistic close-up of the surfer's
-shoulder, neck and hair just after surfacing: wet skin with water beads and a
-light sheen, wet neoprene with a thin glossy water film, hair in wet clumps
-with droplets. Natural daylight. 1:1.
+**5.4 Expression sheet.** [locked traits] Six head close-ups in a row: happy,
+determined, laughing after a landing, wide-eyed wow in mid-air, dizzy with
+stars circling, and a silly "oops" face. 3:2.
 
-**5.4 Face expression sheet.** [locked traits] A sheet of six head close-ups
-in a row: focused, effort (gritted teeth), joy after a landing, surprise in
-mid-air, stunned and dazed, and grimacing in a wipeout. Even studio light,
-plain grey background. 3:2.
+**5.5 Mascot companion (optional).** A small round cartoon sidekick that
+rides on the board's nose: [choose one] a little sea turtle with goggles, a
+round pufferfish, or a seagull chick. Turnaround sheet, same style. 3:2.
 
 ---
 
-## 6. Poses for animation reference (art pass 5)
+## 6. Poses (art pass 5)
 
-Every trick in `tricks.json`, every movement in art direction 7.1, and one
-wipeout per sim cause (`foam`, `landing`, `rock`, `coral`, `ice`, `crash`).
-Pattern for all: "[S1 + S2 Sunset Cove] [locked surfer traits, reference
-image attached] The surfer on a 6-foot shortboard, [pose]. Camera at the
-side, full body in frame, sharp action freeze, body mechanics clearly visible.
-3:2."
+Every trick in `tricks.json`, every move in art direction 7.1, and one
+slapstick wipeout per sim cause (`foam`, `landing`, `rock`, `coral`, `ice`,
+`crash`). Pattern: "[S1 + S2 Sunset Cove] [locked traits, reference attached]
+The hero on a colourful shortboard, [pose]. Side view, full body, clear,
+exaggerated, readable cartoon pose. 3:2."
 
-Ride states:
-- **6.1 Ride idle:** cruising across the wave face in a relaxed athletic
-  stance, knees bent, arms loose, weight centred, eyes looking down the line.
-- **6.2 Carve up:** driving up the face toward the lip, leaning into the
-  wave, back arm trailing, weight on the back foot, board on its rail.
-- **6.3 Carve down:** dropping down the face, weight shifting onto the front
-  foot, body compressed, leading arm pointing down the line.
-- **6.4 Pump:** mid-pump, knees compressing and extending, arms swinging to
-  generate speed along a flat section.
-- **6.5 Stall:** dragging the back hand in the wave face to slow down, weight
-  far back on the tail, deep inside the barrel.
-- **6.6 Launch:** leaving the lip and launching into the air, legs extending,
-  arms rising, board just leaving the water with spray falling from the rail.
+Riding:
+- **6.1 Ride idle:** cruising with a happy little bob, knees bent, arms loose,
+  smiling.
+- **6.2 Carve up:** leaning into the wave, swooping up the face, one arm
+  trailing in the water.
+- **6.3 Carve down:** swooping down the face, crouched, pointing ahead.
+- **6.4 Pump:** bouncing up and down on the board to gain speed, arms
+  swinging.
+- **6.5 Stall:** dragging a hand in the wave to slow down, leaning back.
+- **6.6 Launch:** springing off the lip into the air, arms up, delighted face.
 
-Tricks (in the air above the lip, the curling wave below):
-- **6.7 Spin:** mid-rotation of a 360 air, body twisted, head leading the
-  turn, board still under the feet.
-- **6.8 Backflip:** upside down at the top of a backflip, body tucked, board
-  overhead, the wave and sky inverted behind.
-- **6.9 Rail Grab:** crouched in the air, the front hand gripping the board's
-  toe-side rail between the feet.
-- **6.10 Tail Grab:** knees pulled up, the back hand grabbing the tail of the
-  board behind the back foot.
-- **6.11 Stalefish:** the back hand reaching behind the back leg to grab the
-  heel-side rail, legs bent, a stylish twisted shape.
+Tricks (in the air above the lip):
+- **6.7 Spin:** twirling a full turn, hair flying, big grin.
+- **6.8 Backflip:** upside down mid-flip, tucked, eyes wide with joy.
+- **6.9 Rail Grab:** crouched, one hand grabbing the board's front edge.
+- **6.10 Tail Grab:** knees up, one hand grabbing the tail.
+- **6.11 Stalefish:** reaching behind the back leg to grab the board's edge,
+  tongue out in concentration.
 
 Landings:
-- **6.12 Clean landing:** landing smoothly on the wave face, knees absorbing
-  the impact, arms balanced, a neat ring of spray.
-- **6.13 Heavy landing:** landing hard and slightly off-balance, deep crouch,
-  one hand touching the water, a big splash.
+- **6.12 Clean landing:** landing with a little squash, then striking a
+  victory pose with a fist pump.
+- **6.13 Heavy landing:** landing with a big wobble, arms windmilling, still
+  standing.
 
 Stunned:
-- **6.14 Stunned:** riding upright but wobbling, one arm raised to the face,
-  a translucent jellyfish tentacle draped across the shoulder, dazed
-  expression.
+- **6.14 Stunned:** riding along dizzy, little stars and tiny jellyfish
+  circling the head, a goofy smile.
 
-Wipeouts (one per sim cause):
-- **6.15 Foam (`foam`):** swallowed from behind by the churning foam ball, the
-  body tumbling in whitewater, the board flying free.
-- **6.16 Landing (`landing`):** landing sideways from an aerial, the board
-  catching an edge, the surfer pitching forward over the nose.
-- **6.17 Rock (`rock`):** the board striking a dark wet reef rock, the surfer
-  thrown forward off the board, spray bursting from the impact.
-- **6.18 Coral (`coral`):** the fin clipping a coral head, the board stopping
-  dead and the surfer launched over the front.
-- **6.19 Ice (`ice`):** the board slamming into a chunk of blue-white ice, ice
-  shards and spray scattering, the surfer falling sideways. Use S2 Arctic
-  Fjord.
-- **6.20 Crash (`crash`):** colliding with a jet ski crossing the wave face,
-  both throwing heavy spray, the surfer knocked off. Use S2 Hurricane Alley.
+Wipeouts (slapstick, always ending with the hero popping up happy):
+- **6.15 Foam:** swallowed by fluffy suds, only the feet and board sticking
+  out, then popping up covered in bubbles like a beard.
+- **6.16 Landing:** landing sideways, the board shooting out, the hero doing a
+  belly flop with a giant splash.
+- **6.17 Rock:** the board bonking a rock with a "boing", the hero
+  somersaulting into the water, a seagull on the rock looking surprised.
+- **6.18 Coral:** the board stopping on a coral bump, the hero flying forward
+  like a superhero into the water.
+- **6.19 Ice:** sliding onto an ice block and spinning around on their bottom
+  before splashing in. [Arctic Fjord]
+- **6.20 Crash:** bumping into the jet-ski rider; both splash in and pop up
+  laughing. [Hurricane Alley]
+- **6.21 Pop-up:** the hero bursting up out of the water with a grin and a
+  thumbs-up, ready to go again.
 
 ---
 
 ## 7. Boards (art pass 4)
 
-Three real shapes (art direction 7.2). Pattern: "A photorealistic product
-reference sheet of an original surfboard, [shape], shown from the top deck,
-the bottom, and the side profile, laid out on a plain light grey studio
-background with soft even light. Glossy fibreglass with a clear-coat sheen,
-real-world proportions, no logos, no text. 3:2."
-- **7.1 Longboard:** a 9'0" (2.75 m) longboard with a wide rounded nose and a
-  single large centre fin, deck in a pale cream resin tint with a natural
-  stringer, worn wax on the deck.
-- **7.2 Shortboard:** a 6'0" (1.83 m) shortboard with a pointed nose, thruster
-  three-fin setup, a white deck and a pale sea-blue rail band.
-- **7.3 Fish:** a 5'6" (1.68 m) fish with a wide outline and a deep swallow
-  tail, twin keel fins in clear resin, a soft sand-coloured deck.
-- **7.4 Deck wax detail:** an extreme close-up of a surfboard deck where the
-  feet go: bumpy rubbed surf wax with a rough matte texture, breaking up the
-  glossy fibreglass around it. 1:1.
-- **7.5 Fin detail:** a close-up of clear resin fins on a board bottom,
-  refracting the light, water beading on the glassy surface. 1:1.
+Pattern: "A stylised 3D cartoon product sheet of an original surfboard,
+[shape], shown from the top, the bottom and the side, on a plain light grey
+background, soft even light, glossy toy-like finish, thin outlines, no logos,
+no text. 3:2."
+- **7.1 Longboard:** long, wide and rounded, sunny yellow with a white
+  stripe and one big fin.
+- **7.2 Shortboard:** short and pointy, coral red with a white zig-zag and
+  three fins.
+- **7.3 Fish:** short and wide with a swallow tail, mint green with a cartoon
+  fish-scale pattern and two fins.
+- **7.4 Sticker sheet:** twelve fun round board stickers: a sun, a star, a
+  shell, a wave, a smiling cloud, a palm tree, a crab, a pineapple, a
+  lightning bolt, a snowflake, a volcano, a heart. 1:1.
 
 ---
 
-## 8. Gameplay items: reference sheets (art pass 4)
+## 8. Gameplay items (art pass 4)
 
-All 17 items in the asset list. **Shape language:** coins round, hazards angular
-or spiked, power-ups faceted. Hazards are dark in the core with a bright rim.
-Prompt pattern for all: "A photorealistic reference sheet of [item], shown
-from three angles (front, three-quarter, side) plus one close-up of the
-surface material, on a plain mid-grey background with soft even light, real
-scale noted by a small 1 m scale bar. [detail]. 1:1. No text other than the
-scale bar, no logos."
+All 17 items in the asset list. **Shape language:** coins round and bouncy,
+hazards chunky and lumpy with a dark body and bright outline, power-ups star-
+or gem-shaped and spinning. Pattern: "[S1] A stylised 3D cartoon game-object
+sheet of [item], shown from three angles (front, three-quarter, side) on a
+plain mid-grey background, soft even light. [detail]. 1:1. No text, no logos."
 
-Then a second image of each **in context**: "[S1 + S2 biome] The [item] on the
-face of a barrel wave ahead of the camera, at 20 to 60 m, readable at a
-glance against the water. 16:9."
+Then one **in context**: "[S1 + S2 biome] The [item] on the face of a cartoon
+barrel wave ahead of the camera, easy to see at a glance. 16:9."
 
-### Coins (round, bright, with a dark outline of spray)
-- **8.1 Sand dollar (`dollar`):** a real sand dollar shell, flat and round,
-  with its five-petal pattern, about 15 cm, bleached bright warm gold-cream and
-  wet, floating upright on the wave face with a thin rim of dark spray around
-  it.
-- **8.2 Pearl (`pearl`):** a large lustrous pearl about 12 cm across, with an
-  iridescent pink-white nacre surface and a soft sheen. *Arctic Fjord clash:
-  in that biome give it a warm gold tint so it doesn't vanish against ice.*
-- **8.3 Wax bar (`wax`):** a small round puck of surf wax with a rubbed
-  textured top, about 10 cm, in bright cyan. *Clashes in Sunset Cove, Coral
-  Shallows and Hurricane Alley: make the shape a round puck, not a box, and
-  agree the colour per biome against the colour script.*
+### Coins (round, shiny, bouncy)
+- **8.1 Sand dollar (`dollar`):** a chunky, shiny gold sand dollar with a
+  cute five-petal star pattern, bouncing gently. *Lava Tubes: silver-white.*
+- **8.2 Pearl (`pearl`):** a big round glossy pearl with a pink-white shimmer
+  and a star-shaped highlight. *Arctic Fjord: warm gold tint so it does not
+  vanish against the ice.*
+- **8.3 Wax bar (`wax`):** a round, chunky puck of surf wax with a swirl on
+  top. *It clashes with the water in Sunset Cove, Coral Shallows and Hurricane
+  Alley if it is cyan: make it hot pink or lime and check it against the colour
+  script.*
 
-### Hazards (angular, dark core, bright rim, white water at the base)
-- **8.4 Reef rock (`rock`):** a wave-worn dark basalt rock about 1.7 m wide,
-  angular and jagged, wet and glossy below the splash line, barnacles and a
-  dark wet band where the water recedes, white water foaming around its base.
-  *Lava Tubes clash: in that biome the rim must be cool, not orange.*
-- **8.5 Coral head (`coral`):** a rounded brain coral boulder topped with sharp
-  branching staghorn coral, about 1.7 m wide, saturated only where sunlit, with
-  subsurface glow, breaking the surface with white water around it. *Clashes in
-  Sunset Cove and Lava Tubes: use cool violet or white coral there, not
-  orange.*
-- **8.6 Kelp (`kelp`):** a tangle of giant kelp fronds and gas floats breaking
-  the surface, about 1.7 m wide, translucent amber-green blades swaying in the
-  flow, with a smooth oily slick on the water around it.
-- **8.7 Jellyfish (`jelly`, airborne):** a moon jellyfish about 0.8 m across,
-  translucent with a thin-film sheen and four pale violet rings, trailing
-  tentacles, flung into the air by spray and hanging above the wave face. In
-  the night biome it glows faintly.
-- **8.8 Ice chunk (`ice`, drifts down the face):** a bergy-bit chunk of
-  glacier ice about 1.8 m wide, angular, deep blue where dense and bright
-  white where aerated, meltwater streaks, refracting like glass. *Arctic Fjord
-  clash: give it a dark blue core and a strong rim so it separates from the
-  pale water.*
-- **8.9 Jet ski (`jetski`, crosses the face):** an original modern stand-up
-  personal watercraft with no brand markings, a red and white hull, a rider in
-  a black wetsuit and a life vest, throwing a high white rooster-tail wake that
-  shows its path. *Lava Tubes clash: use a white and teal hull in that biome.*
-- **8.10 Other surfer (`surfer`, crosses the face):** a different original
-  surfer (not the hero) in a purple rash vest on a white shortboard, dropping
-  in across the line, with a clear spray trail showing their path.
+### Hazards (silly obstacles; nothing scary)
+- **8.4 Reef rock (`rock`):** a chunky, lumpy dark rock with a few cartoon
+  barnacles, a white foam ring around it and sometimes a seagull standing on
+  top. About 1.7 m wide. *Lava Tubes: cool blue outline, not orange.*
+- **8.5 Coral head (`coral`):** a bulbous round coral boulder with stubby
+  branches, in violet or white (orange coral clashes in Sunset Cove and Lava
+  Tubes), a foam ring around it. About 1.7 m wide.
+- **8.6 Kelp (`kelp`):** a wobbly clump of bouncy green kelp ribbons with
+  round floats, swaying, a shiny slick ring around it.
+- **8.7 Jellyfish (`jelly`, airborne):** a round, wobbly, translucent pink-
+  violet jellyfish with a sleepy face and curly tentacles, bouncing through
+  the air. Glows softly at night.
+- **8.8 Ice chunk (`ice`):** a glossy, faceted ice block with a bright
+  highlight and a darker blue core, sliding down the face. *Arctic Fjord:
+  strong dark-blue outline so it stands out from the pale water.*
+- **8.9 Jet ski (`jetski`):** a chunky cartoon jet ski with a goofy rider in a
+  yellow raincoat and a big helmet, waving, a big white wake behind. *Lava
+  Tubes: white and teal hull.*
+- **8.10 Other surfer (`surfer`):** a different, friendly cartoon surfer in a
+  purple rash vest with a big afro, wobbling across the line and shouting
+  "sorry!", with a spray trail.
 
-### Events (the biome rules)
-- **8.11 Wind gust (`gust`):** [S2 Hurricane Alley] a squall line of
-  wind-torn spray sweeping diagonally across the wave face, a band of
-  darkened, ruffled water and spray streaks blowing sideways, arriving ahead
-  of the surfer. 16:9.
-- **8.12 Iceberg (`berg`):** [S2 Arctic Fjord] a tall iceberg about 30 m high
-  at a glacier terminus beside the wave, cracks glowing blue in its face, a
-  slab beginning to calve away. Full reference sheet plus a context image.
-- **8.13 Lightning (`bolt`):** [S2 Hurricane Alley] the sky above the barrel
-  brightening just before a lightning strike, a branching bolt hitting the sea
-  just beyond the lip. 16:9.
-- **8.14 Steam vent (`vent`):** [S2 Lava Tubes] a hydrothermal fissure under
-  the wave face: first a patch of churning bubbling water, then a pressurised
-  white steam column blasting upward. Make two images: before and during.
+### Events
+- **8.11 Wind gust (`gust`):** [S2 Hurricane Alley] swirly white cartoon wind
+  lines and a band of ruffled water sweeping across the wave face. 16:9.
+- **8.12 Iceberg (`berg`):** [S2 Arctic Fjord] a big glossy iceberg with
+  rounded edges, wobbling, a crack zig-zagging down it. Sheet plus context.
+- **8.13 Lightning (`bolt`):** [S2 Hurricane Alley] cartoon clouds flickering
+  over the barrel, then a chunky zig-zag yellow lightning bolt. Two images:
+  warning and strike.
+- **8.14 Steam vent (`vent`):** [S2 Lava Tubes] a bubbling "bloop bloop" patch
+  of water, then a big puffy white steam cloud shooting up. Two images.
 
-### Power-ups (faceted, rotating, each with a unique shape)
-- **8.15 Hydro-foil (`foil`):** a faceted, gem-like stylised hydrofoil fin,
-  a mast and wings in deep electric blue carbon and polished metal, hovering
-  and slowly turning above the wave face, with a small clean bow wave beneath
-  it. *Bioluminescent Night clash: separate it from the cyan glow with a
-  white-blue metallic finish and a strong outline.*
-- **8.16 Pelican magnet (`magnet`):** a faceted low-angle sculpture of a
-  pelican in flight in magenta-pink enamel, wings spread, carrying a small
-  horseshoe magnet in its beak, hovering above the wave.
-- **8.17 Nitro spray (`nitro`):** a faceted, gem-cut canister with a nozzle,
-  in amber-orange anodised metal, faint heat haze rising from it, hovering above
-  the wave. *Sunset Cove clash: use a bright white-orange rim and a dark
-  faceted core so it pops against the amber.*
+### Power-ups (star or gem shapes, spinning, with a glow)
+- **8.15 Hydro-foil (`foil`):** a shiny blue cartoon hydrofoil fin inside a
+  spinning diamond-shaped bubble with sparkles. *Bioluminescent Night: white-
+  blue with a strong outline so it separates from the cyan glow.*
+- **8.16 Pelican magnet (`magnet`):** a cute round cartoon pelican holding a
+  big pink horseshoe magnet in its beak, flapping in a spinning star-shaped
+  bubble.
+- **8.17 Nitro (`nitro`):** a chunky orange spray can with a rocket-fin
+  bottom and a star on the side, inside a spinning gem-shaped bubble. *Sunset
+  Cove: bright white outline and a darker core so it pops against the gold.*
 
 ---
 
 ## 9. Effects (art pass 6)
 
-[S1 + S2 biome] on each, 16:9, the surfer in frame where it applies.
-
-- **9.1 Coin pickup sparkle:** the instant a gold sand dollar is collected, a
-  small burst of lit spray droplets and soft golden glints radiating outward.
-- **9.2 Pearl pickup:** a pearl being collected, an iridescent shimmer and a
-  delicate ring of droplets.
-- **9.3 Foil ride:** the surfer riding with the board lifted about half a
-  metre above the water on a visible hydrofoil strut, a clean thin bow wave
-  slicing the surface beneath.
-- **9.4 Magnet:** the board pulling a line of gold sand dollars toward it,
-  each leaving a thin streak of spray.
-- **9.5 Boost:** the surfer at high speed with elongated streaks of spray and
-  heat haze trailing from the board, the wave rushing past.
-- **9.6 Stun:** a brief crawl of pale electric light over the surfer's body
-  and board after a jellyfish sting.
-- **9.7 Lightning flash** [Hurricane Alley]: the barrel lit blue-white by a
-  nearby strike. Also make a softer version for the reduced-flash setting, the
-  barrel brightened gently by a distant flash.
-- **9.8 Gust:** [Hurricane Alley] the surfer leaning into a sideways blast of
-  wind, spray streaming off the board and the lip in the gust direction.
-- **9.9 Berg shockwave:** [Arctic Fjord] a raised ridge of water racing up
-  the face of the wave toward the surfer after an iceberg calves.
-- **9.10 Vent launch:** [Lava Tubes] the surfer launched upward by a column of
-  steam, droplets and steam swirling around the board.
-- **9.11 Bioluminescent wake:** [Night] the glowing wake and rail spray
-  fading from bright cyan to dark over a second behind the board.
-- **9.12 Close-out darkening:** the inside of the barrel going a stop darker
-  as the curtain seals the lip ahead.
+[S1 + S2 biome] on each, 16:9, the hero in frame where it applies.
+- **9.1 Coin pickup:** a sand dollar popping into a burst of gold stars and a
+  "+1" sparkle.
+- **9.2 Pearl pickup:** a pearl popping into pink-white shimmer rings.
+- **9.3 Foil ride:** the board lifted on a little blue fin, gliding above the
+  water with a neat bow wave.
+- **9.4 Magnet:** gold coins zooming toward the board with whoosh trails.
+- **9.5 Boost:** speed lines, a rainbow spray trail and a big grin.
+- **9.6 Stun:** dizzy stars circling the hero's head.
+- **9.7 Lightning flash:** [Hurricane Alley] the barrel lit up bright by a
+  cartoon bolt. Also a gentle version for the reduced-flash setting.
+- **9.8 Gust:** the hero leaning into swirly wind lines, hair and spray
+  blowing sideways.
+- **9.9 Berg ripple:** a rounded ripple wave racing up the face after the
+  iceberg splash. [Arctic Fjord]
+- **9.10 Vent launch:** the hero popped high on a puffy steam cloud. [Lava
+  Tubes]
+- **9.11 Glow trail:** a cyan glow ribbon fading behind the board. [Night]
+- **9.12 Trick toast moment:** the hero landing a trick with a burst of
+  confetti-like spray stars.
+- **9.13 Level complete:** the hero riding out of the barrel into the sun,
+  arms up, confetti of droplets and stars.
 
 ---
 
-## 10. Tileable textures (base colour starting points)
+## 10. Textures and painted details
 
-These can be used as starting points for base-colour maps after clean-up.
-Normal, roughness and mask maps are made from them in Substance or similar,
-not by the image model. Pattern for all: "A seamless tileable texture, viewed
-straight down, of [surface], filling the frame edge to edge, lit with flat,
-even, shadowless light so no lighting is baked in, natural colour, realistic
-detail. 1:1. No objects, no text."
-
-- **10.1 Foam sheet:** white sea foam with lacy bubbles and holes showing dark
-  water through it.
-- **10.2 Foam streaks:** long thin parallel streaks of foam on dark water, as
-  drawn up a wave face by the flow.
-- **10.3 Caustic pattern:** a greyscale underwater caustic light network,
-  bright thin wavy lines on black, high contrast.
-- **10.4 Water ripples (height reference):** a greyscale height map of small
-  wind ripples on water, mid-grey average, soft.
-- **10.5 Wet basalt:** wet dark volcanic basalt rock, pitted and rough, with
-  small barnacles.
-- **10.6 Reef limestone:** wave-worn pale limestone reef rock with algae
-  patches and shell fragments.
-- **10.7 Brain coral:** the meandering ridged surface of brain coral, natural
-  ochre and green.
-- **10.8 Staghorn coral bed:** a dense bed of branching staghorn coral seen
-  from above, for the reef under Coral Shallows.
-- **10.9 Kelp blade:** translucent amber-green giant kelp blade surface with
-  fine veins.
-- **10.10 Glacier ice:** clear blue glacier ice with trapped bubbles and
-  white cracks.
-- **10.11 Black sand and basalt:** wet black volcanic sand with small basalt
-  pebbles, for the Lava Tubes seabed.
-- **10.12 Cooled lava crust:** dark cooled lava crust with glowing orange
-  cracks (used as an emissive mask reference).
-- **10.13 Neoprene:** black wetsuit neoprene with fine knit texture.
-- **10.14 Surf wax:** rubbed bumpy surf wax on a white board.
-- **10.15 Fibreglass:** glossy white fibreglass with a faint woven cloth
-  pattern.
-- **10.16 Sand dollar shell:** the textured surface of a sand dollar with its
-  petal pattern, bleached cream.
-- **10.17 Barnacles:** a dense cluster of barnacles on wet rock.
-- **10.18 Snow-covered rock:** dark rock with patches of fresh snow, for Arctic
-  Fjord cliffs.
+Pattern: "A seamless tileable stylised hand-painted texture, viewed straight
+down, of [surface], filling the frame edge to edge, flat even light, simple
+shapes and soft colours suited to a cartoon 3D game. 1:1. No text."
+- **10.1 Cartoon foam:** white scalloped foam shapes and round bubbles on aqua.
+- **10.2 Flow lines:** smooth white speed lines and dashes on teal.
+- **10.3 Sparkles:** a scatter of small star-shaped glints on black (for a
+  mask).
+- **10.4 Rock:** chunky painted dark rock with simple cracks and barnacles.
+- **10.5 Coral reef bed:** a colourful cartoon coral reef seen from above.
+- **10.6 Sand:** soft painted golden sand with a few shells.
+- **10.7 Black sand:** soft painted dark volcanic sand with pebbles.
+- **10.8 Lava crust:** rounded dark rock plates with glowing orange cracks.
+- **10.9 Ice:** glossy painted ice with simple white highlights.
+- **10.10 Snow:** soft painted snow with gentle blue shadows.
+- **10.11 Board patterns:** four simple repeating patterns: stripes, stars,
+  waves, hibiscus flowers.
+- **10.12 Light ramps:** a horizontal strip of six soft three-step
+  shadow-to-light gradients, one per biome palette (for the toon shader).
 
 ---
 
 ## 11. Interface (art pass 8)
 
-Image models are weak at exact layout and small text. Use these as mood and
-layout references, then build the real screens in UI Toolkit from the tokens.
-Prefix every prompt with S3. 16:9 landscape phone screen.
+Use these as mood and layout references, then build the real screens in UI
+Toolkit from the tokens. Prefix S3. 16:9 landscape.
+- **11.1 In-run HUD:** [S1 + S2 Sunset Cove behind] A gameplay screen inside
+  a cartoon barrel. Top centre, a chunky rounded meter with a little surfer
+  icon ahead of a foam icon, in green. Under it, a big score "12,480". Top
+  right, a gold coin pill "245" and a blue chip with a fin icon. Top left, a
+  round pause button. A cyan toast with a trick icon and "Rail Grab!" at 30%
+  height. Centre and bottom clear.
+- **11.2 Home screen:** see 0.1.
+- **11.3 Level select:** a beach-themed map with five islands along a dotted
+  path, each a cartoon biome (golden beach, rainbow reef, glowing night bay,
+  stormy point, snowy fjord) with up to three stars under it, and a sixth
+  volcano island with a "Bonus" ribbon. A padlock on the locked islands.
+- **11.4 Board shop:** three chunky board cards side by side, each with the
+  board, three rows of speed, turn and landing stars, and a yellow price button
+  with a coin icon.
+- **11.5 Trick book:** five big trick cards, each with a cartoon pose
+  picture, a trick icon, the name ("Spin", "Rail Grab", "Tail Grab",
+  "Backflip", "Stalefish") and a star value. Locked cards show a padlock and a
+  level number.
+- **11.6 Results screen:** a big card with three stars popping in, the
+  hero's victory pose, a coin count, and a giant yellow "Play again" button. Two
+  equal-size smaller buttons: "2× coins" with a TV icon and "No thanks".
+- **11.7 Settings:** big toggles with icons: sound, music, vibration, "calm
+  mode" (fewer flashes and softer motion), screen shake, outline strength,
+  graphics quality (three icons).
+- **11.8 Tutorial prompt:** a cartoon hand icon swiping up with an arrow and
+  "Swipe up!" in a rounded plate, over gameplay.
+- **11.9 Loading screen:** the hero waxing the board on the beach with a
+  sunset behind, a chunky wave-shaped progress bar.
 
-- **11.1 In-run HUD:** [S1 + S2 Sunset Cove behind] A gameplay screen inside a
-  barrel wave. At the top centre, a slim horizontal meter labelled "LEAD" in
-  mint green showing distance ahead of the foam, with a large tabular score
-  "12,480" under it. Top right, a coin count with a gold coin icon "245", and
-  below it a small blue chip with a hydrofoil icon. Top left, a round pause
-  button. A cyan toast reading "RAIL GRAB +500" at 30% height. The centre and
-  bottom of the screen are completely clear.
-- **11.2 Main menu:** A main menu over a live, slowly moving view of the
-  Sunset Cove barrel. The title "Surf Run" in a bold clean sans-serif on the
-  left, a large yellow "Play" button, and quiet secondary buttons "Boards",
-  "Tricks" and "Settings" stacked beneath. Left half used for the menu, right
-  half showing the wave.
-- **11.3 Level select:** Five level cards in a horizontal row, each with a
-  small photographic thumbnail of its biome (Sunset Cove, Coral Shallows,
-  Bioluminescent Night, Hurricane Alley, Arctic Fjord), a name, a best score,
-  and a lock icon on the last two. A sixth card for "Lava Tubes" marked
-  "Bonus".
-- **11.4 Board shop:** Three board cards side by side, "Longboard",
-  "Shortboard" and "Fish", each with a top-down board image, three stat bars
-  (speed, carve, landing) and a yellow price button with a coin icon.
-- **11.5 Trick book:** A list of five tricks, "Spin", "Rail Grab", "Tail
-  Grab", "Backflip" and "Stalefish", each row with a line icon, a score value
-  and an unlock level. Locked rows dimmed.
-- **11.6 Results screen:** A finished-level card: "Sunset Cove complete", a
-  score count, coins earned, best trick. Two buttons the same size side by
-  side: a yellow "Watch an ad: 60 → 120 coins" and a quiet "No thanks". A
-  "Next" button below.
-- **11.7 Pause and settings:** A modal sheet with toggles and sliders:
-  "Reduce flash", "Reduce motion", "Screen shake", "Hazard outline strength",
-  "Graphics quality: Low / Mid / High", "30 fps battery mode".
-- **11.8 Tutorial prompt:** A prompt plate in the lower third reading "Drag up
-  to climb the wall" with a simple hand-and-arrow line icon, over gameplay.
-
-### 11.9 Icon set (one icon per prompt, 1:1)
-Pattern: "A single minimal line icon on a 24 px grid, 2 px uniform white
-stroke with rounded joins and caps, on a plain dark navy (#0B1D2A) background,
-centred with generous padding, flat vector style, no fill, no text, no
-gradients. The icon shows [subject]." Then also make a filled variant for
-active states.
-- Coins: a sand dollar (circle with a five-petal star), a pearl (circle with
-  a highlight), a wax puck (round disc with rubbed texture lines).
-- Hazards: a jagged rock, a branching coral, a kelp frond with a float, a
-  jellyfish, an angular ice chunk, a jet ski side view, a surfer silhouette.
-- Events: wind gust lines, an iceberg with a crack, a lightning bolt, a steam
-  plume rising from a crack.
-- Power-ups (each its own outline shape): a hydrofoil (mast and wing), a
-  pelican in flight, a nitro canister with a spray burst.
-- Tricks: a circular arrow around a board (Spin), a looping arrow over a board
-  (Backflip), a hand on the board edge (Rail Grab), a hand on the tail (Tail
-  Grab), a hand behind the leg on the board (Stalefish).
-- Interface: pause, settings gear, coin stack, lock, trophy, shop bag, back
-  arrow, replay arrow, sound on and off, vibration.
+### 11.10 Icon set (1:1, one per prompt)
+Pattern: "A single chunky rounded game icon on a 24 px grid, 2.5 px white
+rounded stroke, on a plain deep ocean-blue (#0E3A5C) background, centred with
+generous padding, flat and friendly, no text." Also make a filled, coloured
+variant for active states.
+- Coins: sand dollar, pearl, wax puck.
+- Hazards: rock, coral, kelp, jellyfish, ice block, jet ski, other surfer.
+- Events: wind swirl, iceberg, lightning bolt, steam puff.
+- Power-ups: fin (foil), pelican with magnet, rocket spray can (nitro).
+- Tricks: spinning arrow around a board, looping arrow, hand on rail, hand on
+  tail, hand behind leg.
+- Interface: pause, gear, coin stack, padlock, trophy, shop bag, back arrow,
+  replay, sound on and off, vibration, star.
 
 ---
 
 ## 12. Store and Play Games art
 
 ### 12.1 App icon (512 × 512, can ship after clean-up)
-Make four variants, test at 48 px and in a circle crop:
-- **A. Barrel and surfer:** A bold, simple app icon of a curling barrel wave
-  seen from inside, the lip glowing amber against a deep teal tube, with a tiny
-  dark silhouette of a surfer riding in the centre. Photorealistic water
-  simplified to a strong graphic shape, high contrast, the curl filling the
-  square edge to edge. No text, no border, no rounded corners. 1:1.
-- **B. Barrel only:** The same curling amber-lit barrel, no surfer, the
-  spiral of the tube forming a strong circular shape centred in the square.
-- **C. Lip close-up:** An extreme close-up of a glowing amber wave lip curling
-  over a dark teal hollow, droplets catching the light, a bold diagonal
-  composition.
-- **D. Night variant (seasonal):** The same barrel at night, outlined by
-  glowing cyan bioluminescence on black.
+Make three variants, test at 48 px and in a circle crop:
+- **A. Hero in the curl:** [S1] The cheerful hero surfer's face and
+  shoulders, big smile, riding inside a glossy curling aqua wave that wraps
+  around them, golden sun glow behind. Bold and simple, fills the square. No
+  text, no border, no rounded corners. 1:1.
+- **B. The wave:** a single glossy cartoon curl of aqua water with a gold
+  glowing lip and sparkles, forming a round spiral that fills the square.
+- **C. Board and wave:** a colourful surfboard bursting out of a cartoon
+  splash, the wave curling behind.
 
 ### 12.2 Feature graphic (1024 × 500): composition reference only
-Upload an engine capture, not this image (store-listing section 7).
-"[S1 + S2 Sunset Cove] A wide view inside a barrel wave, a surfer in the right
-third riding high on the wall, the glowing backlit lip filling the left side,
-the centre kept simple and clear. Adult surfer, realistic. Room for the words
-'Surf Run' in the upper left. 1024 × 500 landscape."
+Upload an engine capture, not this image. "[S1 + S2 Sunset Cove] A wide view
+inside a cartoon barrel wave, the hero surfer in the right third waving, the
+glowing gold lip on the left, the centre simple, room for 'Surf Run' in the
+upper left. 1024 × 500."
 
-### 12.3 Screenshot planning (composition reference only, do not upload)
-Use the key frames in section 1 to plan the 8 shots in store-listing section
-6, then capture each from a recorded replay in the engine. Shots 1, 3, 4, 5
-and 6 use key frames 1.1, 1.4, 1.3, 1.5 and 1.6. Shot 2: key frame 1.2 with
-the surfer in a Tail Grab above the lip (pose 6.10). Shots 7 and 8: interface
-references 11.4 and 11.6.
+### 12.3 Screenshot planning (composition reference only)
+Use key frames 1.1 to 1.6 to plan the eight shots in the store listing, then
+capture each in the engine from a recorded replay. Shot 2 uses the Tail Grab
+pose (6.10); shots 7 and 8 use 11.4 and 11.6.
 
-### 12.4 Achievement icons (18, each 512 × 512)
-Play Games crops these to a circle, so keep the subject centred inside 80%
-of the square. Pattern: "A circular badge-style achievement icon, a single
-centred photorealistic-but-simplified subject on a deep navy background
-(#0B1D2A) with a thin warm yellow (#FFD166) ring, strong silhouette that reads
-at 64 px, no text, no logos. The subject is [subject]. 1:1."
+### 12.4 Achievement icons (18, 512 × 512)
+Play Games crops to a circle; keep the subject inside the centre 80%. Pattern:
+"[S1] A round cartoon badge icon, one bold centred subject on a deep
+ocean-blue background with a chunky sunny-yellow ring, reads at 64 px, no
+text. The subject is [subject]. 1:1."
 
 | Achievement | Subject |
 | --- | --- |
-| First Wave | a single small curling wave at sunset with a tiny surfer inside |
-| Round and Round | a surfboard mid-spin with a circular spray trail |
-| Tail End | a hand gripping the tail of a surfboard |
-| Pocket Change | a small stack of three gold sand dollars |
-| New Stick | a brand-new white shortboard standing upright |
-| Coral Crossing | a coral head breaking turquoise water |
-| Night Glow | a glowing cyan wake curling on black water |
-| Eye of the Storm | a lightning bolt striking through a dark spiral cloud |
-| Cold Water | an ice chunk floating on milky turquoise water |
-| Into the Fire | a steam column rising from glowing lava rock |
-| Heels Over Head | a surfer silhouette upside down in a backflip |
-| Behind the Back | a surfer grabbing the heel rail behind their leg (stalefish) |
-| Chain Reaction | three linked cyan rings like a chain |
-| String of Pearls | a curved line of five pearls on a foam trail |
-| Pearl Diver | a single large lustrous pearl in an open shell |
-| Quiver | three surfboards (longboard, shortboard, fish) fanned side by side |
-| Long Haul | a long wave peeling into the distance at golden hour |
-| Seasoned | a worn, wax-covered board with sun-faded rails |
+| First Wave | a tiny hero surfer inside a small golden wave |
+| Round and Round | a board spinning with a swirly trail |
+| Tail End | a cartoon hand grabbing a board's tail |
+| Pocket Change | three shiny gold sand dollars stacked |
+| New Stick | a shiny new surfboard with a bow on it |
+| Coral Crossing | a bulbous violet coral with a little fish |
+| Night Glow | a glowing cyan wave curl under a moon |
+| Eye of the Storm | a zig-zag lightning bolt in a swirly cloud |
+| Cold Water | a shiny ice block with a snowflake |
+| Into the Fire | a round volcano puffing a steam cloud |
+| Heels Over Head | the hero upside down in a backflip, grinning |
+| Behind the Back | the hero doing a stalefish grab |
+| Chain Reaction | three linked cyan stars |
+| String of Pearls | a curved line of five pearls |
+| Pearl Diver | a big pearl in an open shell |
+| Quiver | three boards (long, short, fish) fanned out |
+| Long Haul | a long golden wave stretching to the horizon |
+| Seasoned | a happy, sticker-covered old board |
 
 Achievement names are provisional until the tuning freeze; re-check
-`achievements.json` before making the final icons.
+`achievements.json` before making the finals.
 
 ---
 
-## Checklist: what each prompt feeds
+## What each section feeds
 
-| Section | Feeds art pass | Owner (art direction 16) |
+| Section | Art pass | Owner (art direction 16) |
 | --- | --- | --- |
-| 1, 2 | 0: reference sheets and key frames | Art lead |
-| 3, 4 | 2 and 3: water, lighting, atmosphere | Technical artist, lighting artist |
+| 0, 1, 2 | 0: style frame, biome guides, key frames | Art lead |
+| 3, 4 | 2 and 3: water, lighting, weather | Technical artist, lighting artist |
 | 5, 7, 8, 10 | 4: models and materials | Contracted art |
 | 6 | 5: animation | Contracted animation |
 | 9 | 6: effects | Effects artist |
