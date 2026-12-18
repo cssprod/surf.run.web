@@ -32,7 +32,10 @@ recorded web runs exactly.
   `npm run handoff` (`tools/handoff-gen.ts`, bots in `tools/bots.ts`).
 - `docs/ART_DIRECTION.md` art direction for the Unity build (kid-friendly
   cartoon 3D, easy-going flow; owner decision 18 Dec 2026). Image prompts for
-  every asset: `docs/art-prompts.md`. The web build stays placeholder.
+  every asset: `docs/art-prompts.md`. The web build implements that look
+  (toon materials, water and sky shaders, models, biome sets) in
+  `web/src/look/`, with the Fredoka UI font; screenshots in `docs/look/`.
+  It is render-only and is the visual reference for Unity.
 - `docs/economy.md` economy design. `window.__surf` exposes state for
   browser play-tests.
 

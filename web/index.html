@@ -8,18 +8,18 @@
   </head>
   <body>
     <div id="hud">
+      <div id="foamedge"></div>
       <div id="prog"><div id="progfill"></div></div>
-      <div id="gap"><div id="gapfill"></div></div>
-      <div id="gaplabel">lead over foam ball</div>
-      <div id="stats"></div>
-      <div id="coins"></div>
+      <div id="scorebox"><div class="lbl">SCORE</div><div id="stats">0</div><div id="substat"></div></div>
+      <div id="meter" title="Your lead over the foam ball"><span class="lbl">LEAD</span><div id="gap"><div id="gapfill"></div></div></div>
+      <div id="coinbox"><i class="coin">$</i><span id="coins">x 0</span></div>
       <div id="combo" hidden>x<div id="combobar"><div id="combofill"></div></div></div>
       <div id="powers"></div>
       <div id="prompt" hidden></div>
       <div id="trick"></div>
       <div id="fps" hidden></div>
       <div id="flash"></div>
-      <button id="pause" title="Pause (Esc)">❚❚</button>
+      <button id="pause" title="Pause (Esc)" aria-label="Pause"></button>
     </div>
     <div id="screen"></div>
     <div id="panel" hidden></div>

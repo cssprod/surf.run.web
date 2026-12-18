@@ -322,11 +322,14 @@ template with states: default, pressed (squash), focused, disabled.
 A "reduce motion" setting removes bounces and count-ups and leaves fades.
 
 ### 10.4 HUD layout
-Lead-over-foam meter top centre, score under it, coins top right with
-power-up and warning chips stacked below, pause top left, tutorial prompt in
+Score top left (outlined label and big number), lead-over-foam meter top
+centre, coin pill and a round orange pause button top right, with power-up
+and warning chips stacked below them, tutorial prompt in
 the lower third (icon and hand animation, at most 5 words), toasts at 30%
 height. The centre of the screen stays empty. Menus sit over a live, slowly
 moving shot of the current biome with the surfer idling or waving.
+The web build (`web/index.html`, `web/style.css`, `docs/look/`) shows this
+layout working and is the reference for the Unity HUD.
 
 ### 10.5 Iconography
 Chunky rounded icons with a 2.5 px stroke on a 24 px grid and a filled,

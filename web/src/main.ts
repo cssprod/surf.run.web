@@ -10,6 +10,9 @@ import { ITEM_STYLE } from './items';
 import { addSection, store } from './panel';
 import { exportEvents, track } from './track';
 import { DEFAULT_VIEW, View, type ViewTuning } from './view';
+import '@fontsource/fredoka/500.css';
+import '@fontsource/fredoka/600.css';
+import '@fontsource/fredoka/700.css';
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 
@@ -92,6 +95,7 @@ let toastUntil = 0;
 let shownBiome = 0;
 let runStart = 0;
 view.setCourse(course);
+view.setBoard(save.board);
 
 function load(i: number, t: Tuning, endlessSeed: number): void {
   levelIndex = i;
@@ -108,7 +112,7 @@ function load(i: number, t: Tuning, endlessSeed: number): void {
   taken.clear();
   view.setCourse(course);
   shownBiome = course.segs[0]!.biome;
-  hud.toast.style.opacity = '0';
+  hud.toast.classList.remove('show');
   toastUntil = 0;
   $('prog').hidden = i === ENDLESS;
 }
@@ -116,6 +120,7 @@ function load(i: number, t: Tuning, endlessSeed: number): void {
 function start(i: number): void {
   const t = { ...applyBoard(liveTuning, board()), trickLevel: playerLevel(save.xp) };
   load(i, t, i === ENDLESS ? Math.floor(Math.random() * 2 ** 31) : 0);
+  view.setBoard(save.board);
   recorder = new Recorder();
   playback = null;
   phase = 'run';
@@ -136,9 +141,10 @@ function startReplay(r: Replay): void {
 // --- screens ------------------------------------------------------------------
 const screen = $('screen');
 const actions: Record<string, () => void> = {};
-function showScreen(html: string, acts: Record<string, () => void>): void {
+function showScreen(html: string, acts: Record<string, () => void>, kind = ''): void {
   for (const k of Object.keys(actions)) delete actions[k];
   Object.assign(actions, acts);
+  screen.className = kind;
   screen.innerHTML = html;
   screen.hidden = false;
   screen.scrollTop = 0;
@@ -163,13 +169,13 @@ function showMenu(): void {
   const lvl = playerLevel(save.xp);
   const next = Math.max(0, CAMPAIGN.findIndex((l, i) => unlocked(i) && !save.best[l.id]?.done));
   showScreen(
-    `<h1>SURF RUN</h1><p class="sub">closed beta · placeholder art</p>
+    `<h1 class="logo">SURF<span>RUN</span></h1><p class="sub">closed beta</p>
      <div class="col">${btn('play', campaignDone() ? 'Play' : `Play: ${CAMPAIGN[next]!.name}`, 'primary')}
      ${btn('levels', 'Level select')}
      ${btn('endless', unlocked(ENDLESS) ? 'Endless mode' : 'Endless (finish the campaign)', '', !unlocked(ENDLESS))}
-     ${btn('shop', 'Board shop')}${btn('tricks', 'Trick book')}${btn('settings', 'Settings')}
-     <a class="btn" href="./editor.html">Level editor</a></div>
-     <p class="wallet">● ${save.coins} coins · level ${lvl} · ${board().name}</p>`,
+     ${btn('shop', 'Board shop')}${btn('tricks', 'Trick book')}${btn('settings', 'Settings')}</div>
+     <div class="row small"><a class="btn" href="./editor.html">Level editor</a></div>
+     <p class="wallet"><i class="coin">$</i>${save.coins} · level ${lvl} · ${board().name}</p>`,
     {
       play: () => start(next),
       levels: showLevels,
@@ -178,6 +184,7 @@ function showMenu(): void {
       tricks: showTricks,
       settings: () => showSettings(showMenu),
     },
+    'home',
   );
 }
 
@@ -214,19 +221,27 @@ function showShop(): void {
         audio.play('power');
       }
       save.board = b.id;
+      view.setBoard(b.id);
       persist();
       showShop();
     };
     const label = save.board === b.id ? 'Selected' : owned ? 'Select' : `Buy · ${b.price} coins`;
-    return `<div class="card board"><b>${b.name}</b><span>${b.desc}</span>
+    return `<div class="card board"><div class="art"><i style="${BOARD_ART[b.id] ?? ''}"></i></div><b>${b.name}</b><span>${b.desc}</span>
       <span class="stats">${stat('Carve', b.turn)}${stat('Landing', b.land)}${stat('Flat speed', 1 + b.flat)}</span>
       ${btn(`b-${b.id}`, label, save.board === b.id ? 'primary' : '', save.board === b.id || (!owned && save.coins < b.price))}</div>`;
   }).join('');
   showScreen(
-    `<h2>Board shop</h2><p class="wallet">● ${save.coins} coins</p><div class="cards">${cards}</div>
+    `<h2>Board shop</h2><p class="wallet"><i class="coin">$</i>${save.coins} coins</p><div class="cards">${cards}</div>
      <div class="row">${btn('back', 'Back')}</div>`, acts,
   );
 }
+
+/** Shop thumbnails: the board's colour and length, matching the 3D boards. */
+const BOARD_ART: Record<string, string> = {
+  longboard: 'width:190px;background:linear-gradient(90deg,#ffd23a 47%,#fff6d8 47% 53%,#ffd23a 53%)',
+  shortboard: 'width:150px;background:linear-gradient(90deg,#ff5a5f 46%,#fff 46% 54%,#ff5a5f 54%)',
+  fish: 'width:132px;background:#4fe0b0',
+};
 
 const TRICK_LIST: Array<{ name: string; level: number; how: string }> = [
   { ...TRICKS.spin, how: 'A or D · drag sideways' },
@@ -421,8 +436,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 const PROMPTS: Record<string, [string, string]> = {
   carve: ['Hold W to carve up the wave. Let go and the wave pulls you back down.', 'Drag up to carve up the wave. Let go and the wave pulls you back down.'],
   pump: ['Pump for speed: carve up with W, then drop back down with S. Follow the coins.', 'Pump for speed: drag up to climb, then drag down to drop. Follow the coins.'],
-  rock: ['Rocks sit in the trough. Carve up the wall to go around them.', 'Rocks sit in the trough. Carve up the wall to go around them.'],
-  launch: ['Launch! Hold W all the way up to the orange lip.', 'Launch! Drag up and hold, all the way to the orange lip.'],
+  rock: ['Rocks, buoys and crates sit in the trough. Carve up the wall to go around them.', 'Rocks, buoys and crates sit in the trough. Carve up the wall to go around them.'],
+  launch: ['Launch! Hold W all the way up to the foamy lip.', 'Launch! Drag up and hold, all the way to the foamy lip.'],
   trick: ['In the air: A or D to spin, J to grab. Land straight!', 'In the air: drag sideways to spin, second finger to grab. Land straight!'],
   stall: ['Hold Space to stall. Riding close to the foam earns bonus points.', 'Touch and hold still to stall. Riding close to the foam earns bonus points.'],
   kelp: ['Kelp slows you down. Steer around it.', 'Kelp slows you down. Steer around it.'],
@@ -454,8 +469,8 @@ function warnings(): string[] {
 
 // --- main loop: fixed-step sim, render every frame ----------------------------
 const hud = {
-  gap: $('gapfill'), prog: $('progfill'), stats: $('stats'), coins: $('coins'), combo: $('combo'),
-  comboFill: $('combofill'), powers: $('powers'), prompt: $('prompt'), toast: $('trick'), fps: $('fps'), flash: $('flash'),
+  gap: $('gapfill'), prog: $('progfill'), stats: $('stats'), substat: $('substat'), coins: $('coins'), combo: $('combo'),
+  comboFill: $('combofill'), foam: $('foamedge'), powers: $('powers'), prompt: $('prompt'), toast: $('trick'), fps: $('fps'), flash: $('flash'),
 };
 let acc = 0;
 let last = performance.now();
@@ -518,26 +533,31 @@ view.renderer.setAnimationLoop((now) => {
     }
   }
   audio.update(playing, state.v, lastInput.carve, state.mode === 'ride');
+  view.idle = phase === 'menu';
 
-  hud.toast.style.opacity = now < toastUntil ? '1' : '0';
+  hud.toast.classList.toggle('show', now < toastUntil);
   hud.gap.style.width = `${(100 * state.gap) / tuning.maxGap}%`;
   hud.gap.classList.toggle('danger', state.gap < tuning.barrelBonusGap);
+  hud.foam.style.opacity = playing ? String(Math.max(0, Math.min(1, 1.6 - (2 * state.gap) / tuning.barrelBonusGap))) : '0';
   hud.prog.style.width = `${(100 * state.s) / course.length}%`;
-  hud.stats.textContent = `${score(state)} pts` + (levelIndex === ENDLESS ? `  ·  ${Math.floor(state.s)} m` : '') +
-    (phase === 'replay' ? '  ·  REPLAY' : '');
-  hud.coins.textContent = `● ${state.coins}`;
+  const pts = score(state).toLocaleString('en-US');
+  if (hud.stats.textContent !== pts) hud.stats.textContent = pts;
+  const sub = (levelIndex === ENDLESS ? `${Math.floor(state.s)} m` : '') + (phase === 'replay' ? '  REPLAY' : '');
+  if (hud.substat.textContent !== sub) hud.substat.textContent = sub;
+  const coins = `x ${state.coins}`;
+  if (hud.coins.textContent !== coins) hud.coins.textContent = coins;
   hud.combo.hidden = state.combo <= 0;
   if (state.combo > 0) {
     hud.combo.firstChild!.textContent = `x${comboMult(state.combo + 1, tuning).toFixed(1)} next trick`;
     hud.comboFill.style.width = `${(100 * state.comboT) / tuning.comboTimeMax}%`;
   }
   const chips: string[] = [];
-  if (state.foilT > 0) chips.push(`<i style="background:#2f6bff">FOIL ${state.foilT.toFixed(1)}</i>`);
-  if (state.magnetT > 0) chips.push(`<i style="background:#ff2f6b">MAGNET ${state.magnetT.toFixed(1)}</i>`);
-  if (state.nitroT > 0) chips.push(`<i style="background:#ff9a1f">BOOST ${state.nitroT.toFixed(1)}</i>`);
-  if (state.stunT > 0) chips.push('<i style="background:#d94bff">STUNNED</i>');
+  if (state.foilT > 0) chips.push(`<i style="background:#3b7bff">FOIL ${state.foilT.toFixed(1)}</i>`);
+  if (state.magnetT > 0) chips.push(`<i style="background:#ff4fa3">MAGNET ${state.magnetT.toFixed(1)}</i>`);
+  if (state.nitroT > 0) chips.push(`<i style="background:#ff9f1c">BOOST ${state.nitroT.toFixed(1)}</i>`);
+  if (state.stunT > 0) chips.push('<i style="background:#b04bff">DIZZY</i>');
   const seg = course.segs[state.seg]!;
-  if (state.s >= seg.close0 - 40 && state.s < seg.close1) chips.push('<i style="background:#14324a">CLOSE-OUT</i>');
+  if (state.s >= seg.close0 - 40 && state.s < seg.close1) chips.push('<i style="background:#16567f">CLOSE-OUT</i>');
   if (playing) chips.push(...warnings());
   const chipHtml = chips.join('');
   if (hud.powers.innerHTML !== chipHtml) hud.powers.innerHTML = chipHtml;
