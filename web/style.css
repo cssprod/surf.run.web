@@ -69,6 +69,7 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
 #combo { margin-top: 6px; width: 150px; display: flex; flex-direction: column; gap: 4px; font: 900 19px/1 var(--display); color: var(--chain);
   -webkit-text-stroke: 4px var(--outline); paint-order: stroke fill; }
 #combo .meter > i { width: 100%; transform-origin: 0 50%; transform: scaleX(1); }
+#airtrick { max-width: 180px; margin-top: 5px; font: 900 14px/1.15 var(--display); letter-spacing: .035em; color: var(--sun); -webkit-text-stroke: 2.5px var(--outline); paint-order: stroke fill; text-shadow: 0 1px 0 var(--outline); }
 #side { position: absolute; top: calc(var(--top) + 2px); right: var(--right); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 #top { display: flex; align-items: center; gap: 14px; }
 #pause { pointer-events: auto; }
