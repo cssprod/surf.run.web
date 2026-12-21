@@ -13,7 +13,8 @@ permissions:
 
 concurrency:
   group: pages-recovery
-  cancel-in-progress: true
+  # Queue same-branch runs instead of cancelling an active verification/build.
+  cancel-in-progress: false
 
 jobs:
   build:
