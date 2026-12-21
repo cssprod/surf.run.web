@@ -68,7 +68,9 @@ describe('Controls: touch', () => {
   it('holding the right side steers right, left side left; lifting stops', () => {
     const r = rig();
     pdown(r.area, 1, 390);
-    expect(r.tick().steer).toBe(1);
+    expect(r.tick().steer).toBe(0);
+    pmove(r.win, 1, 310);
+    expect(r.tick().steer).toBeLessThan(0);
     pmove(r.win, 1, 10);
     expect(r.tick().steer).toBe(-1);
     pup(r.win, 1);
@@ -95,7 +97,8 @@ describe('Controls: touch', () => {
 
   it('two fingers: one steers while the other holds the pad, then swipes up', () => {
     const r = rig();
-    pdown(r.area, 1, 380);
+    pdown(r.area, 1, 200);
+    pmove(r.win, 1, 380);
     downOnButton(r.pad, r.area, 2, 10, 600);
     let i = r.tick();
     expect(i.steer).toBe(1);
@@ -115,7 +118,9 @@ describe('Controls: touch', () => {
   it('newest steering finger wins', () => {
     const r = rig();
     pdown(r.area, 1, 390);
+    pmove(r.win, 1, 490);
     pdown(r.area, 2, 10);
+    pmove(r.win, 2, -90);
     expect(r.tick().steer).toBe(-1);
     pup(r.win, 2);
     expect(r.tick().steer).toBe(1);
@@ -160,7 +165,7 @@ describe('Controls: touch', () => {
 
   it('steering flicks are gone: a vertical flick on the steering finger neither jumps nor crouches', () => {
     const r = rig();
-    pdown(r.area, 1, 380, 400);
+    pdown(r.area, 1, 200, 400);
     r.tick();
     r.clock.t += 30;
     pmove(r.win, 1, 380, 340);
@@ -171,7 +176,8 @@ describe('Controls: touch', () => {
 
   it('analog touch eases small moves, analog off gives full steer', () => {
     const r = rig();
-    pdown(r.area, 1, 200 + 0.1 * 400);
+    pdown(r.area, 1, 200);
+    pmove(r.win, 1, 240);
     const a = r.tick().steer;
     expect(a).toBeGreaterThan(0.4);
     expect(a).toBeLessThan(1);
@@ -182,7 +188,8 @@ describe('Controls: touch', () => {
   it('inside a tube any hold is a full hold', () => {
     const r = rig();
     r.c.setRider('ride', 0, 1);
-    pdown(r.area, 1, 200 + 0.06 * 400);
+    pdown(r.area, 1, 200);
+    pmove(r.win, 1, 224);
     expect(r.tick().steer).toBe(1);
   });
 
