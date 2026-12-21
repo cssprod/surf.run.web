@@ -39,6 +39,20 @@ describe('touchSteer (pure)', () => {
     expect(touchSteer(200 + 0.05 * W, 0, W, false, 1, false)).toBe(1);
     expect(touchSteer(200 - 0.05 * W, 0, W, true, 1, true)).toBe(-1);
   });
+  it('scales floating-thumb steering consistently on narrow mobile play areas', () => {
+    for (const width of [320, 360, 399]) {
+      const r = rig();
+      r.area.width = width;
+      const origin = width / 2;
+      pdown(r.area, 1, origin);
+      pmove(r.win, 1, origin + width * 0.02);
+      expect(r.tick().steer).toBe(0);
+      pmove(r.win, 1, origin + width * 0.3);
+      expect(r.tick().steer).toBeCloseTo(1, 9);
+      pup(r.win, 1);
+      expect(r.tick().steer).toBe(0);
+    }
+  });
   it('always in [-1, 1]', () => {
     for (let px = -500; px <= 900; px += 7) {
       for (const s of [0.5, 1, 2]) {
@@ -203,6 +217,15 @@ describe('Controls: touch', () => {
     const i = r.tick();
     expect(i.steer).toBe(0);
     expect(i.jump).toBe(false);
+  });
+
+  it('pointercancel releases interrupted touch input', () => {
+    const r = rig();
+    pdown(r.area, 1, 200);
+    pmove(r.win, 1, 380);
+    expect(r.tick().steer).toBeGreaterThan(0);
+    r.win.dispatchEvent(ev('pointercancel', { pointerId: 1 }));
+    expect(r.tick().steer).toBe(0);
   });
 
   it('every touch sample is in range and the same object is reused', () => {
