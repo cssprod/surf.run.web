@@ -1,6 +1,6 @@
 import {
   BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, revive, buildEndless, comboMult, compileLevel, createState,
-  decodeFrames, playerLevel, quantize, replayMatches, score, step, xpForLevel,
+  decodeFrames, playerLevel, quantize, replayMatches, score, step, validateReplay, MAX_REPLAY_FILE_BYTES, xpForLevel,
   type Course, type Input, type LevelData, type Replay, type SimState, type Tuning,
 } from '@sim';
 import { ALL_LEVELS, BONUS, CAMPAIGN } from '../../levels/index';
@@ -186,7 +186,10 @@ function start(i: number): void {
   hideScreen();
 }
 
-function startReplay(r: Replay): void {
+function startReplay(inputReplay: Replay): void {
+  let r: Replay;
+  try { r = validateReplay(inputReplay); }
+  catch (err) { showMessage('Could not load replay', esc(String(err))); return; }
   const endless = r.level.startsWith('endless');
   const i = endless ? ENDLESS : LEVELS.findIndex((l) => l.id === r.level);
   if (i !== ENDLESS && i < 0) return showMessage('Replay level not found', `This replay is for "${r.level}".`);
@@ -444,8 +447,8 @@ function showSettings(back: () => void): void {
     const file = (e.target as HTMLInputElement).files?.[0];
     if (!file) return;
     try {
-      const r = JSON.parse(await file.text()) as Replay;
-      if (r.version !== 2 || !Array.isArray(r.frames)) throw new Error('not a version 2 replay file');
+      if (file.size > MAX_REPLAY_FILE_BYTES) throw new Error('Replay file is larger than 5 MB.');
+      const r = validateReplay(JSON.parse(await file.text()));
       lastReplay = r;
       startReplay(r);
     } catch (err) { showMessage('Could not load replay', esc(String(err))); }
