@@ -37,7 +37,18 @@ describe('the tool', () => {
     // and one at 11 m in night-reef, where a line threaded the 0.3 m gap between two wall-row buoys.
     const lip = (t: string, s: number, x: number): Item => ({ t, s, x });
     expect(overrides).toEqual({
-      'coral-kelp': { add: [lip('coral', 18, 0.95), lip('coral', 52, -0.95)] },
+      'coral-kelp': {
+        add: [lip('coral', 18, 0.95), lip('coral', 52, -0.95)],
+        x: {
+          '2': -0.16, '3': 0.371, '5': -0.04, '7': 0.16, '8': 0.371,
+          '10': 0.04, '13': -0.22, '14': 0.371, '16': -0.08, '19': 0.2,
+          '20': 0.371, '23': 0.08, '25': -0.16, '26': 0.371, '29': -0.04,
+          '31': 0.16, '32': 0.371,
+        },
+      },
+      'coral-run': { x: { '24': -0.009 } },
+      'lava-run': { x: { '16': 0.382 } },
+      'night-run': { x: { '6': -0.378 } },
       'night-reef': { add: [lip('coral', 55, 0.95), lip('coral', 55, 0.646)] },
       'night-close': { add: [lip('coral', 40, -0.95)] },
       'storm-squall': { add: [lip('rock', 32, -0.95)] },
