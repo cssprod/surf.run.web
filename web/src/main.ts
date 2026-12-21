@@ -493,10 +493,11 @@ function download(name: string, text: string): void {
   // Some hosts block downloads, so the text also goes to the clipboard.
   navigator.clipboard?.writeText(text).catch(() => {});
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.href = url;
   a.download = name;
   a.click();
-  URL.revokeObjectURL(a.href);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function showData(back: () => void): void {
