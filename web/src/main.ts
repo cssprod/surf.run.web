@@ -406,7 +406,12 @@ function showSettings(back: () => void): void {
         tune: () => { panel.hidden = !panel.hidden; },
       }),
       reset: () => {
-        Object.assign(save, { coins: 0, xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id });
+        Object.assign(save, {
+          coins: 0, gems: 0, biomes: [CAMPAIGN[0]!.id], biome: CAMPAIGN[0]!.id,
+          starter: false, meta: newMeta(), xp: 0, best: {},
+          boards: [BOARDS[0]!.id], board: BOARDS[0]!.id,
+        });
+        save.settings.unlockAll = false;
         persist();
         back();
       },
@@ -514,10 +519,16 @@ function finish(): void {
     const after = playerLevel(save.xp);
     const first = !save.best[course.id];
     const b = save.best[course.id];
-    if (!b || pts > b.score) {
-      note += b ? '<p class="ok">New best score!</p>' : '';
-      save.best[course.id] = { score: pts, dist: Math.floor(state.s), done: done || !!b?.done };
-    } else if (done) b.done = true;
+    if (!b) {
+      save.best[course.id] = { score: pts, dist: Math.floor(state.s), done };
+    } else {
+      if (pts > b.score) {
+        note += '<p class="ok">New best score!</p>';
+        b.score = pts;
+      }
+      b.dist = Math.max(b.dist, Math.floor(state.s));
+      if (done) b.done = true;
+    }
     if (after > before) {
       const got = TRICK_LIST.filter((t) => t.level > before && t.level <= after).map((t) => t.name);
       note += `<p class="ok">Level ${after}!${got.length ? ` New trick: ${got.join(', ')}` : ''}</p>`;
