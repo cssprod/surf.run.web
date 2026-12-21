@@ -7,6 +7,7 @@ import type { GameAudio, MusicScene } from '../audio';
 import { vibrate } from '../haptics';
 import type { Prompts } from './prompts';
 import { PRIO, type Toasts } from './toasts';
+import { track } from '../track';
 
 /** UI-only numbers of the feedback. */
 export const FX_UI = {
@@ -98,6 +99,13 @@ export class Fx {
     if (ev & EV.LAND) {
       if (st.lastTrick > 0) {
         const clean = st.lastLabel.startsWith('Clean ');
+        // One compact event per successful landing; stored locally and included
+        // only when the player explicitly exports beta data.
+        track('trick_land', {
+          level: c.id, tick: st.tick, label: st.lastLabel,
+          points: Math.round(st.lastTrick), combo: st.combo, clean,
+          airSeconds: Math.max(0, st.tick - st.launchTick) / t.tickHz,
+        });
         if (clean) a.play('clean');
         a.play('trick');
         if (st.combo > 1) a.play('combo', { step: st.combo });
