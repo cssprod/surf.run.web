@@ -6,6 +6,7 @@ import {
 import { ALL_LEVELS, BONUS, CAMPAIGN } from '../../levels/index';
 import CATALOG from '../../sim/data/catalog.json';
 import { GameAudio } from './audio';
+import { gameplayStart, gameplayStop, initPlatform, loadingStop, platformMuted, platformReady, requestRewardedAd } from './platform';
 import { InputSource } from './input';
 import { applyRun, claimDaily, dailyDue, newMeta, type MetaSave } from './missions';
 import { ITEM_STYLE } from './items';
@@ -97,7 +98,7 @@ const input = new InputSource(view.renderer.domElement);
 const audio = new GameAudio();
 window.addEventListener('resize', () => view.resize());
 const applySettings = (): void => {
-  audio.setVolume(save.settings.volume);
+  audio.setVolume(platformMuted() ? 0 : save.settings.volume);
   input.sensitivity = save.settings.sens;
   $('fps').hidden = !save.settings.fps;
 };
@@ -183,6 +184,7 @@ function start(i: number): void {
   phase = 'run';
   runStart = performance.now();
   track('run_start', { level: course.id, board: save.board, plevel: t.trickLevel, seed });
+  gameplayStart();
   hideScreen();
 }
 
@@ -196,6 +198,7 @@ function startReplay(inputReplay: Replay): void {
   load(i, r.tuning, r.seed ?? 0, endless ? r.level : undefined);
   playback = { replay: r, inputs: decodeFrames(r.frames), i: 0 };
   phase = 'replay';
+  gameplayStart();
   hideScreen();
 }
 
@@ -239,7 +242,7 @@ function showMenu(): void {
      <div class="col">${btn('play', 'Surf!', 'primary')}
      ${btn('biomes', 'Choose a wave')}${tour ? btn('tour', 'World Tour (all your waves)') : ''}
      ${btn('levels', 'Challenges')}
-     ${btn('store', '◆ Gem store', save.starter ? '' : 'hot')}${btn('shop', 'Board shop')}${btn('tricks', 'Trick book')}
+     ${btn('store', 'Coin exchange')}${btn('shop', 'Board shop')}${btn('tricks', 'Trick book')}
      ${btn('settings', 'Settings')}
      <a class="btn" href="./editor.html">Level editor</a></div>
      <div class="missions"><b>Missions · score x${save.meta.mult}</b>${save.meta.missions.map((x) =>
@@ -305,32 +308,11 @@ function showBiomes(): void {
 function showStore(back: () => void): void {
   phase = 'menu';
   const acts: Record<string, () => void> = { back };
-  const sp = CATALOG.starterPack;
-  let html = '';
-  if (!save.starter) {
-    acts.starter = () => mockBuy(sp.id, () => {
-      save.starter = true;
-      save.gems += sp.gems;
-      save.coins += sp.coins;
-      if (!save.boards.includes(sp.board)) save.boards.push(sp.board);
-      if (!save.biomes.includes(sp.biome)) save.biomes.push(sp.biome);
-      showStore(back);
-    });
-    const bname = BOARDS.find((b) => b.id === sp.board)?.name ?? sp.board;
-    const wname = ALL_LEVELS.find((l) => l.id === sp.biome)?.name ?? sp.biome;
-    html += `<div class="card offer"><b>Starter pack · one time only</b>
-      <span>◆ ${sp.gems} gems · ● ${sp.coins} coins · ${esc(bname)} · ${esc(wname)}</span>
-      ${btn('starter', sp.price, 'primary')}</div>`;
-  }
-  html += CATALOG.gemPacks.map((g) => {
-    acts[g.id] = () => mockBuy(g.id, () => { save.gems += g.gems; showStore(back); });
-    return `<div class="card"><b>◆ ${g.gems} gems</b><span>${'tag' in g ? g.tag : '&nbsp;'}</span>${btn(g.id, g.price)}</div>`;
-  }).join('');
-  html += CATALOG.coinPacks.map((c) => {
+  const html = CATALOG.coinPacks.map((c) => {
     acts[c.id] = () => { if (spend('gems', c.gems, c.id)) { save.coins += c.coins; persist(); } showStore(back); };
     return `<div class="card"><b>● ${c.coins} coins</b><span>for ◆ ${c.gems}</span>${btn(c.id, `◆ ${c.gems}`, '', save.gems < c.gems)}</div>`;
   }).join('');
-  showScreen(`<h2>Gem store</h2>${wallet()}<p class="sub">Test build: purchases are free and simulated.</p>
+  showScreen(`<h2>Coin exchange</h2>${wallet()}<p class="sub">Earn gems by surfing endless waves, then exchange them for coins.</p>
     <div class="cards">${html}</div><div class="row">${btn('back', 'Back')}</div>`, acts);
 }
 
@@ -489,7 +471,7 @@ function pause(): void {
     `<h2>Paused</h2><div class="col">${btn('resume', 'Resume', 'primary')}${btn('restart', 'Restart')}
      ${btn('settings', 'Settings')}${btn('menu', 'Quit to menu')}</div>`,
     {
-      resume: () => { phase = resumeTo; last = performance.now(); hideScreen(); },
+      resume: () => { phase = resumeTo; last = performance.now(); gameplayStart(); hideScreen(); },
       restart: () => start(levelIndex),
       settings: () => showSettings(() => { phase = resumeTo; pause(); }),
       menu: () => {
@@ -510,6 +492,7 @@ const CAUSES: Record<string, string> = {
 };
 
 function finish(): void {
+  gameplayStop();
   const wasRun = phase === 'run';
   const done = state.mode === 'done';
   const endless = levelIndex === ENDLESS;
@@ -681,13 +664,14 @@ let adContinues = 0;
 function offerContinue(): void {
   phase = 'offer';
   const cost = CATALOG.continueGems * 2 ** state.revives;
-  const ad = adContinues < CATALOG.adContinuesPerRun;
+  const ad = adContinues < CATALOG.adContinuesPerRun && platformReady();
   const go = (): void => {
     recorder.revive(state.tick);
     state = revive(state, course, tuning);
     track('continue', { level: course.id, n: state.revives, dist: Math.floor(state.s) });
     phase = 'run';
     last = performance.now();
+    gameplayStart();
     hideScreen();
     toast('Keep surfing!', last);
   };
@@ -698,7 +682,33 @@ function offerContinue(): void {
      ${save.gems < cost ? btn('store', '◆ Get gems') : ''}${btn('end', 'End run')}</div>${wallet()}`,
     {
       gems: () => { if (spend('gems', cost, 'continue')) go(); },
-      ad: () => { adContinues += 1; track('ad', { placement: 'continue', mock: true }); go(); },
+      ad: () => {
+        let settled = false;
+        const accepted = requestRewardedAd({
+          adStarted: () => audio.setVolume(0),
+          adFinished: () => {
+            if (settled) return;
+            settled = true;
+            audio.setVolume(save.settings.volume);
+            adContinues += 1;
+            track('ad_reward', { placement: 'continue' });
+            go();
+          },
+          adError: () => {
+            if (settled) return;
+            settled = true;
+            audio.setVolume(save.settings.volume);
+            offerContinue();
+            toast('No ad available. No reward was used.', performance.now());
+          },
+        });
+        if (!accepted && !settled) {
+          settled = true;
+          audio.setVolume(save.settings.volume);
+          offerContinue();
+          toast('Rewarded ads are unavailable here.', performance.now());
+        }
+      },
       store: () => showStore(offerContinue),
       end: () => { phase = 'run'; finish(); },
     },
@@ -760,6 +770,7 @@ view.renderer.setAnimationLoop((now) => {
 });
 
 // Read-only hook for automated play-tests and bug reports.
+void initPlatform(() => applySettings()).finally(() => { loadingStop(); showMenu(); });
+
 Object.assign(window, { __surf: { get state() { return state; }, get course() { return course; }, get phase() { return phase; } } });
 
-showMenu();
