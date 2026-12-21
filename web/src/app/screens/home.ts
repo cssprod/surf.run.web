@@ -24,14 +24,18 @@ register('home', {
     app.phase = 'menu';
     const s = app.store.save;
     const next = app.levels[nextCampaignIndex()]!;
+    const campaignComplete = CAMPAIGN.every((level) => s.best[level.id]?.done);
+    const playLabel = campaignComplete ? 'Replay campaign' : 'Continue';
     const endlessOpen = isUnlocked(s, 'endless');
     const local = app.days().local;
+    const missionDone = s.daily.missions.filter((mission) => mission.done).length;
+    const missionTotal = s.daily.missions.length;
     const dock = (act: string, label: string, ic: IconName, off = false, dot = false): string =>
       `<button data-act="${act}" ${off ? 'disabled' : ''}>${icon(ic)}<span>${label}</span>${dot ? '<i class="dot"></i>' : ''}</button>`;
     const entries = [
       dock('levels', 'Levels', 'levels'),
       dock('endless', 'Endless', endlessOpen ? 'endless' : 'lock', !endlessOpen),
-      hasScreen('today') ? dock('today', 'Today', 'today', false, giftState(s, local).claimable) : '',
+      hasScreen('today') ? dock('today', `Today ${missionDone}/${missionTotal}`, 'today', false, giftState(s, local).claimable) : '',
       hasScreen('shop') ? dock('shop', 'Shop', 'shop') : '',
       hasScreen('ranks') ? dock('ranks', 'Ranks', 'ranks') : '',
     ].join('');
@@ -44,7 +48,7 @@ register('home', {
           <button class="roundbtn blue sm" data-act="settings" aria-label="Settings">${icon('settings')}</button></div>
         <img class="emblem" src="./art/logo-sm.webp" width="760" height="750" alt="Surf Run" />
         <div class="spacer"></div>
-        <div class="homeplay">${btn('play', 'Play', { cls: 'primary big wide', icon: 'play' })}
+        <div class="homeplay">${btn('play', playLabel, { cls: 'primary big wide', icon: 'play' })}
           <span class="note out">${esc(next.name)}</span></div>
         <nav class="dock">${entries}</nav>
         ${ask ? `<div class="scrim"></div><div class="modal panel"><h2 class="out">Newer save found</h2>
