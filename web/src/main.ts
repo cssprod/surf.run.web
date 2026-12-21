@@ -523,7 +523,7 @@ function showMessage(title: string, text: string): void {
 }
 
 function pause(): void {
-  if (phase !== 'run' && phase !== 'replay') return;
+  if (midgameAdPending || (phase !== 'run' && phase !== 'replay')) return;
   resumeTo = phase;
   phase = 'pause';
   gameplayStop();
@@ -559,14 +559,17 @@ function finish(afterMidgameAd = false): void {
     const continueToResults = (): void => {
       if (settled) return;
       settled = true;
+      midgameAdPending = false;
       applySettings();
       finish(true);
     };
+    midgameAdPending = true;
     if (requestMidgameAd({
       adStarted: () => audio.setVolume(0),
       adFinished: continueToResults,
       adError: continueToResults,
     })) return;
+    midgameAdPending = false;
   }
   gameplayStop();
   const wasRun = phase === 'run';
@@ -743,6 +746,8 @@ function onTick(now: number): void {
 
 let adContinues = 0;
 let midgameAttempted = false;
+let midgameAdPending = false;
+let rewardedAdPending = false;
 /** Wipeout in a live run: pay gems (doubling each time) or watch an ad to keep going. */
 function offerContinue(): void {
   gameplayStop();
@@ -767,12 +772,15 @@ function offerContinue(): void {
     {
       gems: () => { if (spend('gems', cost, 'continue')) go(); },
       ad: () => {
+        if (rewardedAdPending) return;
+        rewardedAdPending = true;
         let settled = false;
         const accepted = requestRewardedAd({
           adStarted: () => audio.setVolume(0),
           adFinished: () => {
             if (settled) return;
             settled = true;
+            rewardedAdPending = false;
             applySettings();
             adContinues += 1;
             track('ad_reward', { placement: 'continue' });
@@ -781,13 +789,16 @@ function offerContinue(): void {
           adError: () => {
             if (settled) return;
             settled = true;
+            rewardedAdPending = false;
             applySettings();
             offerContinue();
             toast('No ad available. No reward was used.', performance.now());
           },
         });
+        if (accepted) screen.querySelectorAll('button').forEach((button) => { button.disabled = true; });
         if (!accepted && !settled) {
           settled = true;
+          rewardedAdPending = false;
           applySettings();
           offerContinue();
           toast('Rewarded ads are unavailable here.', performance.now());
