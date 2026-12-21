@@ -50,7 +50,9 @@ export async function initPlatform(onMute: (mute: boolean) => void): Promise<voi
 }
 
 export function platformReady(): boolean {
-  return ready;
+  // CrazyGames disables ads during Basic Launch. Keep rewarded UI hidden until
+  // the game is approved for Full Launch and this build flag is enabled.
+  return ready && import.meta.env.VITE_CRAZYGAMES_ADS === 'true';
 }
 
 export function platformMuted(): boolean {
