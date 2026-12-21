@@ -25,6 +25,11 @@ register('levels', {
   render() {
     app.phase = 'menu';
     const s = app.store.save;
+    const campaignLevels = app.levels.filter((l) => l.kind === 'level' && CAMPAIGN_IDS.includes(l.id));
+    const completed = campaignLevels.filter((l) => s.best[l.id]?.done).length;
+    const unlockedCount = campaignLevels.filter((l) => isUnlocked(s, l.id)).length;
+    const earnedStars = campaignLevels.reduce((n, l) => n + (s.best[l.id]?.stars ? [1, 2, 4].filter((bit) => (s.best[l.id]!.stars & bit) !== 0).length : 0), 0);
+    const totalStars = campaignLevels.length * 3;
     const acts: Record<string, (v?: string) => void> = { back: () => app.router.show('home') };
     const cards = app.levels.map((l, i) => {
       if (l.kind === 'custom') {
@@ -76,7 +81,14 @@ register('levels', {
       ? `<label class="stat panelrow">Head Start in Endless: ${hsDist / 1000} km <input id="hs" class="switch" type="checkbox" ${s.headStartOn ? 'checked' : ''}></label>`
       : '';
     return {
-      html: `${titleBar('Levels')}<div class="cards">${cards}</div>
+      html: `${titleBar('Levels')}
+        <div class="panel progression" aria-label="Campaign progress">
+          <div class="row"><b>Campaign progress</b><span class="num">${completed}/${campaignLevels.length} complete</span></div>
+          <span class="meter xp"><i style="width:${campaignLevels.length ? (100 * completed) / campaignLevels.length : 0}%"></i></span>
+          <div class="row small"><span>${unlockedCount} levels open</span><span>${earnedStars}/${totalStars} stars earned</span></div>
+          <p class="small">Earn stars by finishing a level, reaching its score target, and collecting its gems.</p>
+        </div>
+        <div class="cards">${cards}</div>
         <h3 class="out section">Endless</h3><div class="cards">${more}</div>${headStart}`,
       acts,
       mount: (root) => {
