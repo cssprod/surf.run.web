@@ -26,7 +26,7 @@ const ENDLESS = -1;
 
 interface Save {
   coins: number;
-  /** premium currency: bought in packs, a little earned per km */
+  /** premium currency: earned through endless distance and daily rewards */
   gems: number;
   /** biome ids the player has unlocked (endless + challenges) */
   biomes: string[];
@@ -359,7 +359,7 @@ function showBiomes(): void {
         : btn(`c-${l.id}`, `● ${p.coins}`, '', save.coins < p.coins) + btn(`g-${l.id}`, `◆ ${p.gems}`, 'hot')}</div></div>`;
   }).join('');
   showScreen(`<h2>Choose a wave</h2>${wallet()}<div class="cards">${cards}</div>
-    <div class="row">${btn('store', '◆ Get gems')}${btn('back', 'Back')}</div>`, acts);
+    <div class="row">${btn('store', 'Coin exchange')}${btn('back', 'Back')}</div>`, acts);
 }
 
 function showStore(back: () => void): void {
