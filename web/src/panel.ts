@@ -24,7 +24,7 @@ export function addSection<T extends Record<string, number>>(
       const d = defaults[k]!;
       const min = d < 0 ? d * 3 : 0;
       const max = d === 0 ? 10 : d < 0 ? 0 : d * 3;
-      live[k] = Math.min(max, Math.max(min, value)) as T[keyof T];
+      live[k] = Math.min(max, Math.max(min, value)) as T[keyof T & string];
     }
   }
   const sec = document.createElement('section');
