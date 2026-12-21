@@ -24,5 +24,7 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
-      - name: Run full project checks and production build
+      - name: Run full project checks and developer build
         run: npm run check
+      - name: Verify portal-only build
+        run: npm run build:portal
