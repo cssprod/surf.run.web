@@ -1,11 +1,12 @@
 import {
   BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, revive, buildEndless, comboMult, compileLevel, createState,
-  decodeFrames, playerLevel, quantize, replayMatches, score, step, xpForLevel,
+  decodeFrames, playerLevel, quantize, replayMatches, score, step, validateReplay, MAX_REPLAY_FILE_BYTES, xpForLevel,
   type Course, type Input, type LevelData, type Replay, type SimState, type Tuning,
 } from '@sim';
 import { ALL_LEVELS, BONUS, CAMPAIGN } from '../../levels/index';
 import CATALOG from '../../sim/data/catalog.json';
 import { GameAudio } from './audio';
+import { gameplayStart, gameplayStop, initPlatform, loadingStop, platformMuted, platformReady, requestMidgameAd, requestRewardedAd } from './platform';
 import { InputSource } from './input';
 import { applyRun, claimDaily, dailyDue, newMeta, type MetaSave } from './missions';
 import { ITEM_STYLE } from './items';
@@ -16,7 +17,7 @@ import { DEFAULT_VIEW, View, type ViewTuning } from './view';
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 
 // --- data ---------------------------------------------------------------------
-const custom = store.get<LevelData | null>('surfrun.custom', null);
+const custom = __PORTAL_BUILD__ ? null : store.get<LevelData | null>('surfrun.custom', null);
 const LEVELS: LevelData[] = [
   ...ALL_LEVELS,
   ...(custom?.chunks?.length ? [{ ...custom, id: 'custom', name: `${custom.name} (editor)` }] : []),
@@ -25,13 +26,12 @@ const ENDLESS = -1;
 
 interface Save {
   coins: number;
-  /** premium currency: bought in packs, a little earned per km */
+  /** premium currency: earned through endless distance and daily rewards */
   gems: number;
   /** biome ids the player has unlocked (endless + challenges) */
   biomes: string[];
   /** biome id of the last endless run; '' = World Tour */
   biome: string;
-  starter: boolean;
   meta: MetaSave;
   /** lifetime score; sets the player level that unlocks tricks */
   xp: number;
@@ -41,25 +41,77 @@ interface Save {
   settings: { volume: number; sens: number; fps: boolean; flash: boolean; unlockAll: boolean; tester: string };
 }
 const save: Save = {
-  coins: 0, gems: 0, biomes: [CAMPAIGN[0]!.id], biome: CAMPAIGN[0]!.id, starter: false, meta: newMeta(), xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id,
+  coins: 0, gems: 0, biomes: [CAMPAIGN[0]!.id], biome: CAMPAIGN[0]!.id, meta: newMeta(), xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id,
   settings: { volume: 0.7, sens: 1, fps: false, flash: true, unlockAll: false, tester: '' },
 };
-{
-  const s = store.get<Partial<Save>>('surfrun.save', {});
-  save.coins = s.coins ?? 0;
-  save.xp = s.xp ?? 0;
-  save.gems = s.gems ?? 0;
-  if (s.biomes?.length) save.biomes = s.biomes;
-  // Old saves: every finished campaign level counts as an unlocked biome.
-  for (const l of ALL_LEVELS) if (s.best?.[l.id]?.done && !save.biomes.includes(l.id)) save.biomes.push(l.id);
-  if (s.biome !== undefined && (s.biome === '' || save.biomes.includes(s.biome))) save.biome = s.biome;
-  save.starter = s.starter ?? false;
-  if (s.meta) Object.assign(save.meta, s.meta);
-  Object.assign(save.best, s.best);
-  if (s.boards?.length) save.boards = s.boards;
-  if (s.board && save.boards.includes(s.board)) save.board = s.board;
-  Object.assign(save.settings, s.settings);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const bounded = (value: unknown, fallback: number, min: number, max: number): number =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+
+function restoreMeta(value: unknown): MetaSave {
+  const meta = newMeta();
+  if (!isRecord(value)) return meta;
+  meta.mult = Math.floor(bounded(value.mult, 1, 1, CATALOG.multiplierMax));
+  if (Array.isArray(value.missions) && value.missions.length === 3) {
+    const stats = ['dist', 'tricks', 'coins', 'combo', 'runs', 'score'];
+    const missions = value.missions.map((item) => {
+      if (!isRecord(item) || !stats.includes(String(item.stat)) ||
+          typeof item.text !== 'string' || item.text.length > 200 ||
+          typeof item.goal !== 'number' || !Number.isFinite(item.goal) || item.goal < 1 ||
+          typeof item.have !== 'number' || !Number.isFinite(item.have) || item.have < 0) return null;
+      const goal = bounded(item.goal, 1, 1, 1_000_000_000);
+      const have = bounded(item.have, 0, 0, goal);
+      return { stat: item.stat as MetaSave['missions'][number]['stat'], text: item.text, goal, have };
+    });
+    if (missions.every((item) => item !== null)) meta.missions = missions as MetaSave['missions'];
+  }
+  meta.dailyDay = Math.floor(bounded(value.dailyDay, 0, 0, CATALOG.daily.length));
+  meta.dailyDate = typeof value.dailyDate === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(value.dailyDate)
+    ? value.dailyDate : '';
+  return meta;
 }
+
+{
+  const raw = store.get<unknown>('surfrun.save', {});
+  if (isRecord(raw)) {
+    save.coins = Math.floor(bounded(raw.coins, 0, 0, 1_000_000_000_000));
+    save.xp = Math.floor(bounded(raw.xp, 0, 0, 1_000_000_000_000));
+    save.gems = Math.floor(bounded(raw.gems, 0, 0, 1_000_000_000));
+    const levelIds = new Set(ALL_LEVELS.map((l) => l.id));
+    if (Array.isArray(raw.biomes)) {
+      const ids = raw.biomes.filter((id): id is string => typeof id === 'string' && levelIds.has(id));
+      if (ids.length) save.biomes = [...new Set(ids)];
+    }
+    if (isRecord(raw.best)) {
+      for (const [id, item] of Object.entries(raw.best)) {
+        const endless = id.startsWith('endless:') && id.slice(8).split('+').every((part) => levelIds.has(part));
+        if ((!levelIds.has(id) && id !== 'endless' && !endless) || !isRecord(item)) continue;
+        if (typeof item.done !== 'boolean' || typeof item.score !== 'number' || !Number.isFinite(item.score) ||
+            typeof item.dist !== 'number' || !Number.isFinite(item.dist) || item.score < 0 || item.dist < 0) continue;
+        save.best[id] = { score: item.score, dist: item.dist, done: item.done };
+      }
+    }
+    // Old saves: every finished campaign level counts as an unlocked biome.
+    for (const l of ALL_LEVELS) if (save.best[l.id]?.done && !save.biomes.includes(l.id)) save.biomes.push(l.id);
+    if (typeof raw.biome === 'string' && (raw.biome === '' || save.biomes.includes(raw.biome))) save.biome = raw.biome;
+    save.meta = restoreMeta(raw.meta);
+    if (Array.isArray(raw.boards)) {
+      const owned = raw.boards.filter((id): id is string => typeof id === 'string' && BOARDS.some((b) => b.id === id));
+      if (owned.length) save.boards = [...new Set(owned)];
+    }
+    if (typeof raw.board === 'string' && save.boards.includes(raw.board)) save.board = raw.board;
+    if (isRecord(raw.settings)) {
+      save.settings.volume = bounded(raw.settings.volume, save.settings.volume, 0, 1);
+      save.settings.sens = bounded(raw.settings.sens, save.settings.sens, 0.5, 2);
+      save.settings.fps = raw.settings.fps === true;
+      save.settings.flash = raw.settings.flash !== false;
+      save.settings.unlockAll = raw.settings.unlockAll === true;
+      save.settings.tester = typeof raw.settings.tester === 'string' ? raw.settings.tester.slice(0, 64) : '';
+    }
+  }
+}
+if (__PORTAL_BUILD__) save.settings.unlockAll = false;
 const persist = (): void => store.set('surfrun.save', save);
 type Price = { coins: number; gems: number };
 const PRICES = CATALOG.biomes as Record<string, Price>;
@@ -80,13 +132,6 @@ function spend(cur: 'coins' | 'gems', n: number, item: string): boolean {
   persist();
   return true;
 }
-/** Web build stand-in for StoreKit / Play Billing: grants the pack at once. */
-function mockBuy(id: string, grant: () => void): void {
-  grant();
-  track('iap', { item: id, mock: true });
-  audio.play('finish');
-  persist();
-}
 const board = (): (typeof BOARDS)[number] => BOARDS.find((b) => b.id === save.board) ?? BOARDS[0]!;
 
 const liveTuning: Tuning = { ...DEFAULT_TUNING };
@@ -97,15 +142,17 @@ const input = new InputSource(view.renderer.domElement);
 const audio = new GameAudio();
 window.addEventListener('resize', () => view.resize());
 const applySettings = (): void => {
-  audio.setVolume(save.settings.volume);
+  audio.setVolume(platformMuted() ? 0 : save.settings.volume);
   input.sensitivity = save.settings.sens;
   $('fps').hidden = !save.settings.fps;
 };
 applySettings();
 
 const panel = $('panel');
-addSection(panel, 'Sim (tuning.json)', 'surfrun.tuning', DEFAULT_TUNING, liveTuning);
-addSection(panel, 'Camera', 'surfrun.view', DEFAULT_VIEW, viewTuning);
+if (!__PORTAL_BUILD__) {
+  addSection(panel, 'Sim (tuning.json)', 'surfrun.tuning', DEFAULT_TUNING, liveTuning);
+  addSection(panel, 'Camera', 'surfrun.view', DEFAULT_VIEW, viewTuning);
+}
 
 // --- run state ----------------------------------------------------------------
 type Phase = 'menu' | 'run' | 'replay' | 'pause' | 'over' | 'offer';
@@ -178,21 +225,35 @@ function start(i: number): void {
   load(i, t, i === ENDLESS ? Math.floor(Math.random() * 2 ** 31) : 0);
   recorder = new Recorder();
   adContinues = 0;
+  midgameAttempted = false;
+  midgameAdPending = false;
+  rewardedAdPending = false;
   runTricks = 0;
   playback = null;
   phase = 'run';
   runStart = performance.now();
   track('run_start', { level: course.id, board: save.board, plevel: t.trickLevel, seed });
+  gameplayStart();
   hideScreen();
 }
 
-function startReplay(r: Replay): void {
-  const endless = r.level.startsWith('endless');
+function startReplay(inputReplay: Replay): void {
+  let r: Replay;
+  try { r = validateReplay(inputReplay); }
+  catch (err) { showMessage('Could not load replay', esc(String(err))); return; }
+  const endless = r.level === 'endless' || r.level.startsWith('endless:');
+  if (endless && r.level !== 'endless') {
+    const ids = r.level.slice('endless:'.length).split('+');
+    if (!ids.length || ids.some((id) => !ALL_LEVELS.some((level) => level.id === id))) {
+      return showMessage('Replay level not found', 'This replay refers to an unknown endless-mode biome.');
+    }
+  }
   const i = endless ? ENDLESS : LEVELS.findIndex((l) => l.id === r.level);
   if (i !== ENDLESS && i < 0) return showMessage('Replay level not found', `This replay is for "${r.level}".`);
   load(i, r.tuning, r.seed ?? 0, endless ? r.level : undefined);
   playback = { replay: r, inputs: decodeFrames(r.frames), i: 0 };
   phase = 'replay';
+  gameplayStart();
   hideScreen();
 }
 
@@ -236,9 +297,9 @@ function showMenu(): void {
      <div class="col">${btn('play', 'Surf!', 'primary')}
      ${btn('biomes', 'Choose a wave')}${tour ? btn('tour', 'World Tour (all your waves)') : ''}
      ${btn('levels', 'Challenges')}
-     ${btn('store', '◆ Gem store', save.starter ? '' : 'hot')}${btn('shop', 'Board shop')}${btn('tricks', 'Trick book')}
+     ${btn('store', 'Coin exchange')}${btn('shop', 'Board shop')}${btn('tricks', 'Trick book')}
      ${btn('settings', 'Settings')}
-     <a class="btn" href="./editor.html">Level editor</a></div>
+     ${__PORTAL_BUILD__ ? '' : '<a class="btn" href="./editor.html">Level editor</a>'}</div>
      <div class="missions"><b>Missions · score x${save.meta.mult}</b>${save.meta.missions.map((x) =>
        `<div class="${x.have >= x.goal ? 'ok' : ''}">${x.have >= x.goal ? '✔' : '○'} ${esc(x.text)} <span>${x.have}/${x.goal}</span></div>`).join('')}</div>
      ${wallet()}<p class="wallet">level ${lvl} · ${board().name}</p>`,
@@ -296,38 +357,17 @@ function showBiomes(): void {
         : btn(`c-${l.id}`, `● ${p.coins}`, '', save.coins < p.coins) + btn(`g-${l.id}`, `◆ ${p.gems}`, 'hot')}</div></div>`;
   }).join('');
   showScreen(`<h2>Choose a wave</h2>${wallet()}<div class="cards">${cards}</div>
-    <div class="row">${btn('store', '◆ Get gems')}${btn('back', 'Back')}</div>`, acts);
+    <div class="row">${btn('store', 'Coin exchange')}${btn('back', 'Back')}</div>`, acts);
 }
 
 function showStore(back: () => void): void {
   phase = 'menu';
   const acts: Record<string, () => void> = { back };
-  const sp = CATALOG.starterPack;
-  let html = '';
-  if (!save.starter) {
-    acts.starter = () => mockBuy(sp.id, () => {
-      save.starter = true;
-      save.gems += sp.gems;
-      save.coins += sp.coins;
-      if (!save.boards.includes(sp.board)) save.boards.push(sp.board);
-      if (!save.biomes.includes(sp.biome)) save.biomes.push(sp.biome);
-      showStore(back);
-    });
-    const bname = BOARDS.find((b) => b.id === sp.board)?.name ?? sp.board;
-    const wname = ALL_LEVELS.find((l) => l.id === sp.biome)?.name ?? sp.biome;
-    html += `<div class="card offer"><b>Starter pack · one time only</b>
-      <span>◆ ${sp.gems} gems · ● ${sp.coins} coins · ${esc(bname)} · ${esc(wname)}</span>
-      ${btn('starter', sp.price, 'primary')}</div>`;
-  }
-  html += CATALOG.gemPacks.map((g) => {
-    acts[g.id] = () => mockBuy(g.id, () => { save.gems += g.gems; showStore(back); });
-    return `<div class="card"><b>◆ ${g.gems} gems</b><span>${'tag' in g ? g.tag : '&nbsp;'}</span>${btn(g.id, g.price)}</div>`;
-  }).join('');
-  html += CATALOG.coinPacks.map((c) => {
+  const html = CATALOG.coinPacks.map((c) => {
     acts[c.id] = () => { if (spend('gems', c.gems, c.id)) { save.coins += c.coins; persist(); } showStore(back); };
     return `<div class="card"><b>● ${c.coins} coins</b><span>for ◆ ${c.gems}</span>${btn(c.id, `◆ ${c.gems}`, '', save.gems < c.gems)}</div>`;
   }).join('');
-  showScreen(`<h2>Gem store</h2>${wallet()}<p class="sub">Test build: purchases are free and simulated.</p>
+  showScreen(`<h2>Coin exchange</h2>${wallet()}<p class="sub">Earn gems by surfing endless waves, then exchange them for coins.</p>
     <div class="cards">${html}</div><div class="row">${btn('back', 'Back')}</div>`, acts);
 }
 
@@ -417,16 +457,23 @@ function showSettings(back: () => void): void {
      <label class="set">Sound volume <input id="s-vol" type="range" min="0" max="1" step="0.05" value="${s.volume}"></label>
      <label class="set">Touch sensitivity <input id="s-sens" type="range" min="0.5" max="2" step="0.1" value="${s.sens}"></label>
      ${check('s-flash', 'Lightning flashes', s.flash)}${check('s-fps', 'Show frame rate', s.fps)}
-     ${check('s-unlock', 'Unlock all levels (testing)', s.unlockAll)}
+     ${__PORTAL_BUILD__ ? '' : `${check('s-unlock', 'Unlock all levels (testing)', s.unlockAll)}
      <label class="set">Tester name <input id="s-tester" type="text" value="${esc(s.tester)}" placeholder="for beta data"></label>
-     <label class="set">Load replay file <input id="s-import" type="file" accept="application/json,.json"></label>
-     <div class="row">${btn('data', 'Export beta data')}${btn('tune', 'Tuning panel')}${btn('reset', 'Reset progress')}${btn('back', 'Back', 'primary')}</div>`,
+     <label class="set">Load replay file <input id="s-import" type="file" accept="application/json,.json"></label>`}
+     <div class="row">${__PORTAL_BUILD__ ? '' : `${btn('data', 'Export beta data')}${btn('tune', 'Tuning panel')}`}${btn('reset', 'Reset progress')}${btn('back', 'Back', 'primary')}</div>`,
     {
       back,
-      data: () => showData(() => showSettings(back)),
-      tune: () => { panel.hidden = !panel.hidden; },
+      ...( __PORTAL_BUILD__ ? {} : {
+        data: () => showData(() => showSettings(back)),
+        tune: () => { panel.hidden = !panel.hidden; },
+      }),
       reset: () => {
-        Object.assign(save, { coins: 0, xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id });
+        Object.assign(save, {
+          coins: 0, gems: 0, biomes: [CAMPAIGN[0]!.id], biome: CAMPAIGN[0]!.id,
+meta: newMeta(), xp: 0, best: {},
+          boards: [BOARDS[0]!.id], board: BOARDS[0]!.id,
+        });
+        save.settings.unlockAll = false;
         persist();
         back();
       },
@@ -438,28 +485,31 @@ function showSettings(back: () => void): void {
   on('s-sens', (el) => { s.sens = Number(el.value); });
   on('s-fps', (el) => { s.fps = el.checked; });
   on('s-flash', (el) => { s.flash = el.checked; });
-  on('s-unlock', (el) => { s.unlockAll = el.checked; });
-  on('s-tester', (el) => { s.tester = el.value.trim(); });
-  $('s-import').addEventListener('change', async (e) => {
+  if (!__PORTAL_BUILD__) {
+    on('s-unlock', (el) => { s.unlockAll = el.checked; });
+    on('s-tester', (el) => { s.tester = el.value.trim(); });
+    $('s-import').addEventListener('change', async (e) => {
     const file = (e.target as HTMLInputElement).files?.[0];
     if (!file) return;
     try {
-      const r = JSON.parse(await file.text()) as Replay;
-      if (r.version !== 2 || !Array.isArray(r.frames)) throw new Error('not a version 2 replay file');
+      if (file.size > MAX_REPLAY_FILE_BYTES) throw new Error('Replay file is larger than 5 MB.');
+      const r = validateReplay(JSON.parse(await file.text()));
       lastReplay = r;
       startReplay(r);
     } catch (err) { showMessage('Could not load replay', esc(String(err))); }
-  });
+    });
+  }
 }
 
 function download(name: string, text: string): void {
   // Some hosts block downloads, so the text also goes to the clipboard.
   navigator.clipboard?.writeText(text).catch(() => {});
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.href = url;
   a.download = name;
   a.click();
-  URL.revokeObjectURL(a.href);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function showData(back: () => void): void {
@@ -478,15 +528,16 @@ function showMessage(title: string, text: string): void {
   showScreen(`<h2>${title}</h2><p>${text}</p><div class="row">${btn('ok', 'OK', 'primary')}</div>`, { ok: showMenu });
 }
 
-function pause(): void {
-  if (phase !== 'run' && phase !== 'replay') return;
+function pause(notifyPlatform = true): void {
+  if (midgameAdPending || (phase !== 'run' && phase !== 'replay')) return;
   resumeTo = phase;
   phase = 'pause';
+  if (notifyPlatform) gameplayStop();
   showScreen(
     `<h2>Paused</h2><div class="col">${btn('resume', 'Resume', 'primary')}${btn('restart', 'Restart')}
      ${btn('settings', 'Settings')}${btn('menu', 'Quit to menu')}</div>`,
     {
-      resume: () => { phase = resumeTo; last = performance.now(); hideScreen(); },
+      resume: () => { phase = resumeTo; last = performance.now(); gameplayStart(); hideScreen(); },
       restart: () => start(levelIndex),
       settings: () => showSettings(() => { phase = resumeTo; pause(); }),
       menu: () => {
@@ -506,7 +557,27 @@ const CAUSES: Record<string, string> = {
   crash: 'Crashed into another rider',
 };
 
-function finish(): void {
+function finish(afterMidgameAd = false): void {
+  if (!afterMidgameAd && phase === 'run' && !midgameAttempted && platformReady()) {
+    midgameAttempted = true;
+    gameplayStop();
+    let settled = false;
+    const continueToResults = (): void => {
+      if (settled) return;
+      settled = true;
+      midgameAdPending = false;
+      applySettings();
+      finish(true);
+    };
+    midgameAdPending = true;
+    if (requestMidgameAd({
+      adStarted: () => audio.setVolume(0),
+      adFinished: continueToResults,
+      adError: continueToResults,
+    })) return;
+    midgameAdPending = false;
+  }
+  gameplayStop();
   const wasRun = phase === 'run';
   const done = state.mode === 'done';
   const endless = levelIndex === ENDLESS;
@@ -530,10 +601,16 @@ function finish(): void {
     const after = playerLevel(save.xp);
     const first = !save.best[course.id];
     const b = save.best[course.id];
-    if (!b || pts > b.score) {
-      note += b ? '<p class="ok">New best score!</p>' : '';
-      save.best[course.id] = { score: pts, dist: Math.floor(state.s), done: done || !!b?.done };
-    } else if (done) b.done = true;
+    if (!b) {
+      save.best[course.id] = { score: pts, dist: Math.floor(state.s), done };
+    } else {
+      if (pts > b.score) {
+        note += '<p class="ok">New best score!</p>';
+        b.score = pts;
+      }
+      b.dist = Math.max(b.dist, Math.floor(state.s));
+      if (done) b.done = true;
+    }
     if (after > before) {
       const got = TRICK_LIST.filter((t) => t.level > before && t.level <= after).map((t) => t.name);
       note += `<p class="ok">Level ${after}!${got.length ? ` New trick: ${got.join(', ')}` : ''}</p>`;
@@ -574,7 +651,7 @@ function finish(): void {
 
 input.onKey = (code) => {
   audio.unlock();
-  if (code === 'Backquote') { panel.hidden = !panel.hidden; return; }
+  if (code === 'Backquote' && !__PORTAL_BUILD__) { panel.hidden = !panel.hidden; return; }
   if (code === 'Escape' || code === 'KeyP') {
     if (phase === 'pause') actions.resume?.();
     else pause();
@@ -582,9 +659,9 @@ input.onKey = (code) => {
   }
   if (code === 'Enter' && !screen.hidden) screen.querySelector<HTMLElement>('.primary')?.click();
 };
-$('pause').addEventListener('click', pause);
+$('pause').addEventListener('click', () => pause());
 view.renderer.domElement.addEventListener('pointerdown', () => audio.unlock());
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(false); });
 
 // --- tutorial prompts and hazard warnings ---------------------------------------
 const PROMPTS: Record<string, [string, string]> = {
@@ -674,28 +751,65 @@ function onTick(now: number): void {
 }
 
 let adContinues = 0;
+let midgameAttempted = false;
+let midgameAdPending = false;
+let rewardedAdPending = false;
 /** Wipeout in a live run: pay gems (doubling each time) or watch an ad to keep going. */
 function offerContinue(): void {
+  gameplayStop();
   phase = 'offer';
   const cost = CATALOG.continueGems * 2 ** state.revives;
-  const ad = adContinues < CATALOG.adContinuesPerRun;
+  const ad = adContinues < CATALOG.adContinuesPerRun && platformReady();
   const go = (): void => {
     recorder.revive(state.tick);
     state = revive(state, course, tuning);
     track('continue', { level: course.id, n: state.revives, dist: Math.floor(state.s) });
     phase = 'run';
     last = performance.now();
+    gameplayStart();
     hideScreen();
     toast('Keep surfing!', last);
   };
   showScreen(
     `<h2>Wipeout!</h2><p class="sub">${CAUSES[state.cause] ?? state.cause} · ${Math.floor(state.s)} m · ${score(state)} pts</p>
      <div class="col">${btn('gems', `Continue · ◆ ${cost}`, 'primary', save.gems < cost)}
-     ${ad ? btn('ad', 'Continue · watch an ad (test: free)') : ''}
-     ${save.gems < cost ? btn('store', '◆ Get gems') : ''}${btn('end', 'End run')}</div>${wallet()}`,
+     ${ad ? btn('ad', 'Continue · watch a rewarded ad', 'primary') : ''}
+     ${btn('end', 'End run')}</div>${wallet()}`,
     {
       gems: () => { if (spend('gems', cost, 'continue')) go(); },
-      ad: () => { adContinues += 1; track('ad', { placement: 'continue', mock: true }); go(); },
+      ad: () => {
+        if (rewardedAdPending) return;
+        rewardedAdPending = true;
+        screen.querySelectorAll('button').forEach((button) => { button.disabled = true; });
+        let settled = false;
+        const accepted = requestRewardedAd({
+          adStarted: () => audio.setVolume(0),
+          adFinished: () => {
+            if (settled) return;
+            settled = true;
+            rewardedAdPending = false;
+            applySettings();
+            adContinues += 1;
+            track('ad_reward', { placement: 'continue' });
+            go();
+          },
+          adError: () => {
+            if (settled) return;
+            settled = true;
+            rewardedAdPending = false;
+            applySettings();
+            offerContinue();
+            toast('No ad available. No reward was used.', performance.now());
+          },
+        });
+        if (!accepted && !settled) {
+          settled = true;
+          rewardedAdPending = false;
+          applySettings();
+          offerContinue();
+          toast('Rewarded ads are unavailable here.', performance.now());
+        }
+      },
       store: () => showStore(offerContinue),
       end: () => { phase = 'run'; finish(); },
     },
@@ -757,6 +871,7 @@ view.renderer.setAnimationLoop((now) => {
 });
 
 // Read-only hook for automated play-tests and bug reports.
-Object.assign(window, { __surf: { get state() { return state; }, get course() { return course; }, get phase() { return phase; } } });
+void initPlatform(() => applySettings()).finally(() => { loadingStop(); showMenu(); });
 
-showMenu();
+if (!__PORTAL_BUILD__) Object.assign(window, { __surf: { get state() { return state; }, get course() { return course; }, get phase() { return phase; } } });
+

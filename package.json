@@ -10,7 +10,9 @@
     "typecheck": "tsc -p sim --noEmit && tsc -p web --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm test && vite build",
-    "handoff": "node tools/handoff.mjs"
+    "handoff": "node tools/handoff.mjs",
+    "build:portal": "npm run typecheck && vite build --mode portal",
+    "check:portal": "npm run typecheck && npm test && vite build --mode portal"
   },
   "dependencies": {
     "three": "^0.187.0"

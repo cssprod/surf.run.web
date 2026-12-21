@@ -1,5 +1,5 @@
 {
-  "note": "Meta-game prices. Outside the sim: nothing here changes a run. Gem packs are mock purchases in the web build; real store products in the Unity port.",
+  "note": "Web portal builds do not sell gem packs or starter packs. These entries are retained as economy design data only; enable real purchases only through an approved platform payment integration.",
   "biomes": {
     "sunset-cove": {
       "coins": 0,

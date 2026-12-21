@@ -1,50 +1,61 @@
-# Economy design (Phase 2 draft)
+# Economy design
 
-> **Amended (decision 5 revised):** two currencies. Coins are earned in runs and
-> can also be bought with gems; gems are bought in packs (and 1 per km is earned
-> in endless). Waves (biomes) and boards unlock with either currency: the coin
-> price takes many runs, the gem price unlocks at once. Endless is the main mode;
-> the authored levels are Challenges. All prices: `sim/data/catalog.json`.
-> The web build simulates purchases. The sections below are the original draft.
+The live economy is a two-currency progression system. Endless surfing is the
+main mode; authored levels are Challenges. Live values are defined in
+`sim/data/catalog.json` and board base prices in `sim/data/boards.json`.
 
-Follows decision 5 (free; rewarded ads only; one-time "remove ads" purchase;
-coins are earned, never sold) and decision 9 (rated for everyone, not directed
-at children under 13). Numbers here are starting points to tune in the Phase 3
-beta; the live values are in `sim/data/tuning.json` and, from Phase 3,
-`boards.json`.
+## Currencies
 
-## Currency
-One soft currency: coins. There is no second currency and no coin packs.
+- **Coins** are the soft currency. Players collect sand dollars and pearls in
+  runs, and can receive coins from the daily reward calendar.
+- **Gems** are the premium-style progression currency. Players earn one gem per
+  kilometre surfed in Endless and can receive gems from the daily reward
+  calendar.
+- Players can exchange gems for coins. Gem and coin prices are available for
+  board and biome unlocks; the coin route is the slower progression path.
 
-| Source | Coins | Notes |
-| --- | --- | --- |
-| Sand dollar | 1 | Lines follow the ideal racing line |
-| Pearl | 5 (`pearlValue`) | High lines near the lip only |
-| Rewarded ad: double the run's coins | +100% of that run | Offered on the results screen, never forced |
-| Rewarded ad: continue once after a wipeout | none | One per run; Phase 3 decides whether it ships |
+Gems are not sold in the HTML5 portal build. The catalog retains gem-pack and
+starter-pack values as design data for a future approved payment integration,
+but no simulated purchase or fake checkout is exposed to players.
 
-Current levels pay roughly 70 to 150 coins for a full clear (Sunset Cove about
-100 placed, Coral Shallows about 150), less for a typical first run.
+## Progression and sinks
 
-## Sinks (prices live in `sim/data/boards.json`)
-| Item | Price target | Reasoning |
-| --- | --- | --- |
-| Shortboard | 350 | Plan gate: affordable within about 3 to 5 runs |
-| Fish | 900 | A few sessions |
-| Trick book unlocks | by player level, not coins | Keeps coins for boards |
+- Boards have different handling characteristics; preserve the distinctions in
+  `sim/data/boards.json` (Longboard is forgiving, Shortboard turns faster with
+  tighter landings, Fish has a flat-speed bonus).
+- Biomes unlock with either coins or gems. Unlocking a biome opens its authored
+  Challenge and makes it available in Endless.
+- Player level is earned through lifetime score and unlocks additional tricks.
+- Completing mission sets raises the score multiplier.
+- Daily rewards use a seven-day streak; missing a day restarts the calendar.
 
-No consumables are sold for coins: power-ups come only from the level, so a
-run's difficulty is the same for every player and replays stay comparable.
+## Continues and advertising
 
-## Ads and purchase
-- Rewarded video only, always opt-in, at most one prompt per results screen.
-- No interstitials and no banners.
-- "Remove ads" one-time purchase: grants the rewarded bonuses without watching
-  (coin doubling becomes automatic). It does not sell power.
-- Not child-directed: no behavioural ad targeting assumptions are made here;
-  the ad SDK is configured for a general audience with a neutral age screen if
-  the stores require one. Store forms are Phase 6 work.
+- A wipeout can be followed by a continue purchased with gems. The gem cost
+  increases with each continue used in that run.
+- A CrazyGames rewarded continue is offered at most once per run, and only in a
+  build with the CrazyGames SDK initialized and
+  `VITE_CRAZYGAMES_ADS=true`.
+- A continue is granted only after the SDK reports `adFinished`. An ad error
+  grants nothing; the player can end the run instead.
+- CrazyGames midgame ads are requested only at natural run endings. Gameplay
+  pauses during ad handling and game audio is muted only while the ad is
+  actually playing.
+- Ads are requested only through the portal SDK. Keep ads disabled during
+  CrazyGames Basic Launch; enable the build flag only after Full Launch and ad
+  monetization are approved.
 
-## What the web build does
-The web build has no ads and no purchases. It tracks coins earned per run and
-the wallet total so beta data can check the "first board in 3 to 5 runs" target.
+## Payment policy for portal builds
+
+Paid gem packs and the starter pack are intentionally unavailable in the
+player-facing web build. Do not enable paid products until the selected portal
+has approved the game and its payment provider, product IDs, purchase
+verification and restore/refund behavior have been implemented and tested.
+The game must never grant paid currency from a local mock purchase.
+
+## Tuning principle
+
+Treat the catalog as a starting economy, not a promise that the prices are
+balanced. Use real playtest data to adjust earnings, unlock pacing and continue
+costs. Do not change the handling or simulation to compensate for economy
+pacing without separate gameplay evidence.

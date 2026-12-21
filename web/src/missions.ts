@@ -50,7 +50,8 @@ export function dailyDue(m: MetaSave, today: string): { day: number; coins: numb
   if (m.dailyDate === today) return null;
   const yesterday = new Date(`${today}T12:00:00`);
   yesterday.setDate(yesterday.getDate() - 1);
-  const streak = m.dailyDate === yesterday.toISOString().slice(0, 10);
+  const yesterdayKey = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+  const streak = m.dailyDate === yesterdayKey;
   const day = streak ? m.dailyDay % CATALOG.daily.length : 0;
   const r = CATALOG.daily[day] as { coins?: number; gems?: number };
   return { day, coins: r.coins ?? 0, gems: r.gems ?? 0 };

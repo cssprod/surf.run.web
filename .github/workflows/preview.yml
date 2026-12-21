@@ -1,0 +1,44 @@
+name: Deploy Surf Run from release/portal-ready
+
+on:
+  push:
+    branches:
+      - release/portal-ready
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release branch
+        uses: actions/checkout@v4
+        with:
+          ref: release/portal-ready
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Build portal game
+        run: npm run build:portal
+      - name: Upload built game
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - name: Deploy release branch to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
