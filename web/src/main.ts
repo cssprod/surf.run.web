@@ -81,13 +81,6 @@ function spend(cur: 'coins' | 'gems', n: number, item: string): boolean {
   persist();
   return true;
 }
-/** Web build stand-in for StoreKit / Play Billing: grants the pack at once. */
-function mockBuy(id: string, grant: () => void): void {
-  grant();
-  track('iap', { item: id, mock: true });
-  audio.play('finish');
-  persist();
-}
 const board = (): (typeof BOARDS)[number] => BOARDS.find((b) => b.id === save.board) ?? BOARDS[0]!;
 
 const liveTuning: Tuning = { ...DEFAULT_TUNING };
@@ -662,6 +655,7 @@ function onTick(now: number): void {
 let adContinues = 0;
 /** Wipeout in a live run: pay gems (doubling each time) or watch an ad to keep going. */
 function offerContinue(): void {
+  gameplayStop();
   phase = 'offer';
   const cost = CATALOG.continueGems * 2 ** state.revives;
   const ad = adContinues < CATALOG.adContinuesPerRun && platformReady();
@@ -689,7 +683,7 @@ function offerContinue(): void {
           adFinished: () => {
             if (settled) return;
             settled = true;
-            audio.setVolume(save.settings.volume);
+            applySettings();
             adContinues += 1;
             track('ad_reward', { placement: 'continue' });
             go();
