@@ -15,8 +15,18 @@ const MAX = 4000;
 const events: TrackEvent[] = store.get<TrackEvent[]>(KEY, []);
 const sessionStart = Date.now();
 let sessionRuns = 0;
+let homeShown = false;
+let firstHomeAction = false;
 
 export function track(e: string, data: Record<string, unknown> = {}): void {
+  if (e === 'home_shown') {
+    if (homeShown) return;
+    homeShown = true;
+  }
+  if (e === 'first_home_action') {
+    if (firstHomeAction) return;
+    firstHomeAction = true;
+  }
   if (e === 'run_start') sessionRuns += 1;
   events.push({ t: Date.now(), e, ...data });
   if (events.length > MAX) events.splice(0, events.length - MAX);
