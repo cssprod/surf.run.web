@@ -21,10 +21,10 @@ const read = (p: string): string => fs.readFileSync(p, 'utf8');
 const STALE = 'the handoff package is stale: run `npm run handoff`';
 
 describe('handoff package', () => {
-  it('holds the 35 golden replays of its index', () => {
+  it('holds the 36 golden replays of its index', () => {
     const index = JSON.parse(read(path.join(dir, 'index.json'))) as Array<{ file: string }>;
     expect(index.map((r) => r.file).sort()).toEqual(names);
-    expect(names.length).toBe(35);
+    expect(names.length).toBe(36);
   });
   it('data and level files are copies of the repo\'s', () => {
     for (const f of ['tuning', 'tricks', 'boards', 'upgrades']) {
