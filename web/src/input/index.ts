@@ -43,7 +43,7 @@ import { GAME_KEYS, KeyState } from './keys';
 import type { KeyAction } from './keys';
 import { TiltModel } from './tilt';
 import type { TiltReason, TiltStatus } from './tilt';
-import { smoothSteer, touchSteer } from './touch';
+import { smoothSteer, touchDragSteer } from './touch';
 
 export { INPUT_DEFAULTS, defaultOptions } from './defaults';
 export type { InputOptions, Steering } from './defaults';
@@ -75,6 +75,8 @@ interface TouchRec {
   id: number;
   x: number;
   y: number;
+  /** screen x where this steering finger began; touch drag is relative to it */
+  originX: number;
   role: 'steer' | 'half';
   /** tilt halves: the half the touch began on */
   half: 'jump' | 'crouch' | null;
@@ -349,7 +351,7 @@ export class Controls {
       else if (r.half === 'crouch') crouch = true;
       if (r.role === 'steer') {
         touchHeld = true;
-        touchTarget = touchSteer(r.x, this.areaLeft, this.areaWidth, o.analogTouch, o.sensitivity, inTube, d);
+        touchTarget = touchDragSteer(r.x - r.originX, this.areaWidth, o.analogTouch, o.sensitivity, inTube, d);
       }
     }
     const analogTouch = o.analogTouch && !inTube;
@@ -494,10 +496,11 @@ export class Controls {
     if (this.buttons.has(id)) return;
     this.pointerUp(id);
     this.state.device = type === 'mouse' ? 'mouse' : 'touch';
-    const r = this.spare.pop() ?? { id, x, y, role: 'steer', half: null, grabber: false } as TouchRec;
+    const r = this.spare.pop() ?? { id, x, y, originX: x, role: 'steer', half: null, grabber: false } as TouchRec;
     r.id = id;
     r.x = x;
     r.y = y;
+    r.originX = x;
     const big = this.mode === 'air' && (this.launch === 'lip' || this.launch === 'ramp' || this.launch === 'vent');
     r.grabber = big && this.touches.length > 0;
     if (this.effective() === 'tilt' && this.opts.tiltHalves) {
