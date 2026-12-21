@@ -384,18 +384,18 @@
   "level:lava-tubes": [
    {
     "name": "Luna",
-    "score": 18415,
+    "score": 13355,
     "dist": 3500,
     "seconds": 58.4,
-    "coins": 127,
+    "coins": 133,
     "surfboard": "trickster"
    },
    {
     "name": "Coach Kai",
-    "score": 9740,
+    "score": 8537,
     "dist": 3500,
     "seconds": 58.4,
-    "coins": 134,
+    "coins": 140,
     "surfboard": "gun"
    },
    {
@@ -407,20 +407,20 @@
     "surfboard": "twinfin"
    },
    {
+    "name": "Bolt",
+    "score": 5620,
+    "dist": 3500,
+    "seconds": 58.4,
+    "coins": 117,
+    "surfboard": "shortboard"
+   },
+   {
     "name": "Pearl",
     "score": 5620,
     "dist": 3500,
     "seconds": 58.4,
     "coins": 132,
     "surfboard": "fish"
-   },
-   {
-    "name": "Bolt",
-    "score": 5560,
-    "dist": 3500,
-    "seconds": 58.4,
-    "coins": 111,
-    "surfboard": "shortboard"
    },
    {
     "name": "Shelly",

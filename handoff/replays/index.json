@@ -136,8 +136,8 @@
     "about": "Clean bot (coins and pearls, no tricks) on the STOCK loadout; finishes the level.",
     "ticks": 3505,
     "s": 3500.880690403268,
-    "score": 6685,
-    "coins": 141,
+    "score": 6770,
+    "coins": 147,
     "gems": 4,
     "mode": "done",
     "cause": ""
@@ -149,8 +149,8 @@
     "about": "Trick bot (seed 1: armed launches, spins both ways, grabs, back and front flips, charged hops) on the STOCK loadout.",
     "ticks": 3505,
     "s": 3500.880690403268,
-    "score": 15713,
-    "coins": 143,
+    "score": 12246,
+    "coins": 147,
     "gems": 4,
     "mode": "done",
     "cause": ""
@@ -282,6 +282,19 @@
     "score": 19682,
     "coins": 141,
     "gems": 5,
+    "mode": "done",
+    "cause": ""
+  },
+  {
+    "file": "probe-foil.json",
+    "level": "probe-foil",
+    "seed": null,
+    "about": "No input: collect a centered hydrofoil pickup and verify the foil timer activates.",
+    "ticks": 987,
+    "s": 700.05027987074,
+    "score": 1200,
+    "coins": 0,
+    "gems": 0,
     "mode": "done",
     "cause": ""
   },

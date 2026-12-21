@@ -1,0 +1,20 @@
+{
+ "format": 2,
+ "id": "probe-foil",
+ "name": "probe-foil",
+ "sky": "#87ceeb",
+ "water": "#1e90c8",
+ "chunks": [
+  {
+   "id": "foil",
+   "length": 200,
+   "items": [
+    {
+     "t": "foil",
+     "s": 20,
+     "x": 0
+    }
+   ]
+  }
+ ]
+}
