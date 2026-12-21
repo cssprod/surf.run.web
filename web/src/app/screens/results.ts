@@ -100,7 +100,8 @@ register('results', {
       back: () => app.router.show('home'),
     };
     if (next) acts.next = () => app.run.start('level', next);
-    const buttons = (next ? btn('next', 'Next level', { cls: 'primary big', icon: 'play' }) + btn('retry', 'Retry', { icon: 'replay' })
+    const nextPreview = next ? `<div class="panel next-level"><span class="small">CAMPAIGN CONTINUES</span><b class="out">Up next: ${esc(next.name)}</b><p class="small">Your progress is saved. Continue straight into the next wave, or replay this level.</p></div>` : '';
+    const buttons = (next ? btn('next', `Continue · ${next.name}`, { cls: 'primary big', icon: 'play' }) + btn('retry', 'Replay level', { icon: 'replay' })
       : btn('retry', 'Retry', { cls: 'primary big', icon: 'replay' })) +
       `<div class="row2">${hasScreen('shop') && r.paid ? btn('shop', 'Shop', { cls: 'sm', icon: 'shop' }) : ''}${btn('menu', 'Menu', { cls: 'sm quiet', icon: 'home' })}</div>`;
 
@@ -115,6 +116,7 @@ register('results', {
         ${xpHtml}
         ${missions ? `<div class="missions">${missions}</div>` : ''}
         ${r.nextGoal ? `<p class="goal">${icon('flag')}<span>${esc(r.nextGoal.text)}</span></p>` : ''}
+        ${nextPreview}
         <div class="col">${buttons}</div>
         ${grabName && s.grabs > 0 ? `<p class="small">Grab: ${esc(grabName)} · ${esc(titleFor(playerLevel(save.xp)))}</p>` : ''}`,
       acts,
