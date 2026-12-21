@@ -854,7 +854,11 @@ describe('9.1 air tricks', () => {
       mode: 'ride', h: 0, vh: 0, launch: '', spin: 0, flip: 0,
       s: c.items[0]!.s - first.end.v * dt * 2, nextItem: 0, ev: 0, hits: [],
     };
-    const second = play(c, (s) => ({ flip: s.mode === 'air' ? 1 : 0 }), T, {
+    let flipStart = -1;
+    const second = play(c, (s, n) => {
+      if (s.mode === 'air' && flipStart < 0) flipStart = n;
+      return { flip: flipStart >= 0 && n < flipStart + 43 ? 1 : 0 };
+    }, T, {
       from: secondStart,
       until: (s) => s.nTricks === 2 && (s.ev & EV.LAND) !== 0,
     });
