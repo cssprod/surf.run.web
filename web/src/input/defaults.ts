@@ -10,9 +10,9 @@ export const INPUT_DEFAULTS = {
   /** steer just outside the dead zone (analog touch) */
   touchMin: 0.4,
   /** distance from the middle that gives full steer, at sensitivity 1 */
-  touchFull: 0.3,
+  touchFull: 0.22,
   /** smoothing time constant for small analog changes (ms) */
-  touchSmoothMs: 50,
+  touchSmoothMs: 24,
   /** a change of this much steer (or more) is taken at once: fast turns stay snappy */
   touchSnap: 0.5,
 
