@@ -287,3 +287,16 @@ h3.out, h3.section { margin: 6px 0 0; font-size: 24px; --stroke: 4.5px; --drop: 
 #panel .changed { color: var(--sun); }
 #panel input[type=number] { width: 100%; box-sizing: border-box; background: #14427e; color: #fff; border: 1px solid var(--line); border-radius: 4px; font: inherit; }
 #panel button { margin: 8px 8px 8px 0; padding: 4px 12px; font: 600 12px system-ui; color: #fff; background: #14427e; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+
+
+/* --- compact phone home navigation: keep every dock action readable at 320px --- */
+.homehint { max-width: 100%; padding: 0 8px; color: var(--white); font: 800 13px/1.25 var(--font);
+  text-align: center; text-shadow: 0 2px 4px rgb(8 36 100 / .9); }
+@media (max-width: 360px) {
+  .dock { gap: 2px; padding-left: 6px; padding-right: 6px; }
+  .dock button { min-width: 0; min-height: 58px; padding: 6px 1px; font-size: 11px; letter-spacing: 0; }
+  .dock button .ic { width: 26px; height: 26px; }
+  .dock button span { max-width: 100%; white-space: nowrap; font-size: 11px; letter-spacing: -.02em; }
+  .homeplay { width: min(90vw, 340px); }
+  .homeplay .btn.big { min-height: 76px; font-size: 36px; }
+}
