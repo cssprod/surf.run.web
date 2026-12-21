@@ -8,22 +8,49 @@ import {
   type KeyValueStore, type Save,
 } from '@meta/index';
 
-/** localStorage as a KeyValueStore; a Map when storage is missing or refused (private mode, sandboxed frame). */
+/** localStorage as a KeyValueStore; memory fallback also works when writes fail (e.g. quota exceeded). */
 export function localKV(): KeyValueStore {
   const mem = new Map<string, string>();
   let ls: Storage | null = null;
+  let storageFailed = false;
   try {
     ls = typeof localStorage !== 'undefined' ? localStorage : null;
     ls?.getItem('surfrun.probe');
-  } catch { ls = null; }
+  } catch { ls = null; storageFailed = true; }
+
   return {
-    get: (k) => { try { return ls ? ls.getItem(k) : mem.get(k) ?? null; } catch { return mem.get(k) ?? null; } },
-    set: (k, v) => { try { if (ls) ls.setItem(k, v); else mem.set(k, v); } catch { mem.set(k, v); } },
-    remove: (k) => { try { ls?.removeItem(k); } catch { /* storage refused */ } mem.delete(k); },
+    get: (k) => {
+      if (!storageFailed && ls) {
+        try { return ls.getItem(k); }
+        catch { storageFailed = true; }
+      }
+      return mem.get(k) ?? null;
+    },
+    set: (k, v) => {
+      if (!storageFailed && ls) {
+        try { ls.setItem(k, v); return; }
+        catch { storageFailed = true; }
+      }
+      mem.set(k, v);
+    },
+    remove: (k) => {
+      if (!storageFailed && ls) {
+        try { ls.removeItem(k); }
+        catch { storageFailed = true; }
+      }
+      mem.delete(k);
+    },
     keys: () => {
-      try {
-        if (ls) { const out: string[] = []; for (let i = 0; i < ls.length; i++) out.push(ls.key(i)!); return out; }
-      } catch { /* storage refused */ }
+      if (!storageFailed && ls) {
+        try {
+          const out: string[] = [];
+          for (let i = 0; i < ls.length; i++) {
+            const key = ls.key(i);
+            if (key !== null) out.push(key);
+          }
+          return out;
+        } catch { storageFailed = true; }
+      }
       return [...mem.keys()];
     },
   };
