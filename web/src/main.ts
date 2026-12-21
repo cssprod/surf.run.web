@@ -6,7 +6,7 @@ import {
 import { ALL_LEVELS, BONUS, CAMPAIGN } from '../../levels/index';
 import CATALOG from '../../sim/data/catalog.json';
 import { GameAudio } from './audio';
-import { gameplayStart, gameplayStop, initPlatform, loadingStop, platformMuted, platformReady, requestRewardedAd } from './platform';
+import { gameplayStart, gameplayStop, initPlatform, loadingStop, platformMuted, platformReady, requestMidgameAd, requestRewardedAd } from './platform';
 import { InputSource } from './input';
 import { applyRun, claimDaily, dailyDue, newMeta, type MetaSave } from './missions';
 import { ITEM_STYLE } from './items';
@@ -227,6 +227,7 @@ function start(i: number): void {
   load(i, t, i === ENDLESS ? Math.floor(Math.random() * 2 ** 31) : 0);
   recorder = new Recorder();
   adContinues = 0;
+  midgameAttempted = false;
   runTricks = 0;
   playback = null;
   phase = 'run';
@@ -550,7 +551,23 @@ const CAUSES: Record<string, string> = {
   crash: 'Crashed into another rider',
 };
 
-function finish(): void {
+function finish(afterMidgameAd = false): void {
+  if (!afterMidgameAd && phase === 'run' && !midgameAttempted && platformReady()) {
+    midgameAttempted = true;
+    gameplayStop();
+    let settled = false;
+    const continueToResults = (): void => {
+      if (settled) return;
+      settled = true;
+      applySettings();
+      finish(true);
+    };
+    if (requestMidgameAd({
+      adStarted: () => audio.setVolume(0),
+      adFinished: continueToResults,
+      adError: continueToResults,
+    })) return;
+  }
   gameplayStop();
   const wasRun = phase === 'run';
   const done = state.mode === 'done';
@@ -725,6 +742,7 @@ function onTick(now: number): void {
 }
 
 let adContinues = 0;
+let midgameAttempted = false;
 /** Wipeout in a live run: pay gems (doubling each time) or watch an ad to keep going. */
 function offerContinue(): void {
   gameplayStop();
