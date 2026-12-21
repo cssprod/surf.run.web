@@ -2,7 +2,7 @@
 // hit items of each tick to sound (audio.ts), vibration (haptics.ts), toasts,
 // the lightning flash, one-time hints and the set of collected items the
 // scene hides. Vibration is an extra: every event also has a picture and a sound.
-import { EV, TRICKS, type Course, type SimState, type Tuning } from '@sim';
+import { comboMult, EV, TRICKS, type Course, type SimState, type Tuning } from '@sim';
 import type { GameAudio, MusicScene } from '../audio';
 import { vibrate } from '../haptics';
 import type { Prompts } from './prompts';
@@ -117,7 +117,7 @@ export class Fx {
       this.toasts.show(now, 'SHIELD!', '', PRIO.bonus);
     }
     if (ev & EV.SMASH) { a.play('smash'); vibrate('big'); }
-    if (ev & EV.NEAR) { a.play('spray'); this.toasts.show(now, 'CLOSE!', '', PRIO.info); }
+    if (ev & EV.NEAR) { a.play('spray'); this.toasts.show(now, `+${Math.round(t.nearMissScore * comboMult(st.combo, t))}`, 'CLOSE CALL!', PRIO.bonus); }
     if (ev & EV.SPEEDUP) { a.play('speedup'); vibrate('tap'); this.toasts.show(now, 'SPEED UP!', '', PRIO.info); }
     if (ev & EV.LEAP) {
       a.play('shark');
