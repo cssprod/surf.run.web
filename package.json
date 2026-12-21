@@ -13,7 +13,8 @@
     "handoff": "node tools/handoff.mjs",
     "levels": "LEVELS_WRITE=1 vitest run sim/test/migrate.test.ts",
     "par": "PAR_WRITE=1 vitest run sim/test/levels.test.ts -t par",
-    "rivals": "RIVALS_WRITE=1 vitest run sim/test/levels.test.ts -t rivals"
+    "rivals": "RIVALS_WRITE=1 vitest run sim/test/levels.test.ts -t rivals",
+    "build:portal": "npm run typecheck && vite build --mode portal"
   },
   "dependencies": {
     "three": "^0.187.0"
