@@ -12,7 +12,7 @@ import {
   type Course, type Replay, type SimState, type Tuning,
 } from '../sim/src/index';
 import { ITEM_STYLE, hex } from '../web/src/items';
-import { cleanBot, idleBot, trickBot, type Bot } from './bots';
+import { cleanBot, idleBot, planBot, trickBot, type Bot } from './bots';
 import { HEAD_START_TUNING, PROBES, PROBE_LEVELS, probeLevel } from './probes';
 
 /** Number of leading levels of ALL_LEVELS that are campaign biomes (sim-spec 11, `campaign`). */
@@ -67,7 +67,11 @@ function goldenReplays(cover: Cover): Replay[] {
     const c = compileLevel(L, STOCK);
     out.push(record(`${L.id}-clean`, 'Clean bot (coins and pearls, no tricks) on the STOCK loadout; finishes the level.', c, STOCK, cleanBot(c, STOCK), cover,
       { check: (ss) => (ss[ss.length - 1]!.mode === 'done' ? '' : 'the clean bot did not finish') }));
-    out.push(record(`${L.id}-tricks`, 'Trick bot (seed 1: armed launches, spins both ways, grabs, back and front flips, charged hops) on the STOCK loadout.', c, STOCK, trickBot(c, STOCK, 1), cover));
+    const trickRunner = L.id === 'lava-tubes'
+      ? planBot(c, STOCK, { arm: true, air: ['spin', 'spingrab', 'grab', 'flip', 'front', 'spin'], seed: 1,
+        want: new Set(c.items.flatMap((item, index) => item.t === 'foil' ? [index] : [])) })
+      : trickBot(c, STOCK, 1);
+    out.push(record(`${L.id}-tricks`, 'Trick bot (seed 1: armed launches, spins both ways, grabs, back and front flips, charged hops) on the STOCK loadout.', c, STOCK, trickRunner, cover));
   }
   for (const id of ['sunset-cove', 'coral-shallows', 'hurricane-alley']) {
     const c = compileLevel(ALL_LEVELS.find((l) => l.id === id)!, STOCK);
