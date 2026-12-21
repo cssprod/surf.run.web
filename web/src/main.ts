@@ -237,7 +237,7 @@ function showMenu(): void {
      ${btn('levels', 'Challenges')}
      ${btn('store', 'Coin exchange')}${btn('shop', 'Board shop')}${btn('tricks', 'Trick book')}
      ${btn('settings', 'Settings')}
-     <a class="btn" href="./editor.html">Level editor</a></div>
+     ${__PORTAL_BUILD__ ? '' : '<a class="btn" href="./editor.html">Level editor</a>'}</div>
      <div class="missions"><b>Missions · score x${save.meta.mult}</b>${save.meta.missions.map((x) =>
        `<div class="${x.have >= x.goal ? 'ok' : ''}">${x.have >= x.goal ? '✔' : '○'} ${esc(x.text)} <span>${x.have}/${x.goal}</span></div>`).join('')}</div>
      ${wallet()}<p class="wallet">level ${lvl} · ${board().name}</p>`,
@@ -395,14 +395,16 @@ function showSettings(back: () => void): void {
      <label class="set">Sound volume <input id="s-vol" type="range" min="0" max="1" step="0.05" value="${s.volume}"></label>
      <label class="set">Touch sensitivity <input id="s-sens" type="range" min="0.5" max="2" step="0.1" value="${s.sens}"></label>
      ${check('s-flash', 'Lightning flashes', s.flash)}${check('s-fps', 'Show frame rate', s.fps)}
-     ${check('s-unlock', 'Unlock all levels (testing)', s.unlockAll)}
+     ${__PORTAL_BUILD__ ? '' : `${check('s-unlock', 'Unlock all levels (testing)', s.unlockAll)}
      <label class="set">Tester name <input id="s-tester" type="text" value="${esc(s.tester)}" placeholder="for beta data"></label>
-     <label class="set">Load replay file <input id="s-import" type="file" accept="application/json,.json"></label>
-     <div class="row">${btn('data', 'Export beta data')}${btn('tune', 'Tuning panel')}${btn('reset', 'Reset progress')}${btn('back', 'Back', 'primary')}</div>`,
+     <label class="set">Load replay file <input id="s-import" type="file" accept="application/json,.json"></label>`}
+     <div class="row">${__PORTAL_BUILD__ ? '' : `${btn('data', 'Export beta data')}${btn('tune', 'Tuning panel')}`}${btn('reset', 'Reset progress')}${btn('back', 'Back', 'primary')}</div>`,
     {
       back,
-      data: () => showData(() => showSettings(back)),
-      tune: () => { panel.hidden = !panel.hidden; },
+      ...( __PORTAL_BUILD__ ? {} : {
+        data: () => showData(() => showSettings(back)),
+        tune: () => { panel.hidden = !panel.hidden; },
+      }),
       reset: () => {
         Object.assign(save, { coins: 0, xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id });
         persist();
@@ -553,7 +555,7 @@ function finish(): void {
 
 input.onKey = (code) => {
   audio.unlock();
-  if (code === 'Backquote') { panel.hidden = !panel.hidden; return; }
+  if (code === 'Backquote' && !__PORTAL_BUILD__) { panel.hidden = !panel.hidden; return; }
   if (code === 'Escape' || code === 'KeyP') {
     if (phase === 'pause') actions.resume?.();
     else pause();
@@ -766,5 +768,5 @@ view.renderer.setAnimationLoop((now) => {
 // Read-only hook for automated play-tests and bug reports.
 void initPlatform(() => applySettings()).finally(() => { loadingStop(); showMenu(); });
 
-Object.assign(window, { __surf: { get state() { return state; }, get course() { return course; }, get phase() { return phase; } } });
+if (!__PORTAL_BUILD__) Object.assign(window, { __surf: { get state() { return state; }, get course() { return course; }, get phase() { return phase; } } });
 
