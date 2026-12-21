@@ -7,6 +7,8 @@ on:
     paths:
       - levels/overrides.json
       - sim/test/migrate.test.ts
+      - tools/probes.ts
+      - sim/test/golden.test.ts
       - .github/workflows/regenerate-campaign.yml
 
 concurrency:
