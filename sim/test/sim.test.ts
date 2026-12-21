@@ -844,21 +844,26 @@ describe('9.1 air tricks', () => {
     expect(lands[1]!.combo).toBe(2);
   });
   it('a different trick family avoids stale decay while continuing the combo', () => {
-    const c = ramp();
-    // Run the two launches as separate legs so the second trick begins only
-    // after the first landing has been observed and its combo state is committed.
-    const first = play(c, (s) => ({ spin: s.mode === 'air' ? 1 : 0 }), T, {
-      until: (s) => (s.ev & EV.LAND) !== 0,
-    });
+    const c = one([{ t: 'ramp', s: 30, x: 0 }]);
+    const first = play(c, (s) => ({ spin: s.mode === 'air' ? 1 : 0 }), T, landed);
+    // Re-arm the same deterministic ramp for a second independent airtime.
+    // Preserve the first landing's combo and previous label, but place the
+    // rider just before the ramp so this assertion tests scoring, not spacing.
+    const secondStart: SimState = {
+      ...first.end,
+      mode: 'ride', h: 0, vh: 0, launch: '', spin: 0, flip: 0,
+      s: c.items[0]!.s - first.end.v * dt * 2, nextItem: 0, ev: 0, hits: [],
+    };
     const second = play(c, (s) => ({ flip: s.mode === 'air' ? 1 : 0 }), T, {
-      from: first.end,
+      from: secondStart,
       until: (s) => s.nTricks === 2 && (s.ev & EV.LAND) !== 0,
     });
-    const lands = [...first.states, ...second.states.slice(1)].filter((s) => (s.ev & EV.LAND) !== 0);
-    expect(lands.map((s) => s.lastLabel)).toEqual(['Clean Backside 360', 'Clean Backflip']);
-    expect(lands[0]!.lastTrick).toBe((TRICKS.spin.score + T.cleanBonus) * comboMult(1, T));
-    expect(lands[1]!.lastTrick).toBe((TRICKS.flip.score + T.cleanBonus) * comboMult(2, T));
-    expect(lands[1]!.combo).toBe(2);
+    const firstLandState = first.states.find((s) => (s.ev & EV.LAND) !== 0)!;
+    expect(firstLandState.lastLabel).toBe('Clean Backside 360');
+    expect(second.end.lastLabel).toBe('Clean Backflip');
+    expect(firstLandState.lastTrick).toBe((TRICKS.spin.score + T.cleanBonus) * comboMult(1, T));
+    expect(second.end.lastTrick).toBe((TRICKS.flip.score + T.cleanBonus) * comboMult(2, T));
+    expect(second.end.combo).toBe(2);
   });
   it('combo multiplier grows predictably and never exceeds its configured cap', () => {
     expect([0, 1, 2, 5, 9, 10].map((n) => comboMult(n, T))).toEqual([1, 1, 1.5, 3, 5, 5]);
