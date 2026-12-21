@@ -29,5 +29,26 @@ export function exportEvents(tester: string): string {
 
 track('session_start', { ua: navigator.userAgent, w: window.innerWidth, h: window.innerHeight });
 window.addEventListener('pagehide', () => {
-  track('session_end', { seconds: Math.round((Date.now() - sessionStart) / 1000), runs: sessionRuns });
+  track('session_end', { seconds: Math.round((Date.now() - sessionStart) / 1000), runs: sessionRuns, zeroRun: sessionRuns === 0 });
 });
+
+/** Local, privacy-conscious return signals. These are per-browser install events,
+ * not a cross-player retention cohort; aggregate exports before drawing conclusions. */
+const FIRST_SESSION_DAY = 'surfrun.first-session-day';
+const D1_RECORDED = 'surfrun.d1-return-recorded';
+const D7_RECORDED = 'surfrun.d7-return-recorded';
+const utcDay = new Date().toISOString().slice(0, 10);
+const firstDay = store.get<string>(FIRST_SESSION_DAY, '');
+if (!firstDay) {
+  store.set(FIRST_SESSION_DAY, utcDay);
+} else {
+  const elapsedDays = Math.floor((Date.parse(`${utcDay}T00:00:00Z`) - Date.parse(`${firstDay}T00:00:00Z`)) / 86400000);
+  if (elapsedDays >= 1 && !store.get<boolean>(D1_RECORDED, false)) {
+    store.set(D1_RECORDED, true);
+    track('d1_return', { daysSinceFirstSession: elapsedDays });
+  }
+  if (elapsedDays >= 7 && !store.get<boolean>(D7_RECORDED, false)) {
+    store.set(D7_RECORDED, true);
+    track('d7_return', { daysSinceFirstSession: elapsedDays });
+  }
+}
