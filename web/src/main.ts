@@ -58,8 +58,10 @@ function restoreMeta(value: unknown): MetaSave {
     const stats = ['dist', 'tricks', 'coins', 'combo', 'runs', 'score'];
     const missions = value.missions.map((item) => {
       if (!isRecord(item) || !stats.includes(String(item.stat)) ||
-          typeof item.text !== 'string' || item.text.length > 200) return null;
-      const goal = bounded(item.goal, 0, 1, 1_000_000_000);
+          typeof item.text !== 'string' || item.text.length > 200 ||
+          typeof item.goal !== 'number' || !Number.isFinite(item.goal) || item.goal < 1 ||
+          typeof item.have !== 'number' || !Number.isFinite(item.have) || item.have < 0) return null;
+      const goal = bounded(item.goal, 1, 1, 1_000_000_000);
       const have = bounded(item.have, 0, 0, goal);
       return { stat: item.stat as MetaSave['missions'][number]['stat'], text: item.text, goal, have };
     });
@@ -149,8 +151,10 @@ const applySettings = (): void => {
 applySettings();
 
 const panel = $('panel');
-addSection(panel, 'Sim (tuning.json)', 'surfrun.tuning', DEFAULT_TUNING, liveTuning);
-addSection(panel, 'Camera', 'surfrun.view', DEFAULT_VIEW, viewTuning);
+if (!__PORTAL_BUILD__) {
+  addSection(panel, 'Sim (tuning.json)', 'surfrun.tuning', DEFAULT_TUNING, liveTuning);
+  addSection(panel, 'Camera', 'surfrun.view', DEFAULT_VIEW, viewTuning);
+}
 
 // --- run state ----------------------------------------------------------------
 type Phase = 'menu' | 'run' | 'replay' | 'pause' | 'over' | 'offer';
