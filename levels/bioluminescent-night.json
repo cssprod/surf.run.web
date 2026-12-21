@@ -1,366 +1,2081 @@
-{"format":2,"id":"bioluminescent-night","name":"Bioluminescent Night","sky":"#050a1c","water":"#0c3f6b","dark":true,"chunks":[
-    {"id":"night-glow","length":160,"waveSpeed":12.5,"items":[
-      {"t":"dollar","s":20,"x":0.054},
-      {"t":"dollar","s":23,"x":0.083,"add":true},
-      {"t":"dollar","s":26,"x":0.111},
-      {"t":"dollar","s":29,"x":0.174,"add":true},
-      {"t":"dollar","s":32,"x":0.237},
-      {"t":"dollar","s":35,"x":0.325,"add":true},
-      {"t":"dollar","s":38,"x":0.413},
-      {"t":"dollar","s":40,"x":0,"add":true},
-      {"t":"dollar","s":41,"x":0.442,"add":true},
-      {"t":"dollar","s":44,"x":0.47},
-      {"t":"dollar","s":47,"x":0.377,"add":true},
-      {"t":"dollar","s":50,"x":0.284},
-      {"t":"dollar","s":53,"x":0.215,"add":true},
-      {"t":"dollar","s":56,"x":0.147},
-      {"t":"dollar","s":59,"x":0.104,"add":true},
-      {"t":"dollar","s":62,"x":0.061},
-      {"t":"dollar","s":65,"x":-0.009,"add":true},
-      {"t":"dollar","s":68,"x":-0.079},
-      {"t":"rock","s":70,"x":0.118},
-      {"t":"dollar","s":71,"x":-0.136,"add":true},
-      {"t":"dollar","s":74,"x":-0.194},
-      {"t":"dollar","s":77,"x":-0.257,"add":true},
-      {"t":"dollar","s":80,"x":-0.32},
-      {"t":"dollar","s":83,"x":-0.406,"add":true},
-      {"t":"dollar","s":86,"x":-0.492},
-      {"t":"dollar","s":88,"x":0,"add":true},
-      {"t":"dollar","s":89,"x":-0.406,"add":true},
-      {"t":"dollar","s":92,"x":-0.32},
-      {"t":"jelly","s":95,"x":-1,"air":true},
-      {"t":"dollar","s":95,"x":-0.257,"add":true},
-      {"t":"dollar","s":98,"x":-0.194},
-      {"t":"dollar","s":101,"x":-0.136,"add":true},
-      {"t":"dollar","s":104,"x":-0.079},
-      {"t":"dollar","s":107,"x":-0.07,"add":true},
-      {"t":"dollar","s":110,"x":-0.061},
-      {"t":"dollar","s":113,"x":0.043,"add":true},
-      {"t":"rock","s":115,"x":-0.235},
-      {"t":"dollar","s":116,"x":0.147},
-      {"t":"rock","s":118,"x":-0.118},
-      {"t":"coral","s":118.75,"x":0.445,"add":true},
-      {"t":"coral","s":118.75,"x":0.58,"add":true},
-      {"t":"coral","s":118.75,"x":0.716,"add":true},
-      {"t":"coral","s":118.75,"x":0.851,"add":true},
-      {"t":"dollar","s":119,"x":0.215,"add":true},
-      {"t":"dollar","s":122,"x":0.284},
-      {"t":"dollar","s":125,"x":0.377,"add":true},
-      {"t":"dollar","s":128,"x":0.47},
-      {"t":"dollar","s":128,"x":0,"add":true},
-      {"t":"dollar","s":131,"x":0.442,"add":true},
-      {"t":"dollar","s":131.5,"x":-0.34,"add":true},
-      {"t":"dollar","s":134,"x":0.413},
-      {"t":"dollar","s":135.5,"x":-0.472,"add":true},
-      {"t":"dollar","s":136,"x":0,"add":true},
-      {"t":"dollar","s":137,"x":0.325,"add":true},
-      {"t":"dollar","s":139.5,"x":-0.604,"add":true},
-      {"t":"dollar","s":140,"x":0.237},
-      {"t":"dollar","s":143,"x":0.174,"add":true},
-      {"t":"dollar","s":143.5,"x":-0.736,"add":true},
-      {"t":"dollar","s":146,"x":0.111},
-      {"t":"dollar","s":147.5,"x":-0.868,"add":true},
-      {"t":"dollar","s":151.5,"x":-1,"add":true},
-      {"t":"dollar","s":152.793,"x":-0.978,"air":true,"h":1.13,"add":true},
-      {"t":"dollar","s":156.025,"x":-0.955,"air":true,"h":2.63,"add":true},
-      {"t":"dollar","s":159.257,"x":-0.948,"air":true,"h":2.25,"add":true},
-      {"t":"jelly","s":159.5,"x":0,"add":true}
-    ]},
-    {"id":"night-reef","length":200,"waveSpeed":12.5,"items":[
-      {"t":"dollar","s":8,"x":0,"add":true},
-      {"t":"dollar","s":10,"x":-0.481},
-      {"t":"dollar","s":13,"x":-0.571,"add":true},
-      {"t":"dollar","s":16,"x":-0.662},
-      {"t":"dollar","s":16,"x":0,"add":true},
-      {"t":"dollar","s":19,"x":-0.707,"add":true},
-      {"t":"coral","s":20,"x":0},
-      {"t":"dollar","s":22,"x":-0.752},
-      {"t":"dollar","s":24,"x":0,"add":true},
-      {"t":"dollar","s":25,"x":-0.729,"add":true},
-      {"t":"dollar","s":28,"x":-0.707},
-      {"t":"dollar","s":31,"x":-0.622,"add":true},
-      {"t":"coral","s":32,"x":-0.086},
-      {"t":"dollar","s":32,"x":0.118,"add":true},
-      {"t":"dollar","s":34,"x":-0.537},
-      {"t":"dollar","s":37,"x":-0.452,"add":true},
-      {"t":"dollar","s":40,"x":-0.368},
-      {"t":"dollar","s":40,"x":0.118,"add":true},
-      {"t":"dollar","s":43,"x":-0.342,"add":true},
-      {"t":"coral","s":44,"x":-0.118},
-      {"t":"dollar","s":46,"x":-0.316},
-      {"t":"dollar","s":49,"x":-0.342,"add":true},
-      {"t":"kelp","s":50,"x":-0.223},
-      {"t":"dollar","s":52,"x":-0.368},
-      {"t":"coral","s":55,"x":0.95,"add":true},
-      {"t":"coral","s":55,"x":0.646,"add":true},
-      {"t":"dollar","s":55,"x":-0.452,"add":true},
-      {"t":"dollar","s":56,"x":0,"add":true},
-      {"t":"dollar","s":58,"x":-0.537},
-      {"t":"dollar","s":61,"x":-0.622,"add":true},
-      {"t":"dollar","s":64,"x":-0.707},
-      {"t":"dollar","s":64,"x":0,"add":true},
-      {"t":"dollar","s":67,"x":-0.729,"add":true},
-      {"t":"coral","s":68,"x":-0.118},
-      {"t":"dollar","s":70,"x":-0.752},
-      {"t":"pearl","s":70,"x":-0.921,"gem":0},
-      {"t":"dollar","s":72,"x":0,"add":true},
-      {"t":"dollar","s":73,"x":-0.707,"add":true},
-      {"t":"dollar","s":76,"x":-0.662},
-      {"t":"dollar","s":79,"x":-0.571,"add":true},
-      {"t":"coral","s":80,"x":-0.086},
-      {"t":"dollar","s":80,"x":0.118,"add":true},
-      {"t":"dollar","s":82,"x":-0.481},
-      {"t":"dollar","s":85,"x":-0.407,"add":true},
-      {"t":"dollar","s":88,"x":-0.334},
-      {"t":"dollar","s":88,"x":0.118,"add":true},
-      {"t":"dollar","s":91,"x":-0.327,"add":true},
-      {"t":"coral","s":92,"x":0.235},
-      {"t":"dollar","s":94,"x":-0.32},
-      {"t":"kelp","s":96,"x":-0.223},
-      {"t":"dollar","s":97,"x":-0.372,"add":true},
-      {"t":"dollar","s":100,"x":-0.425},
-      {"t":"dollar","s":103,"x":-0.515,"add":true},
-      {"t":"dollar","s":104,"x":0,"add":true},
-      {"t":"dollar","s":106,"x":-0.605},
-      {"t":"dollar","s":109,"x":-0.667,"add":true},
-      {"t":"ramp","s":110.857,"x":0.235,"add":true},
-      {"t":"dollar","s":112,"x":-0.729},
-      {"t":"dollar","s":112.861,"x":0.235,"air":true,"h":1.88,"add":true},
-      {"t":"dollar","s":114.53,"x":0.235,"air":true,"h":2.97,"add":true},
-      {"t":"dollar","s":115,"x":-0.729,"add":true},
-      {"t":"coral","s":116,"x":0.235},
-      {"t":"coral","s":116,"x":-0.235,"add":true},
-      {"t":"coral","s":116,"x":-0.118,"add":true},
-      {"t":"coral","s":116,"x":0,"add":true},
-      {"t":"coral","s":116,"x":0.118,"add":true},
-      {"t":"dollar","s":116.2,"x":0.235,"air":true,"h":3.5,"add":true},
-      {"t":"dollar","s":117.87,"x":0.235,"air":true,"h":3.6,"add":true},
-      {"t":"dollar","s":118,"x":-0.729},
-      {"t":"dollar","s":119.539,"x":0.235,"air":true,"h":3.25,"add":true},
-      {"t":"dollar","s":121,"x":-0.667,"add":true},
-      {"t":"dollar","s":124,"x":-0.605},
-      {"t":"dollar","s":127,"x":-0.515,"add":true},
-      {"t":"coral","s":128,"x":-0.086},
-      {"t":"dollar","s":128,"x":0.118,"add":true},
-      {"t":"dollar","s":130,"x":-0.425},
-      {"t":"dollar","s":133,"x":-0.372,"add":true},
-      {"t":"dollar","s":136,"x":-0.32},
-      {"t":"dollar","s":139,"x":-0.327,"add":true},
-      {"t":"coral","s":140,"x":0.235},
-      {"t":"pearl","s":140,"x":-0.921,"gem":1},
-      {"t":"kelp","s":142,"x":-0.223},
-      {"t":"dollar","s":142,"x":-0.334},
-      {"t":"dollar","s":144,"x":0,"add":true},
-      {"t":"dollar","s":145,"x":-0.407,"add":true},
-      {"t":"dollar","s":148,"x":-0.481},
-      {"t":"dollar","s":151,"x":-0.571,"add":true},
-      {"t":"dollar","s":152,"x":0,"add":true},
-      {"t":"dollar","s":154,"x":-0.662},
-      {"t":"dollar","s":157,"x":-0.707,"add":true},
-      {"t":"dollar","s":160,"x":-0.752},
-      {"t":"dollar","s":160,"x":0,"add":true},
-      {"t":"dollar","s":163,"x":-0.729,"add":true},
-      {"t":"coral","s":164,"x":-0.118},
-      {"t":"dollar","s":166,"x":-0.707},
-      {"t":"dollar","s":168,"x":0,"add":true},
-      {"t":"dollar","s":169,"x":-0.622,"add":true},
-      {"t":"dollar","s":172,"x":-0.537},
-      {"t":"dollar","s":175,"x":-0.452,"add":true},
-      {"t":"coral","s":176,"x":-0.086},
-      {"t":"dollar","s":176,"x":0.118,"add":true},
-      {"t":"dollar","s":178,"x":-0.368},
-      {"t":"dollar","s":181,"x":-0.342,"add":true},
-      {"t":"dollar","s":184,"x":-0.316},
-      {"t":"coral","s":186.25,"x":-0.445,"add":true},
-      {"t":"coral","s":186.25,"x":-0.58,"add":true},
-      {"t":"coral","s":186.25,"x":-0.716,"add":true},
-      {"t":"coral","s":186.25,"x":-0.851,"add":true},
-      {"t":"dollar","s":187,"x":-0.342,"add":true},
-      {"t":"coral","s":188,"x":0.235},
-      {"t":"kelp","s":188,"x":-0.223},
-      {"t":"dollar","s":190,"x":-0.368},
-      {"t":"dollar","s":192,"x":0,"add":true}
-    ]},
-    {"id":"night-swarm","length":190,"waveSpeed":12.5,"items":[
-      {"t":"dollar","s":8,"x":0.251},
-      {"t":"jetski","s":10.667,"x":-0.323,"leap":false,"add":true},
-      {"t":"dollar","s":11.5,"x":0.287,"add":true},
-      {"t":"dollar","s":15,"x":0.323},
-      {"t":"dollar","s":18.5,"x":0.43,"add":true},
-      {"t":"dollar","s":22,"x":0.537},
-      {"t":"dollar","s":24,"x":0,"add":true},
-      {"t":"dollar","s":25.5,"x":0.65,"add":true},
-      {"t":"dollar","s":29,"x":0.763},
-      {"t":"dollar","s":32.5,"x":0.87,"add":true},
-      {"t":"ramp","s":34.857,"x":0,"add":true},
-      {"t":"dollar","s":36,"x":0.977},
-      {"t":"dollar","s":36.925,"x":0,"air":true,"h":1.88,"add":true},
-      {"t":"dollar","s":38.648,"x":0,"air":true,"h":2.97,"add":true},
-      {"t":"rock","s":40,"x":0},
-      {"t":"rock","s":40,"x":-0.235,"add":true},
-      {"t":"rock","s":40,"x":-0.118,"add":true},
-      {"t":"rock","s":40,"x":0.118,"add":true},
-      {"t":"rock","s":40,"x":0.235,"add":true},
-      {"t":"dollar","s":40.371,"x":0,"air":true,"h":3.5,"add":true},
-      {"t":"dollar","s":42.094,"x":0,"air":true,"h":3.6,"add":true},
-      {"t":"dollar","s":43.818,"x":0,"air":true,"h":3.25,"add":true},
-      {"t":"jelly","s":55,"x":-1,"air":true},
-      {"t":"dollar","s":66,"x":-0.978,"air":true,"h":1.13},
-      {"t":"dollar","s":71,"x":-0.951,"air":true,"h":2.68},
-      {"t":"rock","s":75,"x":0.235},
-      {"t":"dollar","s":76,"x":-0.947,"air":true,"h":0.21},
-      {"t":"dollar","s":81,"x":-0.946,"air":true,"h":0},
-      {"t":"wax","s":96,"x":0.571},
-      {"t":"jelly","s":96,"x":0,"add":true},
-      {"t":"dollar","s":96,"x":-0.118,"add":true},
-      {"t":"rock","s":110,"x":0.235},
-      {"t":"jelly","s":118,"x":-1,"air":true},
-      {"t":"dollar","s":128,"x":-0.978,"air":true,"h":1.13},
-      {"t":"dollar","s":133,"x":-0.951,"air":true,"h":2.7},
-      {"t":"dollar","s":138,"x":-0.947,"air":true,"h":0.6},
-      {"t":"dollar","s":143,"x":-0.946,"air":true,"h":0},
-      {"t":"rock","s":145,"x":0.118},
-      {"t":"dollar","s":152,"x":0,"add":true},
-      {"t":"wax","s":158,"x":0.571},
-      {"t":"dollar","s":160,"x":0,"add":true},
-      {"t":"dollar","s":160.5,"x":-0.34,"add":true},
-      {"t":"dollar","s":164.5,"x":-0.472,"add":true},
-      {"t":"dollar","s":168.5,"x":-0.604,"add":true},
-      {"t":"jelly","s":172,"x":1,"air":true},
-      {"t":"dollar","s":172.5,"x":-0.736,"add":true},
-      {"t":"dollar","s":176.5,"x":-0.868,"add":true},
-      {"t":"rock","s":180,"x":0},
-      {"t":"dollar","s":180.5,"x":-1,"add":true},
-      {"t":"dollar","s":181.921,"x":-0.978,"air":true,"h":1.13,"add":true},
-      {"t":"pearl","s":185.475,"x":-0.955,"air":true,"h":2.63,"gem":5,"add":true},
-      {"t":"dollar","s":189.029,"x":-0.948,"air":true,"h":2.25,"add":true}
-    ]},
-    {"id":"night-close","length":210,"waveSpeed":12.5,"closeOut":[85,170],"items":[
-      {"t":"jetski","s":15.333,"x":0,"leap":true,"add":true},
-      {"t":"dollar","s":20,"x":-0.129},
-      {"t":"dollar","s":23.5,"x":-0.14,"add":true},
-      {"t":"dollar","s":27,"x":-0.151},
-      {"t":"coral","s":30,"x":0},
-      {"t":"dollar","s":30.5,"x":-0.16,"add":true},
-      {"t":"dollar","s":34,"x":-0.169},
-      {"t":"dollar","s":37.5,"x":-0.179,"add":true},
-      {"t":"coral","s":40,"x":-0.95,"add":true},
-      {"t":"dollar","s":41,"x":-0.19},
-      {"t":"coral","s":43.75,"x":0.445,"add":true},
-      {"t":"coral","s":43.75,"x":0.58,"add":true},
-      {"t":"coral","s":43.75,"x":0.716,"add":true},
-      {"t":"coral","s":43.75,"x":0.851,"add":true},
-      {"t":"dollar","s":44.5,"x":-0.199,"add":true},
-      {"t":"dollar","s":48,"x":-0.208},
-      {"t":"dollar","s":51.5,"x":-0.219,"add":true},
-      {"t":"dollar","s":55,"x":-0.23},
-      {"t":"nitro","s":60,"x":-0.215},
-      {"t":"coral","s":64,"x":0.235},
-      {"t":"dollar","s":90,"x":0.502},
-      {"t":"dollar","s":93.5,"x":0.658,"add":true},
-      {"t":"kelp","s":95,"x":0.118},
-      {"t":"dollar","s":97,"x":0.835},
-      {"t":"coral","s":98,"x":0},
-      {"t":"dollar","s":100.5,"x":-0.983,"add":true},
-      {"t":"dollar","s":104,"x":-0.771},
-      {"t":"dollar","s":107.5,"x":-0.515,"add":true},
-      {"t":"dollar","s":111,"x":-0.264},
-      {"t":"dollar","s":114.5,"x":-0.026,"add":true},
-      {"t":"dollar","s":118,"x":0.195},
-      {"t":"kelp","s":119,"x":0.144},
-      {"t":"dollar","s":121.5,"x":0.371,"add":true},
-      {"t":"dollar","s":125,"x":0.533},
-      {"t":"dollar","s":128.5,"x":0.704,"add":true},
-      {"t":"dollar","s":132,"x":0.872},
-      {"t":"coral","s":132,"x":0},
-      {"t":"dollar","s":135.5,"x":-0.94,"add":true},
-      {"t":"dollar","s":139,"x":-0.722},
-      {"t":"dollar","s":142.5,"x":-0.479,"add":true},
-      {"t":"kelp","s":143,"x":0.144},
-      {"t":"dollar","s":146,"x":-0.229},
-      {"t":"dollar","s":149.5,"x":0.006,"add":true},
-      {"t":"dollar","s":153,"x":0.209},
-      {"t":"dollar","s":156.5,"x":0.384,"add":true},
-      {"t":"dollar","s":160,"x":0.545},
-      {"t":"dollar","s":163.5,"x":0.705,"add":true},
-      {"t":"coral","s":166,"x":-0.118},
-      {"t":"dollar","s":167,"x":0.873,"add":true},
-      {"t":"pearl","s":185,"x":-0.921,"gem":2},
-      {"t":"pearl","s":198,"x":0.921,"gem":3},
-      {"t":"coral","s":200,"x":-0.118},
-      {"t":"dollar","s":200,"x":0,"add":true}
-    ]},
-    {"id":"night-run","length":190,"waveSpeed":13,"items":[
-      {"t":"ramp","s":5.524,"x":0,"add":true},
-      {"t":"dollar","s":7.86,"x":0,"air":true,"h":1.88,"add":true},
-      {"t":"dollar","s":9.806,"x":0,"air":true,"h":2.97,"add":true},
-      {"t":"jelly","s":10.5,"x":0,"add":true},
-      {"t":"rock","s":10.667,"x":-0.235,"add":true},
-      {"t":"rock","s":10.667,"x":-0.118,"add":true},
-      {"t":"rock","s":10.667,"x":0,"add":true},
-      {"t":"rock","s":10.667,"x":0.118,"add":true},
-      {"t":"rock","s":10.667,"x":0.235,"add":true},
-      {"t":"dollar","s":11.753,"x":0,"air":true,"h":3.5,"add":true},
-      {"t":"dollar","s":13.699,"x":0,"air":true,"h":3.6,"add":true},
-      {"t":"foil","s":14,"x":0.215},
-      {"t":"dollar","s":15.645,"x":0,"air":true,"h":3.25,"add":true},
-      {"t":"dollar","s":32,"x":0.022},
-      {"t":"coral","s":34,"x":0.022},
-      {"t":"dollar","s":37,"x":0.022},
-      {"t":"dollar","s":39.5,"x":0.022,"add":true},
-      {"t":"dollar","s":42,"x":0.022},
-      {"t":"coral","s":47,"x":0.022},
-      {"t":"dollar","s":47,"x":0.022},
-      {"t":"dollar","s":52,"x":0.022},
-      {"t":"dollar","s":54.5,"x":0.022,"add":true},
-      {"t":"dollar","s":57,"x":0.022},
-      {"t":"coral","s":60,"x":0.022},
-      {"t":"dollar","s":62,"x":0.022},
-      {"t":"dollar","s":64.5,"x":0.022,"add":true},
-      {"t":"dollar","s":67,"x":0.022},
-      {"t":"dollar","s":69.5,"x":0.022,"add":true},
-      {"t":"coral","s":71.25,"x":-0.445,"add":true},
-      {"t":"coral","s":71.25,"x":-0.58,"add":true},
-      {"t":"coral","s":71.25,"x":-0.716,"add":true},
-      {"t":"coral","s":71.25,"x":-0.851,"add":true},
-      {"t":"dollar","s":72,"x":0.022},
-      {"t":"coral","s":73,"x":0.022},
-      {"t":"dollar","s":77,"x":0.022},
-      {"t":"dollar","s":79.5,"x":0.022,"add":true},
-      {"t":"dollar","s":82,"x":0.022},
-      {"t":"coral","s":86,"x":0.022},
-      {"t":"dollar","s":87,"x":0.022},
-      {"t":"dollar","s":89.5,"x":0.022,"add":true},
-      {"t":"dollar","s":92,"x":0.022},
-      {"t":"dollar","s":94.5,"x":0.022,"add":true},
-      {"t":"dollar","s":97,"x":0.022},
-      {"t":"coral","s":99,"x":0.022},
-      {"t":"dollar","s":115,"x":-0.108},
-      {"t":"dollar","s":118,"x":-0.124,"add":true},
-      {"t":"dollar","s":121,"x":-0.14},
-      {"t":"dollar","s":124,"x":-0.179,"add":true},
-      {"t":"dollar","s":127,"x":-0.219},
-      {"t":"dollar","s":130,"x":-0.269,"add":true},
-      {"t":"dollar","s":133,"x":-0.32},
-      {"t":"surfer","s":135,"x":-0.251},
-      {"t":"dollar","s":136,"x":-0.44,"add":true},
-      {"t":"dollar","s":139,"x":-0.56},
-      {"t":"dollar","s":142,"x":-0.611,"add":true},
-      {"t":"dollar","s":144,"x":0,"add":true},
-      {"t":"dollar","s":145,"x":-0.662},
-      {"t":"dollar","s":148,"x":-0.611,"add":true},
-      {"t":"dollar","s":151,"x":-0.56},
-      {"t":"dollar","s":152,"x":0,"add":true},
-      {"t":"dollar","s":154,"x":-0.44,"add":true},
-      {"t":"dollar","s":157,"x":-0.32},
-      {"t":"rock","s":160,"x":0},
-      {"t":"dollar","s":160,"x":-0.269,"add":true},
-      {"t":"dollar","s":163,"x":-0.219},
-      {"t":"dollar","s":166,"x":-0.179,"add":true},
-      {"t":"dollar","s":169,"x":-0.14},
-      {"t":"dollar","s":172,"x":-0.124,"add":true},
-      {"t":"dollar","s":175,"x":-0.108},
-      {"t":"pearl","s":182,"x":0.921,"gem":4},
-      {"t":"dollar","s":184,"x":0,"add":true}
-    ]}
-]}
+{
+  "format": 2,
+  "id": "bioluminescent-night",
+  "name": "Bioluminescent Night",
+  "sky": "#050a1c",
+  "water": "#0c3f6b",
+  "dark": true,
+  "chunks": [
+    {
+      "id": "night-glow",
+      "length": 160,
+      "waveSpeed": 12.5,
+      "items": [
+        {
+          "t": "dollar",
+          "s": 20,
+          "x": 0.054
+        },
+        {
+          "t": "dollar",
+          "s": 23,
+          "x": 0.083,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 26,
+          "x": 0.111
+        },
+        {
+          "t": "dollar",
+          "s": 29,
+          "x": 0.174,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 32,
+          "x": 0.237
+        },
+        {
+          "t": "dollar",
+          "s": 35,
+          "x": 0.325,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 38,
+          "x": 0.413
+        },
+        {
+          "t": "dollar",
+          "s": 40,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 41,
+          "x": 0.442,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 44,
+          "x": 0.47
+        },
+        {
+          "t": "dollar",
+          "s": 47,
+          "x": 0.377,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 50,
+          "x": 0.284
+        },
+        {
+          "t": "dollar",
+          "s": 53,
+          "x": 0.215,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 56,
+          "x": 0.147
+        },
+        {
+          "t": "dollar",
+          "s": 59,
+          "x": 0.104,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 62,
+          "x": 0.061
+        },
+        {
+          "t": "dollar",
+          "s": 65,
+          "x": -0.009,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 68,
+          "x": -0.079
+        },
+        {
+          "t": "rock",
+          "s": 70,
+          "x": 0.118
+        },
+        {
+          "t": "dollar",
+          "s": 71,
+          "x": -0.136,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 74,
+          "x": -0.194
+        },
+        {
+          "t": "dollar",
+          "s": 77,
+          "x": -0.257,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 80,
+          "x": -0.32
+        },
+        {
+          "t": "dollar",
+          "s": 83,
+          "x": -0.406,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 86,
+          "x": -0.492
+        },
+        {
+          "t": "dollar",
+          "s": 88,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 89,
+          "x": -0.406,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 92,
+          "x": -0.32
+        },
+        {
+          "t": "jelly",
+          "s": 95,
+          "x": -1,
+          "air": true
+        },
+        {
+          "t": "dollar",
+          "s": 95,
+          "x": -0.257,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 98,
+          "x": -0.194
+        },
+        {
+          "t": "dollar",
+          "s": 101,
+          "x": -0.136,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 104,
+          "x": -0.079
+        },
+        {
+          "t": "dollar",
+          "s": 107,
+          "x": -0.07,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 110,
+          "x": -0.061
+        },
+        {
+          "t": "dollar",
+          "s": 113,
+          "x": 0.043,
+          "add": true
+        },
+        {
+          "t": "rock",
+          "s": 115,
+          "x": -0.235
+        },
+        {
+          "t": "dollar",
+          "s": 116,
+          "x": 0.147
+        },
+        {
+          "t": "rock",
+          "s": 118,
+          "x": -0.118
+        },
+        {
+          "t": "coral",
+          "s": 118.75,
+          "x": 0.445,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 118.75,
+          "x": 0.58,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 118.75,
+          "x": 0.716,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 118.75,
+          "x": 0.851,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 119,
+          "x": 0.215,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 122,
+          "x": 0.284
+        },
+        {
+          "t": "dollar",
+          "s": 125,
+          "x": 0.377,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 128,
+          "x": 0.47
+        },
+        {
+          "t": "dollar",
+          "s": 128,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 131,
+          "x": 0.442,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 131.5,
+          "x": -0.34,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 134,
+          "x": 0.413
+        },
+        {
+          "t": "dollar",
+          "s": 135.5,
+          "x": -0.472,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 136,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 137,
+          "x": 0.325,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 139.5,
+          "x": -0.604,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 140,
+          "x": 0.237
+        },
+        {
+          "t": "dollar",
+          "s": 143,
+          "x": 0.174,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 143.5,
+          "x": -0.736,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 146,
+          "x": 0.111
+        },
+        {
+          "t": "dollar",
+          "s": 147.5,
+          "x": -0.868,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 151.5,
+          "x": -1,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 152.793,
+          "x": -0.978,
+          "air": true,
+          "h": 1.13,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 156.025,
+          "x": -0.955,
+          "air": true,
+          "h": 2.63,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 159.257,
+          "x": -0.948,
+          "air": true,
+          "h": 2.25,
+          "add": true
+        },
+        {
+          "t": "jelly",
+          "s": 159.5,
+          "x": 0,
+          "add": true
+        }
+      ]
+    },
+    {
+      "id": "night-reef",
+      "length": 200,
+      "waveSpeed": 12.5,
+      "items": [
+        {
+          "t": "dollar",
+          "s": 8,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 10,
+          "x": -0.481
+        },
+        {
+          "t": "dollar",
+          "s": 13,
+          "x": -0.571,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 16,
+          "x": -0.662
+        },
+        {
+          "t": "dollar",
+          "s": 16,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 19,
+          "x": -0.707,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 20,
+          "x": 0
+        },
+        {
+          "t": "dollar",
+          "s": 22,
+          "x": -0.752
+        },
+        {
+          "t": "dollar",
+          "s": 24,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 25,
+          "x": -0.729,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 28,
+          "x": -0.707
+        },
+        {
+          "t": "dollar",
+          "s": 31,
+          "x": -0.622,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 32,
+          "x": -0.086
+        },
+        {
+          "t": "dollar",
+          "s": 32,
+          "x": 0.118,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 34,
+          "x": -0.537
+        },
+        {
+          "t": "dollar",
+          "s": 37,
+          "x": -0.452,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 40,
+          "x": -0.368
+        },
+        {
+          "t": "dollar",
+          "s": 40,
+          "x": 0.118,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 43,
+          "x": -0.342,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 44,
+          "x": -0.118
+        },
+        {
+          "t": "dollar",
+          "s": 46,
+          "x": -0.316
+        },
+        {
+          "t": "dollar",
+          "s": 49,
+          "x": -0.342,
+          "add": true
+        },
+        {
+          "t": "kelp",
+          "s": 50,
+          "x": -0.223
+        },
+        {
+          "t": "dollar",
+          "s": 52,
+          "x": -0.368
+        },
+        {
+          "t": "coral",
+          "s": 55,
+          "x": 0.95,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 55,
+          "x": 0.646,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 55,
+          "x": -0.452,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 56,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 58,
+          "x": -0.537
+        },
+        {
+          "t": "dollar",
+          "s": 61,
+          "x": -0.622,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 64,
+          "x": -0.707
+        },
+        {
+          "t": "dollar",
+          "s": 64,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 67,
+          "x": -0.729,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 68,
+          "x": -0.118
+        },
+        {
+          "t": "dollar",
+          "s": 70,
+          "x": -0.752
+        },
+        {
+          "t": "pearl",
+          "s": 70,
+          "x": -0.921,
+          "gem": 0
+        },
+        {
+          "t": "dollar",
+          "s": 72,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 73,
+          "x": -0.707,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 76,
+          "x": -0.662
+        },
+        {
+          "t": "dollar",
+          "s": 79,
+          "x": -0.571,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 80,
+          "x": -0.086
+        },
+        {
+          "t": "dollar",
+          "s": 80,
+          "x": 0.118,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 82,
+          "x": -0.481
+        },
+        {
+          "t": "dollar",
+          "s": 85,
+          "x": -0.407,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 88,
+          "x": -0.334
+        },
+        {
+          "t": "dollar",
+          "s": 88,
+          "x": 0.118,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 91,
+          "x": -0.327,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 92,
+          "x": 0.235
+        },
+        {
+          "t": "dollar",
+          "s": 94,
+          "x": -0.32
+        },
+        {
+          "t": "kelp",
+          "s": 96,
+          "x": -0.223
+        },
+        {
+          "t": "dollar",
+          "s": 97,
+          "x": -0.372,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 100,
+          "x": -0.425
+        },
+        {
+          "t": "dollar",
+          "s": 103,
+          "x": -0.515,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 104,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 106,
+          "x": -0.605
+        },
+        {
+          "t": "dollar",
+          "s": 109,
+          "x": -0.667,
+          "add": true
+        },
+        {
+          "t": "ramp",
+          "s": 110.857,
+          "x": 0.235,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 112,
+          "x": -0.729
+        },
+        {
+          "t": "dollar",
+          "s": 112.861,
+          "x": 0.235,
+          "air": true,
+          "h": 1.88,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 114.53,
+          "x": 0.235,
+          "air": true,
+          "h": 2.97,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 115,
+          "x": -0.729,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 116,
+          "x": 0.235
+        },
+        {
+          "t": "coral",
+          "s": 116,
+          "x": -0.235,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 116,
+          "x": -0.118,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 116,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 116,
+          "x": 0.118,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 116.2,
+          "x": 0.235,
+          "air": true,
+          "h": 3.5,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 117.87,
+          "x": 0.235,
+          "air": true,
+          "h": 3.6,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 118,
+          "x": -0.729
+        },
+        {
+          "t": "dollar",
+          "s": 119.539,
+          "x": 0.235,
+          "air": true,
+          "h": 3.25,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 121,
+          "x": -0.667,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 124,
+          "x": -0.605
+        },
+        {
+          "t": "dollar",
+          "s": 127,
+          "x": -0.515,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 128,
+          "x": -0.086
+        },
+        {
+          "t": "dollar",
+          "s": 128,
+          "x": 0.118,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 130,
+          "x": -0.425
+        },
+        {
+          "t": "dollar",
+          "s": 133,
+          "x": -0.372,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 136,
+          "x": -0.32
+        },
+        {
+          "t": "dollar",
+          "s": 139,
+          "x": -0.327,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 140,
+          "x": 0.235
+        },
+        {
+          "t": "pearl",
+          "s": 140,
+          "x": -0.921,
+          "gem": 1
+        },
+        {
+          "t": "kelp",
+          "s": 142,
+          "x": -0.223
+        },
+        {
+          "t": "dollar",
+          "s": 142,
+          "x": -0.334
+        },
+        {
+          "t": "dollar",
+          "s": 144,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 145,
+          "x": -0.407,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 148,
+          "x": -0.481
+        },
+        {
+          "t": "dollar",
+          "s": 151,
+          "x": -0.571,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 152,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 154,
+          "x": -0.662
+        },
+        {
+          "t": "dollar",
+          "s": 157,
+          "x": -0.707,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 160,
+          "x": -0.752
+        },
+        {
+          "t": "dollar",
+          "s": 160,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 163,
+          "x": -0.729,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 164,
+          "x": -0.118
+        },
+        {
+          "t": "dollar",
+          "s": 166,
+          "x": -0.707
+        },
+        {
+          "t": "dollar",
+          "s": 168,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 169,
+          "x": -0.622,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 172,
+          "x": -0.537
+        },
+        {
+          "t": "dollar",
+          "s": 175,
+          "x": -0.452,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 176,
+          "x": -0.086
+        },
+        {
+          "t": "dollar",
+          "s": 176,
+          "x": 0.118,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 178,
+          "x": -0.368
+        },
+        {
+          "t": "dollar",
+          "s": 181,
+          "x": -0.342,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 184,
+          "x": -0.316
+        },
+        {
+          "t": "coral",
+          "s": 186.25,
+          "x": -0.445,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 186.25,
+          "x": -0.58,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 186.25,
+          "x": -0.716,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 186.25,
+          "x": -0.851,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 187,
+          "x": -0.342,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 188,
+          "x": 0.235
+        },
+        {
+          "t": "kelp",
+          "s": 188,
+          "x": -0.223
+        },
+        {
+          "t": "dollar",
+          "s": 190,
+          "x": -0.368
+        },
+        {
+          "t": "dollar",
+          "s": 192,
+          "x": 0,
+          "add": true
+        }
+      ]
+    },
+    {
+      "id": "night-swarm",
+      "length": 190,
+      "waveSpeed": 12.5,
+      "items": [
+        {
+          "t": "dollar",
+          "s": 8,
+          "x": 0.251
+        },
+        {
+          "t": "jetski",
+          "s": 10.667,
+          "x": -0.323,
+          "leap": false,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 11.5,
+          "x": 0.287,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 15,
+          "x": 0.323
+        },
+        {
+          "t": "dollar",
+          "s": 18.5,
+          "x": 0.43,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 22,
+          "x": 0.537
+        },
+        {
+          "t": "dollar",
+          "s": 24,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 25.5,
+          "x": 0.65,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 29,
+          "x": 0.763
+        },
+        {
+          "t": "dollar",
+          "s": 32.5,
+          "x": 0.87,
+          "add": true
+        },
+        {
+          "t": "ramp",
+          "s": 34.857,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 36,
+          "x": 0.977
+        },
+        {
+          "t": "dollar",
+          "s": 36.925,
+          "x": 0,
+          "air": true,
+          "h": 1.88,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 38.648,
+          "x": 0,
+          "air": true,
+          "h": 2.97,
+          "add": true
+        },
+        {
+          "t": "rock",
+          "s": 40,
+          "x": 0
+        },
+        {
+          "t": "rock",
+          "s": 40,
+          "x": -0.235,
+          "add": true
+        },
+        {
+          "t": "rock",
+          "s": 40,
+          "x": -0.118,
+          "add": true
+        },
+        {
+          "t": "rock",
+          "s": 40,
+          "x": 0.118,
+          "add": true
+        },
+        {
+          "t": "rock",
+          "s": 40,
+          "x": 0.235,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 40.371,
+          "x": 0,
+          "air": true,
+          "h": 3.5,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 42.094,
+          "x": 0,
+          "air": true,
+          "h": 3.6,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 43.818,
+          "x": 0,
+          "air": true,
+          "h": 3.25,
+          "add": true
+        },
+        {
+          "t": "jelly",
+          "s": 55,
+          "x": -1,
+          "air": true
+        },
+        {
+          "t": "dollar",
+          "s": 66,
+          "x": -0.978,
+          "air": true,
+          "h": 1.13
+        },
+        {
+          "t": "dollar",
+          "s": 71,
+          "x": -0.951,
+          "air": true,
+          "h": 2.68
+        },
+        {
+          "t": "rock",
+          "s": 75,
+          "x": 0.235
+        },
+        {
+          "t": "dollar",
+          "s": 76,
+          "x": -0.947,
+          "air": true,
+          "h": 0.21
+        },
+        {
+          "t": "dollar",
+          "s": 81,
+          "x": -0.946,
+          "air": true,
+          "h": 0
+        },
+        {
+          "t": "wax",
+          "s": 96,
+          "x": 0.571
+        },
+        {
+          "t": "jelly",
+          "s": 96,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 96,
+          "x": -0.118,
+          "add": true
+        },
+        {
+          "t": "rock",
+          "s": 110,
+          "x": 0.235
+        },
+        {
+          "t": "jelly",
+          "s": 118,
+          "x": -1,
+          "air": true
+        },
+        {
+          "t": "dollar",
+          "s": 128,
+          "x": -0.978,
+          "air": true,
+          "h": 1.13
+        },
+        {
+          "t": "dollar",
+          "s": 133,
+          "x": -0.951,
+          "air": true,
+          "h": 2.7
+        },
+        {
+          "t": "dollar",
+          "s": 138,
+          "x": -0.947,
+          "air": true,
+          "h": 0.6
+        },
+        {
+          "t": "dollar",
+          "s": 143,
+          "x": -0.946,
+          "air": true,
+          "h": 0
+        },
+        {
+          "t": "rock",
+          "s": 145,
+          "x": 0.118
+        },
+        {
+          "t": "dollar",
+          "s": 152,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "wax",
+          "s": 158,
+          "x": 0.571
+        },
+        {
+          "t": "dollar",
+          "s": 160,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 160.5,
+          "x": -0.34,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 164.5,
+          "x": -0.472,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 168.5,
+          "x": -0.604,
+          "add": true
+        },
+        {
+          "t": "jelly",
+          "s": 172,
+          "x": 1,
+          "air": true
+        },
+        {
+          "t": "dollar",
+          "s": 172.5,
+          "x": -0.736,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 176.5,
+          "x": -0.868,
+          "add": true
+        },
+        {
+          "t": "rock",
+          "s": 180,
+          "x": 0
+        },
+        {
+          "t": "dollar",
+          "s": 180.5,
+          "x": -1,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 181.921,
+          "x": -0.978,
+          "air": true,
+          "h": 1.13,
+          "add": true
+        },
+        {
+          "t": "pearl",
+          "s": 185.475,
+          "x": -0.955,
+          "air": true,
+          "h": 2.63,
+          "gem": 5,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 189.029,
+          "x": -0.948,
+          "air": true,
+          "h": 2.25,
+          "add": true
+        }
+      ]
+    },
+    {
+      "id": "night-close",
+      "length": 210,
+      "waveSpeed": 12.5,
+      "closeOut": [
+        85,
+        170
+      ],
+      "items": [
+        {
+          "t": "jetski",
+          "s": 15.333,
+          "x": 0,
+          "leap": true,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 20,
+          "x": -0.129
+        },
+        {
+          "t": "dollar",
+          "s": 23.5,
+          "x": -0.14,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 27,
+          "x": -0.151
+        },
+        {
+          "t": "coral",
+          "s": 30,
+          "x": 0
+        },
+        {
+          "t": "dollar",
+          "s": 30.5,
+          "x": -0.16,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 34,
+          "x": -0.169
+        },
+        {
+          "t": "dollar",
+          "s": 37.5,
+          "x": -0.179,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 40,
+          "x": -0.95,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 41,
+          "x": -0.19
+        },
+        {
+          "t": "coral",
+          "s": 43.75,
+          "x": 0.445,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 43.75,
+          "x": 0.58,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 43.75,
+          "x": 0.716,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 43.75,
+          "x": 0.851,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 44.5,
+          "x": -0.199,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 48,
+          "x": -0.208
+        },
+        {
+          "t": "dollar",
+          "s": 51.5,
+          "x": -0.219,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 55,
+          "x": -0.23
+        },
+        {
+          "t": "nitro",
+          "s": 60,
+          "x": -0.215
+        },
+        {
+          "t": "coral",
+          "s": 64,
+          "x": 0.235
+        },
+        {
+          "t": "dollar",
+          "s": 90,
+          "x": 0.502
+        },
+        {
+          "t": "dollar",
+          "s": 93.5,
+          "x": 0.658,
+          "add": true
+        },
+        {
+          "t": "kelp",
+          "s": 95,
+          "x": 0.118
+        },
+        {
+          "t": "dollar",
+          "s": 97,
+          "x": 0.835
+        },
+        {
+          "t": "coral",
+          "s": 98,
+          "x": 0
+        },
+        {
+          "t": "dollar",
+          "s": 100.5,
+          "x": -0.983,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 104,
+          "x": -0.771
+        },
+        {
+          "t": "dollar",
+          "s": 107.5,
+          "x": -0.515,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 111,
+          "x": -0.264
+        },
+        {
+          "t": "dollar",
+          "s": 114.5,
+          "x": -0.026,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 118,
+          "x": 0.195
+        },
+        {
+          "t": "kelp",
+          "s": 119,
+          "x": 0.144
+        },
+        {
+          "t": "dollar",
+          "s": 121.5,
+          "x": 0.371,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 125,
+          "x": 0.533
+        },
+        {
+          "t": "dollar",
+          "s": 128.5,
+          "x": 0.704,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 132,
+          "x": 0.872
+        },
+        {
+          "t": "coral",
+          "s": 132,
+          "x": 0
+        },
+        {
+          "t": "dollar",
+          "s": 135.5,
+          "x": -0.94,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 139,
+          "x": -0.722
+        },
+        {
+          "t": "dollar",
+          "s": 142.5,
+          "x": -0.479,
+          "add": true
+        },
+        {
+          "t": "kelp",
+          "s": 143,
+          "x": 0.144
+        },
+        {
+          "t": "dollar",
+          "s": 146,
+          "x": -0.229
+        },
+        {
+          "t": "dollar",
+          "s": 149.5,
+          "x": 0.006,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 153,
+          "x": 0.209
+        },
+        {
+          "t": "dollar",
+          "s": 156.5,
+          "x": 0.384,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 160,
+          "x": 0.545
+        },
+        {
+          "t": "dollar",
+          "s": 163.5,
+          "x": 0.705,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 166,
+          "x": -0.118
+        },
+        {
+          "t": "dollar",
+          "s": 167,
+          "x": 0.873,
+          "add": true
+        },
+        {
+          "t": "pearl",
+          "s": 185,
+          "x": -0.921,
+          "gem": 2
+        },
+        {
+          "t": "pearl",
+          "s": 198,
+          "x": 0.921,
+          "gem": 3
+        },
+        {
+          "t": "coral",
+          "s": 200,
+          "x": -0.118
+        },
+        {
+          "t": "dollar",
+          "s": 200,
+          "x": 0,
+          "add": true
+        }
+      ]
+    },
+    {
+      "id": "night-run",
+      "length": 190,
+      "waveSpeed": 13,
+      "items": [
+        {
+          "t": "ramp",
+          "s": 5.524,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 7.86,
+          "x": 0,
+          "air": true,
+          "h": 1.88,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 9.806,
+          "x": 0,
+          "air": true,
+          "h": 2.97,
+          "add": true
+        },
+        {
+          "t": "jelly",
+          "s": 10.5,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "rock",
+          "s": 10.667,
+          "x": -0.235,
+          "add": true
+        },
+        {
+          "t": "rock",
+          "s": 10.667,
+          "x": -0.118,
+          "add": true
+        },
+        {
+          "t": "rock",
+          "s": 10.667,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "rock",
+          "s": 10.667,
+          "x": 0.118,
+          "add": true
+        },
+        {
+          "t": "rock",
+          "s": 10.667,
+          "x": 0.235,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 11.753,
+          "x": 0,
+          "air": true,
+          "h": 3.5,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 13.699,
+          "x": 0,
+          "air": true,
+          "h": 3.6,
+          "add": true
+        },
+        {
+          "t": "foil",
+          "s": 14,
+          "x": 0.215
+        },
+        {
+          "t": "dollar",
+          "s": 15.645,
+          "x": 0,
+          "air": true,
+          "h": 3.25,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 32,
+          "x": 0.022
+        },
+        {
+          "t": "coral",
+          "s": 34,
+          "x": 0.022
+        },
+        {
+          "t": "dollar",
+          "s": 37,
+          "x": 0.022
+        },
+        {
+          "t": "dollar",
+          "s": 39.5,
+          "x": 0.022,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 42,
+          "x": 0.022
+        },
+        {
+          "t": "coral",
+          "s": 47,
+          "x": 0.022
+        },
+        {
+          "t": "dollar",
+          "s": 47,
+          "x": -0.378
+        },
+        {
+          "t": "dollar",
+          "s": 52,
+          "x": 0.022
+        },
+        {
+          "t": "dollar",
+          "s": 54.5,
+          "x": 0.022,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 57,
+          "x": 0.022
+        },
+        {
+          "t": "coral",
+          "s": 60,
+          "x": 0.022
+        },
+        {
+          "t": "dollar",
+          "s": 62,
+          "x": 0.022
+        },
+        {
+          "t": "dollar",
+          "s": 64.5,
+          "x": 0.022,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 67,
+          "x": 0.022
+        },
+        {
+          "t": "dollar",
+          "s": 69.5,
+          "x": 0.022,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 71.25,
+          "x": -0.445,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 71.25,
+          "x": -0.58,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 71.25,
+          "x": -0.716,
+          "add": true
+        },
+        {
+          "t": "coral",
+          "s": 71.25,
+          "x": -0.851,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 72,
+          "x": 0.022
+        },
+        {
+          "t": "coral",
+          "s": 73,
+          "x": 0.022
+        },
+        {
+          "t": "dollar",
+          "s": 77,
+          "x": 0.022
+        },
+        {
+          "t": "dollar",
+          "s": 79.5,
+          "x": 0.022,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 82,
+          "x": 0.022
+        },
+        {
+          "t": "coral",
+          "s": 86,
+          "x": 0.022
+        },
+        {
+          "t": "dollar",
+          "s": 87,
+          "x": 0.022
+        },
+        {
+          "t": "dollar",
+          "s": 89.5,
+          "x": 0.022,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 92,
+          "x": 0.022
+        },
+        {
+          "t": "dollar",
+          "s": 94.5,
+          "x": 0.022,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 97,
+          "x": 0.022
+        },
+        {
+          "t": "coral",
+          "s": 99,
+          "x": 0.022
+        },
+        {
+          "t": "dollar",
+          "s": 115,
+          "x": -0.108
+        },
+        {
+          "t": "dollar",
+          "s": 118,
+          "x": -0.124,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 121,
+          "x": -0.14
+        },
+        {
+          "t": "dollar",
+          "s": 124,
+          "x": -0.179,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 127,
+          "x": -0.219
+        },
+        {
+          "t": "dollar",
+          "s": 130,
+          "x": -0.269,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 133,
+          "x": -0.32
+        },
+        {
+          "t": "surfer",
+          "s": 135,
+          "x": -0.251
+        },
+        {
+          "t": "dollar",
+          "s": 136,
+          "x": -0.44,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 139,
+          "x": -0.56
+        },
+        {
+          "t": "dollar",
+          "s": 142,
+          "x": -0.611,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 144,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 145,
+          "x": -0.662
+        },
+        {
+          "t": "dollar",
+          "s": 148,
+          "x": -0.611,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 151,
+          "x": -0.56
+        },
+        {
+          "t": "dollar",
+          "s": 152,
+          "x": 0,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 154,
+          "x": -0.44,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 157,
+          "x": -0.32
+        },
+        {
+          "t": "rock",
+          "s": 160,
+          "x": 0
+        },
+        {
+          "t": "dollar",
+          "s": 160,
+          "x": -0.269,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 163,
+          "x": -0.219
+        },
+        {
+          "t": "dollar",
+          "s": 166,
+          "x": -0.179,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 169,
+          "x": -0.14
+        },
+        {
+          "t": "dollar",
+          "s": 172,
+          "x": -0.124,
+          "add": true
+        },
+        {
+          "t": "dollar",
+          "s": 175,
+          "x": -0.108
+        },
+        {
+          "t": "pearl",
+          "s": 182,
+          "x": 0.921,
+          "gem": 4
+        },
+        {
+          "t": "dollar",
+          "s": 184,
+          "x": 0,
+          "add": true
+        }
+      ]
+    }
+  ]
+}
