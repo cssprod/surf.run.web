@@ -23,6 +23,22 @@ describe('campaign obstacle and reward patterns', () => {
     expect(overlaps).toEqual([]);
   });
 
+  it('Lava Run breaks up the repeated centre-rock / centre-coin bait line', () => {
+    const level = ALL_LEVELS.find((entry) => entry.id === 'lava-tubes')!;
+    const chunk = level.chunks.find((entry) => entry.id === 'lava-run')!;
+    const legacyCoins = chunk.items.filter((item) =>
+      !item.add && item.t === 'dollar' && item.s >= 28 && item.s <= 88,
+    );
+    expect(legacyCoins).toHaveLength(13);
+    expect(legacyCoins.every((item) => item.x === -0.45)).toBe(true);
+
+    const expectedRocks = new Map([[30, 0.25], [42, -0.25], [54, 0.25], [78, 0.25]]);
+    for (const [s, x] of expectedRocks) {
+      const rock = chunk.items.find((item) => !item.add && item.t === 'rock' && item.s === s);
+      expect(rock?.x, `legacy rock at s=${s}`).toBe(x);
+    }
+  });
+
   it('keeps campaign item positions authored as continuous wave-face coordinates', () => {
     const positions = ALL_LEVELS.flatMap((level) => level.chunks.flatMap((chunk) => chunk.items.map((item) => item.x)));
     expect(positions.length).toBeGreaterThan(0);
