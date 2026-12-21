@@ -10,6 +10,7 @@ import {
 } from '@meta/index';
 import type { SceneExtra } from '../scene/index';
 import { track } from '../track';
+import { portalGameplayStart, portalGameplayStop } from '../platform/crazygames';
 import { app, REPLAY_KEY } from './state';
 import { courseOf, firstState, planRun, type LevelEntry, type RunKind, type RunPlan } from './runplan';
 import type { Fx } from './fx';
@@ -89,6 +90,7 @@ export class Run {
     this.toasts.show(performance.now(), name, this.state.s > 0 ? `Head Start ${Math.round(this.state.s / 1000)} km` : '', PRIO.biome, 'biome');
 
     app.phase = 'run';
+    portalGameplayStart();
     app.router.hide();
     app.audio.setScene('run');
     this.fx.forgetMusic();
@@ -170,6 +172,7 @@ export class Run {
   pause(): void {
     if (app.phase !== 'run') return;
     app.phase = 'pause';
+    portalGameplayStop();
     app.controls.releaseAll();
     this.hud.release();
     app.router.show('pause');
@@ -178,6 +181,7 @@ export class Run {
   resume(): void {
     if (app.phase !== 'pause') return;
     app.phase = 'run';
+    portalGameplayStart();
     this.acc = 0;
     app.controls.releaseAll();
     app.router.hide();
@@ -202,6 +206,7 @@ export class Run {
   // ------------------------------------------------------------ wipeout and revive
 
   private showWipeout(): void {
+    portalGameplayStop();
     app.router.show('wipeout');
   }
 
@@ -218,6 +223,7 @@ export class Run {
     app.store.set(r.save);
     track('revive', { free: r.free, level: this.course.id, dist: Math.floor(this.state.s) });
     app.phase = 'run';
+    portalGameplayStart();
     this.acc = 0;
     app.controls.releaseAll();
     app.controls.requestRevive();
@@ -234,6 +240,7 @@ export class Run {
    * it on its boards, keeps the replay, then shows `next`.
    */
   async finish(next: 'results' | 'retry' | 'menu'): Promise<void> {
+    portalGameplayStop();
     if (!this.settled) {
       this.settled = true;
       if (app.phase === 'over' || app.phase === 'wiped') app.router.hide();
