@@ -623,6 +623,13 @@ const FX: Record<string, Fx> = {
   },
   splash: (a, t) => a.splashAt(t, 1),
   spray: (a, t) => a.noise(t, 0.28, 0.22, { f: 5200, to: 2400, q: 0.7, attack: 0.02 }),
+  clean: (a, t) => {
+    // A light ascending glass-pluck marks a clean landing without competing
+    // with the louder perfect-launch and combo stingers.
+    a.pluck(t, hz(86), 0.22, 0.13);
+    a.pluck(t + 0.075, hz(90), 0.3, 0.12, undefined, 0.2);
+    a.tone(t + 0.14, hz(93), 0.35, 0.055, { type: 'triangle', attack: 0.015, echo: 0.18 });
+  },
   trick: (a, t) => {
     a.pluck(t, hz(86), 0.2, 0.2, undefined, 0.25);
     a.pluck(t + 0.08, hz(93), 0.35, 0.2, undefined, 0.3);
