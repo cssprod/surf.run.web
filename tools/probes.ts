@@ -17,6 +17,7 @@ const level = (id: string, chunks: LevelData['chunks']): LevelData => ({
 /** The probe levels, by id. One chunk of 200 authored metres unless stated. */
 export const PROBE_LEVELS: LevelData[] = [
   level('probe-tube', [{ id: 'tube', length: 200, closeOut: [40, 160], tubeLoops: 1, items: [{ t: 'nitro', s: 42, x: 0, air: true }] }]),
+  level('probe-foil', [{ id: 'foil', length: 200, items: [{ t: 'foil', s: 20, x: 0 }] }]),
   level('probe-wax-rock', [{ id: 'rock', length: 200, items: [{ t: 'wax', s: 20, x: 0 }, { t: 'rock', s: 60, x: 0 }] }]),
   level('probe-wax-tube', [{ id: 'tube', length: 200, closeOut: [40, 160], tubeLoops: 1, items: [{ t: 'wax', s: 20, x: 0 }] }]),
   level('probe-foam', [{ id: 'kelp', length: 200, items: [{ t: 'kelp', s: 20, x: 0 }, { t: 'jelly', s: 40, x: 0 }] }]),
@@ -56,6 +57,12 @@ const end = (states: SimState[]): SimState => states[states.length - 1]!;
 const want = (ok: boolean, msg: string): string => (ok ? '' : msg);
 
 export const PROBES: Probe[] = [
+  {
+    name: 'probe-foil', level: 'probe-foil', tuning: T,
+    about: 'No input: collect a centered hydrofoil pickup and verify the foil timer activates.',
+    bot: () => () => NO_INPUT,
+    check: (ss) => want(end(ss).mode === 'done' && ss.some((s) => s.foilT > 0), 'foil pickup did not activate'),
+  },
   {
     name: 'probe-tube-loop', level: 'probe-tube', tuning: T,
     about: 'Full steer right inside a tube that needs one loop: LOOP, TUBE_OPEN, no close-out, finish.',
