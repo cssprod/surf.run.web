@@ -750,7 +750,7 @@ describe('8 hits, foam, revive', () => {
 // ---------------------------------------------------------------- 9 tricks
 
 describe('9.1 air tricks', () => {
-  const ramp = (t: Tuning = T): Course => one([{ t: 'ramp', s: 30, x: 0 }, { t: 'ramp', s: 140, x: 0 }], {}, t);
+  const ramp = (t: Tuning = T): Course => one([{ t: 'ramp', s: 30, x: 0 }, { t: 'ramp', s: 50, x: 0 }], {}, t);
   const firstLand = (r: Run): SimState => r.states.find((s) => (s.ev & EV.LAND) !== 0)!;
   const landed = { until: (s: SimState) => (s.ev & EV.LAND) !== 0 };
   it('spin held through a whole perfect ramp air = one clean 360, no stumble (the spin guard)', () => {
