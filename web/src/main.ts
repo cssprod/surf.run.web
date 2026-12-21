@@ -20,6 +20,7 @@ import { Store, localKV } from './app/store';
 import { Toasts } from './app/toasts';
 import { runLoading } from './app/screens/loading';
 import { tiltSens } from './app/screens/settings';
+import { initPortal } from './platform/crazygames';
 // the screens register themselves with the router
 import './app/screens/home';
 import './app/screens/levels';
@@ -37,6 +38,9 @@ const $ = (id: string): HTMLElement => document.getElementById(id)!;
 const NOTICE_MS = 2600;
 
 // --- services --------------------------------------------------------------------
+// CrazyGames is optional: its SDK initializes before play, but never blocks
+// the local preview if the portal script is unavailable.
+await initPortal();
 const kv = localKV();
 const randomSeed = (): number => {
   const a = new Uint32Array(1);
