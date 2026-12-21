@@ -52,7 +52,7 @@ export class Fx {
   }
 
   /** One sim tick that advanced. */
-  tick(st: SimState, c: Course, t: Tuning, now: number, context: { board: string; trickLevel: number; kit: string[]; seed: number | null }): void {
+  tick(st: SimState, c: Course, t: Tuning, now: number, context: { board: string; trickLevel: number; grabIndex: number; kit: string[]; seed: number | null }): void {
     const ev = st.ev;
     const a = this.audio;
     const hits = st.hits;
@@ -105,7 +105,7 @@ export class Fx {
           level: c.id, tick: st.tick, label: st.lastLabel,
           points: Math.round(st.lastTrick), combo: st.combo, clean,
           airSeconds: Math.max(0, st.tick - st.launchTick) / t.tickHz,
-          board: context.board, trickLevel: context.trickLevel, kit: context.kit, seed: context.seed,
+          board: context.board, trickLevel: context.trickLevel, grabIndex: context.grabIndex, kit: context.kit, seed: context.seed,
         });
         if (clean) a.play('clean');
         a.play('trick');

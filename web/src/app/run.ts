@@ -98,7 +98,7 @@ export class Run {
     this.fx.forgetMusic();
     track('run_start', {
       level: this.course.id, mode: this.plan.mode, board: this.plan.board, plevel: this.tuning.trickLevel,
-      seed: this.plan.seed, kit: this.plan.kit,
+      seed: this.plan.seed, kit: this.plan.kit, grabIndex: this.tuning.grabIndex,
     });
   }
 
@@ -148,7 +148,7 @@ export class Run {
         ex.ev |= next.ev;
         for (let i = 0; i < next.hits.length; i++) this.hitsAcc.push(next.hits[i]!);
         this.fx.tick(next, this.course, this.tuning, now, {
-          board: this.plan.board, trickLevel: this.tuning.trickLevel, kit: this.plan.kit, seed: this.plan.seed ?? null,
+          board: this.plan.board, trickLevel: this.tuning.trickLevel, grabIndex: this.tuning.grabIndex, kit: this.plan.kit, seed: this.plan.seed ?? null,
         });
         if (next.mode === 'wiped') this.ended('wiped');
         else if (next.mode === 'done') this.ended('over');
@@ -274,7 +274,7 @@ export class Run {
       level: c.id, mode: plan.mode, done: summary.finished, first: !before.best[plan.mode === 'level' ? c.id : 'endless'],
       cause: st.cause, dist: summary.dist, chunk: this.chunk(), score: summary.score, coins: summary.coins,
       wallet: app.store.save.coins, combo: st.bestCombo, board: plan.board, kit: plan.kit,
-      plevel: t.trickLevel, seed: plan.seed,
+      plevel: t.trickLevel, grabIndex: t.grabIndex, seed: plan.seed,
       // Compact per-run performance context for the player's local beta export.
       airs: summary.airs, tricks: summary.tricks, spins: summary.spins, spins720: summary.spins720,
       flips: summary.flips, grabs: summary.grabs, bestTrick: summary.bestTrick,

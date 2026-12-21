@@ -5,8 +5,8 @@
 //
 // Events read (written by web/src/main.ts, web/src/app/run.ts and the shop and
 // today screens): session_start, session_end {seconds, runs}, control {mode},
-// run_start {level, mode, board, plevel, seed, kit}, run_end {level, mode, done,
-// first, cause, dist, chunk, score, coins, wallet, combo, board, seed, seconds},
+// run_start {level, mode, board, plevel, seed, kit, grabIndex}, run_end {level, mode, done,
+// first, cause, dist, chunk, score, coins, wallet, combo, board, seed, seconds, grabIndex},
 // run_quit {level, mode, dist, chunk}, revive {free, level, dist},
 // purchase / upgrade {item, price, wallet, level}, levelup, mission_done, star,
 // medal, daily_claim.
@@ -62,7 +62,7 @@ for (const f of files) {
     if (e.e === 'run_quit' && e.mode === 'level') lv(e.level).quits += 1;
     if (e.e === 'trick_land') {
       const kit = Array.isArray(e.kit) ? e.kit.join('+') : 'unknown-kit';
-      const strategy = [e.level || 'unknown-level', e.board || 'unknown-board', `L${e.trickLevel ?? '?'}`, kit].join(' / ');
+      const strategy = [e.level || 'unknown-level', e.board || 'unknown-board', `L${e.trickLevel ?? '?'}`, `G${e.grabIndex ?? '?'}`, kit].join(' / ');
       const s = trickStats(strategy);
       s.count += 1;
       s.clean += e.clean ? 1 : 0;

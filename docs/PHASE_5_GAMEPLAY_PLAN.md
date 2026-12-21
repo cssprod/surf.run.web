@@ -38,6 +38,8 @@ The simulation's `RunSummary` exposes distance, score, coins, best combo, airs, 
 | Shark dodge | 100 |
 | Coin / pearl | 10 / 100 |
 
+The landing events now carry level, board, trick unlock level, equipped grab index, upgrade kit and seed. The beta report groups by level/loadout and then reports each landing label's sample count, clean rate, average points, points per air-second and average airtime. This makes spin/flip/grab strategies comparable without mixing unlike boards or unlock states; small samples remain descriptive only.
+
 The landing pipeline applies stale reduction to a repeated trick before applying the combo multiplier. A repeated trick at a sufficiently high combo may therefore score more than its first occurrence. This is a balance question to measure, not proof of an exploit. Grab score scales with hold duration and equipped-grab multiplier. Compare these paths under equal airtime, board, trick unlock and combo conditions before tuning.
 
 ## Score and risk-reward measurement protocol
