@@ -228,6 +228,8 @@ function start(i: number): void {
   recorder = new Recorder();
   adContinues = 0;
   midgameAttempted = false;
+  midgameAdPending = false;
+  rewardedAdPending = false;
   runTricks = 0;
   playback = null;
   phase = 'run';
