@@ -1,4 +1,4 @@
-name: Surf Run Preview
+name: Deploy Surf Run from release/portal-ready
 
 on:
   push:
@@ -12,18 +12,20 @@ permissions:
   id-token: write
 
 concurrency:
-  group: surf-run-preview
-  cancel-in-progress: true
+  group: pages
+  cancel-in-progress: false
 
 jobs:
-  deploy-preview:
+  deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source
+      - name: Check out release branch
         uses: actions/checkout@v4
+        with:
+          ref: release/portal-ready
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -33,12 +35,10 @@ jobs:
         run: npm ci
       - name: Build portal game
         run: npm run build:portal
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-      - name: Upload preview site
+      - name: Upload built game
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
-      - name: Deploy preview
+      - name: Deploy release branch to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
