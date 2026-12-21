@@ -659,7 +659,7 @@ input.onKey = (code) => {
   }
   if (code === 'Enter' && !screen.hidden) screen.querySelector<HTMLElement>('.primary')?.click();
 };
-$('pause').addEventListener('click', pause);
+$('pause').addEventListener('click', () => pause());
 view.renderer.domElement.addEventListener('pointerdown', () => audio.unlock());
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(false); });
 
