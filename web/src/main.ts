@@ -17,7 +17,7 @@ import { DEFAULT_VIEW, View, type ViewTuning } from './view';
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 
 // --- data ---------------------------------------------------------------------
-const custom = store.get<LevelData | null>('surfrun.custom', null);
+const custom = __PORTAL_BUILD__ ? null : store.get<LevelData | null>('surfrun.custom', null);
 const LEVELS: LevelData[] = [
   ...ALL_LEVELS,
   ...(custom?.chunks?.length ? [{ ...custom, id: 'custom', name: `${custom.name} (editor)` }] : []),
@@ -111,6 +111,7 @@ function restoreMeta(value: unknown): MetaSave {
     }
   }
 }
+if (__PORTAL_BUILD__) save.settings.unlockAll = false;
 const persist = (): void => store.set('surfrun.save', save);
 type Price = { coins: number; gems: number };
 const PRICES = CATALOG.biomes as Record<string, Price>;
