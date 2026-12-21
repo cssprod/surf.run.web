@@ -36,6 +36,11 @@ const runsToAfford = [];
 const sessions = [];
 const sessionRuns = [];
 const controls = new Map();
+const trickLandings = new Map(); // level id -> observed landing score/airtime
+const trickStats = (id) => {
+  if (!trickLandings.has(id)) trickLandings.set(id, { count: 0, clean: 0, points: 0, airSeconds: 0, labels: new Map() });
+  return trickLandings.get(id);
+};
 let revives = 0;
 let freeRevives = 0;
 let custom = 0;
@@ -55,6 +60,15 @@ for (const f of files) {
     if (e.e === 'revive') { revives += 1; if (e.free) freeRevives += 1; }
     if (e.e === 'purchase' && !bought && BOARD_IDS.has(e.item)) { bought = true; runsToBoard.push(runs); }
     if (e.e === 'run_quit' && e.mode === 'level') lv(e.level).quits += 1;
+    if (e.e === 'trick_land') {
+      const s = trickStats(e.level || 'unknown');
+      s.count += 1;
+      s.clean += e.clean ? 1 : 0;
+      s.points += Number(e.points) || 0;
+      s.airSeconds += Number(e.airSeconds) || 0;
+      const label = String(e.label || 'unlabelled');
+      s.labels.set(label, (s.labels.get(label) || 0) + 1);
+    }
     if (e.e !== 'run_end') continue;
     runs += 1;
     if (!afforded && FIRST_NEW && e.wallet >= FIRST_NEW.price) { afforded = true; runsToAfford.push(runs); }
@@ -101,4 +115,10 @@ for (const [id, s] of levels) {
 for (const [mode, s] of endless) {
   console.log(`\n${mode}: ${s.runs} runs, median distance ${median(s.dist)} m`);
   console.log(`  ends by cause: ${top(s.causes, s.runs)}`);
+}
+for (const [id, s] of trickLandings) {
+  const labels = [...s.labels].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, n]) => `${name} ${n}`).join(', ');
+  console.log(`\n${id} trick landings: ${s.count}${s.count < 30 ? '  (small sample: descriptive only)' : ''}`);
+  console.log(`  clean ${pct(s.clean, s.count)} · avg ${(s.points / s.count).toFixed(1)} points/landing · ${(s.airSeconds ? s.points / s.airSeconds : 0).toFixed(1)} points/air-second`);
+  console.log(`  avg airtime ${(s.airSeconds / s.count).toFixed(2)} s · common tricks: ${labels || 'none'}`);
 }
