@@ -22,6 +22,26 @@ export function touchSteer(
 }
 
 /**
+ * Floating-thumb steering: direction is measured from where the finger first
+ * touched, not from the screen centre. A leftward drag always steers left,
+ * even when the thumb is still on the right half of the display.
+ */
+export function touchDragSteer(
+  deltaPx: number, width: number, analog: boolean, sensitivity: number, inTube: boolean,
+  d: D = INPUT_DEFAULTS,
+): number {
+  if (!(width > 0)) return 0;
+  const r = deltaPx / width;
+  const a = Math.abs(r);
+  const dead = d.touchDead;
+  if (a <= dead) return 0;
+  const sign = r < 0 ? -1 : 1;
+  if (!analog || inTube) return sign;
+  const full = Math.max(dead + 0.01, d.touchFull / clamp(sensitivity, 0.1, 10));
+  return sign * (d.touchMin + (1 - d.touchMin) * Math.min(1, (a - dead) / (full - dead)));
+}
+
+/**
  * One smoothing step from `cur` toward `target` over `dtMs`. Small changes ease
  * in with time constant `tauMs`; a change of `snap` or more, a release (target
  * 0) or a change of side is taken at once.
