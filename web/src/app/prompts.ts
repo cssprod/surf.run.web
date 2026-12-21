@@ -25,7 +25,7 @@ interface PromptDef { icon: IconName; text: Texts }
  * one-time hints. `touch` is the default text for every device not listed.
  */
 export const PROMPTS: Record<string, PromptDef> = {
-  carve: { icon: 'touch', text: { touch: 'Hold left or right to steer', keys: 'A / D or arrows to steer', pad: 'Stick or d-pad to steer', tilt: 'Tilt the phone to steer' } },
+  carve: { icon: 'touch', text: { touch: 'Drag your thumb left or right to carve. Direction follows your drag.', keys: 'A / D or arrows to carve', pad: 'Stick or d-pad to carve', tilt: 'Tilt the phone to carve' } },
   pump: { icon: 'jump', text: { touch: 'Hold the POWER pad, swipe up to jump. Hold longer, jump higher!', keys: 'Hold S to charge, Space to jump', pad: 'Hold B to charge, A to jump', tilt: 'Hold the POWER pad, swipe up to jump' } },
   rock: { icon: 'rock', text: { touch: 'Rocks! Jump them or steer round' } },
   launch: { icon: 'up', text: { touch: 'Ride up a wall to the crest to launch' } },
