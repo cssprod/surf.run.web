@@ -106,6 +106,7 @@ app.applySettings = (): void => {
   const s = app.store.save.settings;
   app.audio.setMusicVolume(s.music);
   app.audio.setSfxVolume(s.sfx);
+  app.audio.setMuted(s.muted);
   setHaptics(s.haptics);
   app.controls.setOptions({
     steering: s.control, analogTouch: s.touchAnalog, sensitivity: s.sens, holdAssist: s.holdAssist,
