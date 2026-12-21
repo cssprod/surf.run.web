@@ -106,7 +106,8 @@ describe('Controls: air gestures with the steering finger', () => {
   };
   it('steers until a circle is recognised, then keeps the steer of the air start while spinning', () => {
     const r = rig();
-    pdown(r.area, 1, 330, 600); // right of the middle: steering right
+    pdown(r.area, 1, 200, 600);
+    pmove(r.win, 1, 330, 600); // drag right from the touch origin
     r.c.setRider('ride', 0, 0);
     const s0 = r.tick().steer;
     expect(s0).toBeGreaterThan(0);
