@@ -57,12 +57,19 @@ register('shop', {
     app.phase = 'menu';
     const save = app.store.save;
     const items = shopItems(save, tab);
+    const owned = items.filter((it) => it.owned || it.equipped).length;
+    const available = items.filter((it) => !it.locked && !it.owned && it.canBuy).length;
     return {
       html: `${titleBar('Shop')}
+        <div class="panel shop-wallet">
+          <div class="row"><b>Your wallet</b><span class="small">${owned}/${items.length} owned</span></div>
+          <div class="row"><span class="cur"><i class="coin"></i><b class="num">${save.coins.toLocaleString('en-US')}</b></span><span class="cur"><i class="gem"></i><b class="num">${save.gems.toLocaleString('en-US')}</b></span></div>
+          <p class="small">${available ? `${available} ${available === 1 ? 'item is' : 'items are'} ready to buy.` : 'Keep surfing to earn coins and gems for your next unlock.'}</p>
+        </div>
         <div class="tabs" role="tablist">${TABS.map(([k, l, ic]) =>
           `<button role="tab" data-act="tab:${k}" aria-selected="${k === tab}">${icon(ic)}<span>${l}</span></button>`).join('')}</div>
-        <div class="shopgrid">${items.map(card).join('')}</div>
-        <p class="small">Everything here is bought with coins and gems you earn by surfing.</p>`,
+        <div class="shopgrid" aria-label="${TABS.find(([k]) => k === tab)?.[1] ?? 'Shop'} items">${items.map(card).join('')}</div>
+        <p class="small">Prices use earned coins and gems only. Locked items show their unlock requirement; upgrades can be bought more than once until max level.</p>`,
       acts: {
         back: () => app.router.show('home'),
         tab: (v) => { tab = v as CatalogKind; app.router.refresh(); },
