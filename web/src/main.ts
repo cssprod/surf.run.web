@@ -769,7 +769,7 @@ function offerContinue(): void {
   showScreen(
     `<h2>Wipeout!</h2><p class="sub">${CAUSES[state.cause] ?? state.cause} · ${Math.floor(state.s)} m · ${score(state)} pts</p>
      <div class="col">${btn('gems', `Continue · ◆ ${cost}`, 'primary', save.gems < cost)}
-     ${ad ? btn('ad', 'Continue · watch a rewarded ad') : ''}
+     ${ad ? btn('ad', 'Continue · watch a rewarded ad', 'primary') : ''}
      ${btn('end', 'End run')}</div>${wallet()}`,
     {
       gems: () => { if (spend('gems', cost, 'continue')) go(); },
