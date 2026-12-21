@@ -25,7 +25,7 @@ register('home', {
     const s = app.store.save;
     const next = app.levels[nextCampaignIndex()]!;
     const campaignComplete = CAMPAIGN.every((level) => s.best[level.id]?.done);
-    const playLabel = campaignComplete ? 'Replay campaign' : 'Continue';
+    const playLabel = campaignComplete ? 'Play again' : 'Continue';
     const endlessOpen = isUnlocked(s, 'endless');
     const local = app.days().local;
     const missionDone = s.daily.missions.filter((mission) => mission.done).length;
