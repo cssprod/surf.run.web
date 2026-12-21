@@ -9,6 +9,7 @@ on:
       - sim/test/migrate.test.ts
       - tools/probes.ts
       - sim/test/golden.test.ts
+      - tools/handoff-gen.ts
       - .github/workflows/regenerate-campaign.yml
 
 concurrency:
