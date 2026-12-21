@@ -16,7 +16,7 @@ Status: audit and measurement setup. This document does not claim a live-device 
 
 Latest recovery verification at `4b569d6`: 510 of 511 tests passed; the sequential-trick regression failed. The level suite passed stock-loadout clean-bot completion and deterministic replay for all six campaign levels. This is automated coverage, not human playtest evidence.
 
-The simulation's `RunSummary` exposes distance, score, coins, best combo, airs, tricks, spins, 720s, flips, grabs, best trick, tube loops, perfect launches, near misses, smashes, dodges, ducks, stumbles, shields, ramps, air time, wall time and top speed. Existing beta run-end exports do not expose all these counters. Score-balance claims therefore need replay/simulation-derived measurements or an expanded opt-in export, not assumptions from aggregate run-end score.
+The simulation's `RunSummary` exposes distance, score, coins, best combo, airs, tricks, spins, 720s, flips, grabs, best trick, tube loops, perfect launches, near misses, smashes, dodges, ducks, stumbles, shields, ramps, air time, wall time and top speed. The local beta export now records compact run-end trick/risk counters plus one `trick_land` event per successful trick landing (label, points, combo, clean flag and airtime). `tools/beta-report.mjs` summarizes landing count, clean rate, points per landing, points per air-second, average airtime and common trick labels by level. Data remains in the browser until the tester explicitly exports it; no external analytics provider is added. This is descriptive telemetry, not a matched-cohort balance result: compare board, trick unlock, equipped grab, level, and airtime before tuning values.
 
 ## Current scoring inputs (baseline; do not change without evidence)
 
