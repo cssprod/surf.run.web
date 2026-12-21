@@ -1,0 +1,28 @@
+name: Verify December 9 recovery baseline
+
+on:
+  push:
+    branches:
+      - recovery/december-09-baseline
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out recovery baseline
+        uses: actions/checkout@v4
+        with:
+          ref: recovery/december-09-baseline
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run full project checks and production build
+        run: npm run check
