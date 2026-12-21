@@ -44,6 +44,7 @@ export class Run {
   private extra: SceneExtra & { taken: Set<number>; hits: number[]; ev: number; carve: number; reduceMotion: boolean };
   private warm = 0;
   private settled = false;
+  private firstInputTracked = false;
 
   constructor(private hud: Hud, private fx: Fx, private toasts: Toasts, private prompts: Prompts, private device: () => Device) {
     // the first level, loaded behind the menus so shaders compile during loading
@@ -68,6 +69,7 @@ export class Run {
     this.recorder = new Recorder();
     this.debugged = false;
     this.settled = false;
+    this.firstInputTracked = false;
     this.acc = 0;
     this.endT = 0;
     this.startedAt = performance.now();
@@ -134,6 +136,10 @@ export class Run {
         c.setRider(st.mode, st.x, st.tubeK);
         c.setAir(st.launch, st.spin, st.flip);
         const input = quantize(c.sample());
+        if (!this.firstInputTracked && (input.steer !== 0 || input.jump || input.crouch || input.spin !== 0 || input.flip !== 0 || input.grab)) {
+          this.firstInputTracked = true;
+          track('first_input', { level: this.course.id, mode: this.plan.mode });
+        }
         this.recorder.push(input);
         const next = step(st, input, this.tuning, this.course);
         this.state = next;
