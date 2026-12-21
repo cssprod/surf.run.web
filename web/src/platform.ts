@@ -10,6 +10,7 @@ interface CrazySdk {
     gameplayStart: () => void;
     gameplayStop: () => void;
     loadingStop: () => void;
+    settings?: { muteAudio?: boolean };
     addSettingsChangeListener: (listener: (settings: { muteAudio?: boolean }) => void) => void;
   };
   ad: {
@@ -39,7 +40,7 @@ export async function initPlatform(onMute: (mute: boolean) => void): Promise<voi
       onMute(muted);
     };
     candidate.game.addSettingsChangeListener(listener);
-    listener({ muteAudio: candidate.game && false });
+    listener({ muteAudio: candidate.game.settings?.muteAudio });
   } catch {
     // The same build must remain playable outside CrazyGames and when the SDK
     // is unavailable. Portal services are simply disabled in that environment.
