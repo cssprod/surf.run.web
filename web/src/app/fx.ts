@@ -97,9 +97,11 @@ export class Fx {
     }
     if (ev & EV.LAND) {
       if (st.lastTrick > 0) {
+        const clean = st.lastLabel.startsWith('Clean ');
+        if (clean) a.play('clean');
         a.play('trick');
         if (st.combo > 1) a.play('combo', { step: st.combo });
-        vibrate(st.lastTrick >= 500 ? 'big' : 'land');
+        vibrate(st.lastTrick >= 500 ? 'big' : clean ? 'success' : 'land');
         this.toasts.show(now, `+${Math.round(st.lastTrick).toLocaleString('en-US')}`, st.lastLabel, PRIO.trick);
       } else {
         a.play('land');
