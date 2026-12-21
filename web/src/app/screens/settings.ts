@@ -59,6 +59,7 @@ register<{ back?: string }>('settings', {
           <h3 class="out">Sound</h3>
           ${slider('s-music', 'Music', 0, 1, 0.05, s.music)}
           ${slider('s-sfx', 'Sound effects', 0, 1, 0.05, s.sfx)}
+          ${toggle('s-mute', 'Mute all audio', s.muted)}
           ${canVibrate() ? toggle('s-hap', 'Vibration', s.haptics) : ''}
           <h3 class="out">Screen</h3>
           <label class="stat">Graphics ${seg('quality', [['auto', 'Auto'], ['high', 'High'], ['medium', 'Med'], ['low', 'Low']], s.quality)}</label>
@@ -93,6 +94,7 @@ register<{ back?: string }>('settings', {
         num('s-sens', (v) => set({ sens: v }));
         num('s-music', (v) => set({ music: v }));
         num('s-sfx', (v) => { set({ sfx: v }); app.audio.play('click'); });
+        chk('s-mute', (v) => set({ muted: v }));
         chk('s-hap', (v) => set({ haptics: v }));
         chk('s-motion', (v) => set({ reduceMotion: v }));
         chk('s-flash', (v) => set({ flashes: v }));
