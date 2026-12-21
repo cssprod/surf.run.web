@@ -25,7 +25,7 @@ export interface DailyState {
   challenge: { utcDay: string; best: number; medal: number };
 }
 export interface Settings {
-  music: number; sfx: number; haptics: boolean; shake: boolean; flashes: boolean; reduceMotion: boolean;
+  music: number; sfx: number; muted: boolean; haptics: boolean; shake: boolean; flashes: boolean; reduceMotion: boolean;
   control: 'touch' | 'tilt'; touchAnalog: boolean; sens: number; tiltRange: number; tiltDead: number; tiltInvert: boolean;
   holdAssist: boolean;
   /** the side of the power pad and grab button (the other thumb steers) */
