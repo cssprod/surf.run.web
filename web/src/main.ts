@@ -418,9 +418,10 @@ function showSettings(back: () => void): void {
   on('s-sens', (el) => { s.sens = Number(el.value); });
   on('s-fps', (el) => { s.fps = el.checked; });
   on('s-flash', (el) => { s.flash = el.checked; });
-  on('s-unlock', (el) => { s.unlockAll = el.checked; });
-  on('s-tester', (el) => { s.tester = el.value.trim(); });
-  $('s-import').addEventListener('change', async (e) => {
+  if (!__PORTAL_BUILD__) {
+    on('s-unlock', (el) => { s.unlockAll = el.checked; });
+    on('s-tester', (el) => { s.tester = el.value.trim(); });
+    $('s-import').addEventListener('change', async (e) => {
     const file = (e.target as HTMLInputElement).files?.[0];
     if (!file) return;
     try {
@@ -429,7 +430,8 @@ function showSettings(back: () => void): void {
       lastReplay = r;
       startReplay(r);
     } catch (err) { showMessage('Could not load replay', esc(String(err))); }
-  });
+    });
+  }
 }
 
 function download(name: string, text: string): void {
@@ -462,6 +464,7 @@ function pause(): void {
   if (phase !== 'run' && phase !== 'replay') return;
   resumeTo = phase;
   phase = 'pause';
+  gameplayStop();
   showScreen(
     `<h2>Paused</h2><div class="col">${btn('resume', 'Resume', 'primary')}${btn('restart', 'Restart')}
      ${btn('settings', 'Settings')}${btn('menu', 'Quit to menu')}</div>`,
@@ -693,14 +696,14 @@ function offerContinue(): void {
           adError: () => {
             if (settled) return;
             settled = true;
-            audio.setVolume(save.settings.volume);
+            applySettings();
             offerContinue();
             toast('No ad available. No reward was used.', performance.now());
           },
         });
         if (!accepted && !settled) {
           settled = true;
-          audio.setVolume(save.settings.volume);
+          applySettings();
           offerContinue();
           toast('Rewarded ads are unavailable here.', performance.now());
         }
