@@ -846,8 +846,9 @@ describe('9.1 air tricks', () => {
   it('a different trick family avoids stale decay while continuing the combo', () => {
     const c = ramp();
     const r = play(c, (s) => ({
-      spin: s.mode === 'air' && s.nTricks === 0 ? 1 : 0,
-      flip: s.mode === 'air' && s.nTricks === 1 ? 1 : 0,
+      jump: (105 - s.s < 6 && s.s < 150) || (280 - s.s < 6 && s.s > 200),
+      spin: s.mode === 'air' && s.s < 200 ? 1 : 0,
+      flip: s.mode === 'air' && s.s > 200 ? 1 : 0,
     }), T, { until: (s) => s.nTricks === 2 && (s.ev & EV.LAND) !== 0 });
     const lands = r.states.filter((s) => (s.ev & EV.LAND) !== 0);
     expect(lands.map((s) => s.lastLabel)).toEqual(['Clean Backside 360', 'Clean Backflip']);
