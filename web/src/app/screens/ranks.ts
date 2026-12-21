@@ -41,9 +41,13 @@ register('ranks', {
     if (!list.some(([k]) => k === board)) board = list[0]![0];
     return {
       html: `${titleBar('Ranks', false)}
-        <div class="seg boards">${list.map(([k, n]) => `<button data-act="board:${k}" aria-pressed="${k === board}">${esc(n)}</button>`).join('')}</div>
+        <div class="panel rank-intro">
+          <div class="row"><b>Local leaderboards</b><span class="tag cpu">THIS DEVICE</span></div>
+          <p class="small">Compare your best scores with the game's labelled CPU rivals. These results are saved on this device and are not a global online ranking.</p>
+        </div>
+        <div class="seg boards" role="group" aria-label="Choose leaderboard">${list.map(([k, n]) => `<button data-act="board:${k}" aria-pressed="${k === board}">${esc(n)}</button>`).join('')}</div>
         <div class="panel ranks"><div id="rows"><p class="small">Loading…</p></div></div>
-        <p class="small">${icon('ranks')} This device's best runs. Rows marked CPU are computer rivals: real runs by the game's bots, never adjusted to you.</p>`,
+        <p class="small">${icon('ranks')} Score boards rank by score; Daily Challenge ranks by distance. CPU entries are fixed bot runs, not live players.</p>`,
       acts: {
         back: () => app.router.show('home'),
         board: (v) => { board = v!; app.router.refresh(); },
