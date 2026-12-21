@@ -61,7 +61,9 @@ for (const f of files) {
     if (e.e === 'purchase' && !bought && BOARD_IDS.has(e.item)) { bought = true; runsToBoard.push(runs); }
     if (e.e === 'run_quit' && e.mode === 'level') lv(e.level).quits += 1;
     if (e.e === 'trick_land') {
-      const s = trickStats(e.level || 'unknown');
+      const kit = Array.isArray(e.kit) ? e.kit.join('+') : 'unknown-kit';
+      const strategy = [e.level || 'unknown-level', e.board || 'unknown-board', `L${e.trickLevel ?? '?'}`, kit].join(' / ');
+      const s = trickStats(strategy);
       s.count += 1;
       s.clean += e.clean ? 1 : 0;
       s.points += Number(e.points) || 0;

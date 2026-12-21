@@ -12,7 +12,8 @@ export const TOAST_UI = {
 };
 
 /** Priorities: a toast only replaces a showing one of the same or lower rank. */
-export const PRIO = { info: 0, bonus: 1, trick: 2, biome: 3 } as const;
+// A biome transition is useful context, but must never hide a successful trick landing.
+export const PRIO = { info: 0, bonus: 1, biome: 3, trick: 4 } as const;
 
 export class Toasts {
   private until = 0;

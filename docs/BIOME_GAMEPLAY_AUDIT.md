@@ -41,3 +41,10 @@ These are balance risks to validate, not sufficient evidence to change constants
 ## Landing and combo feedback
 
 The web feedback layer now adds a distinct ascending synthesized cue and success haptic when the sim's landing label begins with `Clean `. Existing trick score/name toast and combo-level sound remain in place. This is intentionally feedback-only: deterministic simulation scoring and replay data are unchanged.
+
+
+## Follow-up route review (automated evidence)
+
+The recovery-branch campaign suite reports stock-loadout clean-bot completion and deterministic replay for all five biome levels: Coral Shallows, Bioluminescent Night, Hurricane Alley, Arctic Fjord, and Lava Tubes. The same suite checks pearl collection and the tube-loop requirements where present. The static level lint also evaluates floor clearance, hazard/reward proximity, leaping-threat lead time, launcher validity, ramp flight/reward reach, landing clearance, and tube duration against authored geometry and compiled speed.
+
+No layout edit is justified by the current automated evidence. In particular, retain the authored ramp rows and dense set pieces rather than flattening them. The Lava Run shoulder reward correction remains in place. This closes the automated route-review pass only; mobile brightness/readability, gust telegraphing, touch recovery space, and real-player route choice still require normal-speed device playtests.
