@@ -41,6 +41,8 @@ jobs:
         with:
           path: dist
   deploy:
+    # Pushes run verification/build only; publishing requires an explicit manual dispatch.
+    if: github.event_name == 'workflow_dispatch'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
