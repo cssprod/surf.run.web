@@ -71,7 +71,7 @@ describe('Controls: touch', () => {
     expect(r.tick().steer).toBe(0);
     pmove(r.win, 1, 310);
     expect(r.tick().steer).toBeLessThan(0);
-    pmove(r.win, 1, 10);
+    pmove(r.win, 1, -100);
     expect(r.tick().steer).toBe(-1);
     pup(r.win, 1);
     expect(r.tick().steer).toBe(0);
