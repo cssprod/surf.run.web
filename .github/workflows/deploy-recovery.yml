@@ -12,7 +12,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages-recovery
+  group: pages-recovery-${{ github.run_id }}
   # Queue same-branch runs instead of cancelling an active verification/build.
   cancel-in-progress: false
 
