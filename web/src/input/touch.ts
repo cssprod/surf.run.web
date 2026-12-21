@@ -1,7 +1,8 @@
-// Touch steering, pure: hold the left or right side of the play area; with
-// analog touch the steer grows with the distance from the middle (dead zone,
-// then touchMin, full at touchFull / sensitivity). Inside a tube any hold is a
-// full hold. Smoothing keeps small moves precise and big ones instant.
+// Touch steering, pure. The live game uses a floating-thumb drag: horizontal
+// movement from the initial touch point determines direction, so a left drag
+// always steers left even when the finger remains on the right half of the
+// screen. Small drags sit in a dead zone; analog drag ramps to full steer.
+// Smoothing keeps small adjustments precise and direction changes immediate.
 import { INPUT_DEFAULTS, clamp } from './defaults';
 
 type D = typeof INPUT_DEFAULTS;
