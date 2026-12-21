@@ -1,4 +1,5 @@
 name: Deploy Surf Run release to GitHub Pages
+# Deployment source: release/portal-ready
 
 on:
   push:
