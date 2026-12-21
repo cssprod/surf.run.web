@@ -5,11 +5,11 @@
 
 export const INPUT_DEFAULTS = {
   // ---- touch steering (fractions of the play area's width)
-  /** no steer within this distance of the middle */
+  /** no steer within this fraction of the play area's width from the touch origin */
   touchDead: 0.04,
   /** steer just outside the dead zone (analog touch) */
   touchMin: 0.4,
-  /** distance from the middle that gives full steer, at sensitivity 1 */
+  /** thumb-drag distance that gives full steer, at sensitivity 1 */
   touchFull: 0.22,
   /** smoothing time constant for small analog changes (ms) */
   touchSmoothMs: 24,
