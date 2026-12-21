@@ -7,6 +7,7 @@ import { CAMPAIGN } from '../../../../levels/index';
 import { btn, esc, icon, type IconName } from '../../ui';
 import { hasScreen, register } from '../router';
 import { app } from '../state';
+import { track } from '../../track';
 
 let newerAsked = false;
 
@@ -21,6 +22,7 @@ register('home', {
   layer: 'home',
   music: 'menu',
   render() {
+    track('home_shown');
     app.phase = 'menu';
     const s = app.store.save;
     const next = app.levels[nextCampaignIndex()]!;
@@ -57,13 +59,13 @@ register('home', {
           <div class="col">${btn('keepnewer', 'Keep it', { cls: 'primary' })}${btn('fresh', 'Start fresh', { cls: 'danger' })}</div></div>` : ''}
       </div>`,
       acts: {
-        play: () => app.run.start('level', next),
-        levels: () => app.router.show('levels'),
-        endless: () => app.run.start('endless'),
-        today: () => app.router.show('today'),
-        shop: () => app.router.show('shop'),
-        ranks: () => app.router.show('ranks'),
-        settings: () => app.router.show('settings', { back: 'home' }),
+        play: () => { track('first_home_action', { action: 'play' }); app.run.start('level', next) },
+        levels: () => { track('first_home_action', { action: 'levels' }); app.router.show('levels') },
+        endless: () => { track('first_home_action', { action: 'endless' }); app.run.start('endless') },
+        today: () => { track('first_home_action', { action: 'today' }); app.router.show('today') },
+        shop: () => { track('first_home_action', { action: 'shop' }); app.router.show('shop') },
+        ranks: () => { track('first_home_action', { action: 'ranks' }); app.router.show('ranks') },
+        settings: () => { track('first_home_action', { action: 'settings' }); app.router.show('settings', { back: 'home' }) },
         keepnewer: () => { newerAsked = true; app.router.refresh(); },
         fresh: () => { newerAsked = true; app.store.startFresh(); app.router.refresh(); },
       },
