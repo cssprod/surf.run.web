@@ -32,7 +32,6 @@ interface Save {
   biomes: string[];
   /** biome id of the last endless run; '' = World Tour */
   biome: string;
-  starter: boolean;
   meta: MetaSave;
   /** lifetime score; sets the player level that unlocks tricks */
   xp: number;
@@ -42,7 +41,7 @@ interface Save {
   settings: { volume: number; sens: number; fps: boolean; flash: boolean; unlockAll: boolean; tester: string };
 }
 const save: Save = {
-  coins: 0, gems: 0, biomes: [CAMPAIGN[0]!.id], biome: CAMPAIGN[0]!.id, starter: false, meta: newMeta(), xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id,
+  coins: 0, gems: 0, biomes: [CAMPAIGN[0]!.id], biome: CAMPAIGN[0]!.id, meta: newMeta(), xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id,
   settings: { volume: 0.7, sens: 1, fps: false, flash: true, unlockAll: false, tester: '' },
 };
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -96,7 +95,6 @@ function restoreMeta(value: unknown): MetaSave {
     // Old saves: every finished campaign level counts as an unlocked biome.
     for (const l of ALL_LEVELS) if (save.best[l.id]?.done && !save.biomes.includes(l.id)) save.biomes.push(l.id);
     if (typeof raw.biome === 'string' && (raw.biome === '' || save.biomes.includes(raw.biome))) save.biome = raw.biome;
-    save.starter = raw.starter === true;
     save.meta = restoreMeta(raw.meta);
     if (Array.isArray(raw.boards)) {
       const owned = raw.boards.filter((id): id is string => typeof id === 'string' && BOARDS.some((b) => b.id === id));
@@ -472,7 +470,7 @@ function showSettings(back: () => void): void {
       reset: () => {
         Object.assign(save, {
           coins: 0, gems: 0, biomes: [CAMPAIGN[0]!.id], biome: CAMPAIGN[0]!.id,
-          starter: false, meta: newMeta(), xp: 0, best: {},
+meta: newMeta(), xp: 0, best: {},
           boards: [BOARDS[0]!.id], board: BOARDS[0]!.id,
         });
         save.settings.unlockAll = false;
