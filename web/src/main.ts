@@ -243,7 +243,13 @@ function startReplay(inputReplay: Replay): void {
   let r: Replay;
   try { r = validateReplay(inputReplay); }
   catch (err) { showMessage('Could not load replay', esc(String(err))); return; }
-  const endless = r.level.startsWith('endless');
+  const endless = r.level === 'endless' || r.level.startsWith('endless:');
+  if (endless && r.level !== 'endless') {
+    const ids = r.level.slice('endless:'.length).split('+');
+    if (!ids.length || ids.some((id) => !ALL_LEVELS.some((level) => level.id === id))) {
+      return showMessage('Replay level not found', 'This replay refers to an unknown endless-mode biome.');
+    }
+  }
   const i = endless ? ENDLESS : LEVELS.findIndex((l) => l.id === r.level);
   if (i !== ENDLESS && i < 0) return showMessage('Replay level not found', `This replay is for "${r.level}".`);
   load(i, r.tuning, r.seed ?? 0, endless ? r.level : undefined);
