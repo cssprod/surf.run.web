@@ -38,7 +38,7 @@ const sessionRuns = [];
 const controls = new Map();
 const trickLandings = new Map(); // level id -> observed landing score/airtime
 const trickStats = (id) => {
-  if (!trickLandings.has(id)) trickLandings.set(id, { count: 0, clean: 0, points: 0, airSeconds: 0, labels: new Map() });
+  if (!trickLandings.has(id)) trickLandings.set(id, { count: 0, clean: 0, points: 0, airSeconds: 0, labels: new Map(), byLabel: new Map() });
   return trickLandings.get(id);
 };
 let revives = 0;
@@ -70,6 +70,12 @@ for (const f of files) {
       s.airSeconds += Number(e.airSeconds) || 0;
       const label = String(e.label || 'unlabelled');
       s.labels.set(label, (s.labels.get(label) || 0) + 1);
+      if (!s.byLabel.has(label)) s.byLabel.set(label, { count: 0, clean: 0, points: 0, airSeconds: 0 });
+      const ls = s.byLabel.get(label);
+      ls.count += 1;
+      ls.clean += e.clean ? 1 : 0;
+      ls.points += Number(e.points) || 0;
+      ls.airSeconds += Number(e.airSeconds) || 0;
     }
     if (e.e !== 'run_end') continue;
     runs += 1;
@@ -123,4 +129,8 @@ for (const [id, s] of trickLandings) {
   console.log(`\n${id} trick landings: ${s.count}${s.count < 30 ? '  (small sample: descriptive only)' : ''}`);
   console.log(`  clean ${pct(s.clean, s.count)} · avg ${(s.points / s.count).toFixed(1)} points/landing · ${(s.airSeconds ? s.points / s.airSeconds : 0).toFixed(1)} points/air-second`);
   console.log(`  avg airtime ${(s.airSeconds / s.count).toFixed(2)} s · common tricks: ${labels || 'none'}`);
+  for (const [label, v] of [...s.byLabel].sort((a, b) => b[1].count - a[1].count)) {
+    const rate = v.airSeconds ? (v.points / v.airSeconds).toFixed(1) : 'n/a';
+    console.log(`    ${label}: n=${v.count}, clean ${pct(v.clean, v.count)}, avg ${(v.points / v.count).toFixed(1)} pts, ${rate} pts/air-second, avg air ${(v.airSeconds / v.count).toFixed(2)} s`);
+  }
 }
