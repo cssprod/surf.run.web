@@ -45,21 +45,71 @@ const save: Save = {
   coins: 0, gems: 0, biomes: [CAMPAIGN[0]!.id], biome: CAMPAIGN[0]!.id, starter: false, meta: newMeta(), xp: 0, best: {}, boards: [BOARDS[0]!.id], board: BOARDS[0]!.id,
   settings: { volume: 0.7, sens: 1, fps: false, flash: true, unlockAll: false, tester: '' },
 };
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const bounded = (value: unknown, fallback: number, min: number, max: number): number =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+
+function restoreMeta(value: unknown): MetaSave {
+  const meta = newMeta();
+  if (!isRecord(value)) return meta;
+  meta.mult = Math.floor(bounded(value.mult, 1, 1, CATALOG.multiplierMax));
+  if (Array.isArray(value.missions) && value.missions.length === 3) {
+    const stats = ['dist', 'tricks', 'coins', 'combo', 'runs', 'score'];
+    const missions = value.missions.map((item) => {
+      if (!isRecord(item) || !stats.includes(String(item.stat)) ||
+          typeof item.text !== 'string' || item.text.length > 200) return null;
+      const goal = bounded(item.goal, 0, 1, 1_000_000_000);
+      const have = bounded(item.have, 0, 0, goal);
+      return { stat: item.stat as MetaSave['missions'][number]['stat'], text: item.text, goal, have };
+    });
+    if (missions.every((item) => item !== null)) meta.missions = missions as MetaSave['missions'];
+  }
+  meta.dailyDay = Math.floor(bounded(value.dailyDay, 0, 0, CATALOG.daily.length));
+  meta.dailyDate = typeof value.dailyDate === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(value.dailyDate)
+    ? value.dailyDate : '';
+  return meta;
+}
+
 {
-  const s = store.get<Partial<Save>>('surfrun.save', {});
-  save.coins = s.coins ?? 0;
-  save.xp = s.xp ?? 0;
-  save.gems = s.gems ?? 0;
-  if (s.biomes?.length) save.biomes = s.biomes;
-  // Old saves: every finished campaign level counts as an unlocked biome.
-  for (const l of ALL_LEVELS) if (s.best?.[l.id]?.done && !save.biomes.includes(l.id)) save.biomes.push(l.id);
-  if (s.biome !== undefined && (s.biome === '' || save.biomes.includes(s.biome))) save.biome = s.biome;
-  save.starter = s.starter ?? false;
-  if (s.meta) Object.assign(save.meta, s.meta);
-  Object.assign(save.best, s.best);
-  if (s.boards?.length) save.boards = s.boards;
-  if (s.board && save.boards.includes(s.board)) save.board = s.board;
-  Object.assign(save.settings, s.settings);
+  const raw = store.get<unknown>('surfrun.save', {});
+  if (isRecord(raw)) {
+    save.coins = Math.floor(bounded(raw.coins, 0, 0, 1_000_000_000_000));
+    save.xp = Math.floor(bounded(raw.xp, 0, 0, 1_000_000_000_000));
+    save.gems = Math.floor(bounded(raw.gems, 0, 0, 1_000_000_000));
+    const levelIds = new Set(ALL_LEVELS.map((l) => l.id));
+    if (Array.isArray(raw.biomes)) {
+      const ids = raw.biomes.filter((id): id is string => typeof id === 'string' && levelIds.has(id));
+      if (ids.length) save.biomes = [...new Set(ids)];
+    }
+    if (isRecord(raw.best)) {
+      for (const [id, item] of Object.entries(raw.best)) {
+        const endless = id.startsWith('endless:') && id.slice(8).split('+').every((part) => levelIds.has(part));
+        if ((!levelIds.has(id) && id !== 'endless' && !endless) || !isRecord(item)) continue;
+        if (typeof item.done !== 'boolean' || typeof item.score !== 'number' || !Number.isFinite(item.score) ||
+            typeof item.dist !== 'number' || !Number.isFinite(item.dist) || item.score < 0 || item.dist < 0) continue;
+        save.best[id] = { score: item.score, dist: item.dist, done: item.done };
+      }
+    }
+    // Old saves: every finished campaign level counts as an unlocked biome.
+    for (const l of ALL_LEVELS) if (save.best[l.id]?.done && !save.biomes.includes(l.id)) save.biomes.push(l.id);
+    if (typeof raw.biome === 'string' && (raw.biome === '' || save.biomes.includes(raw.biome))) save.biome = raw.biome;
+    save.starter = raw.starter === true;
+    save.meta = restoreMeta(raw.meta);
+    if (Array.isArray(raw.boards)) {
+      const owned = raw.boards.filter((id): id is string => typeof id === 'string' && BOARDS.some((b) => b.id === id));
+      if (owned.length) save.boards = [...new Set(owned)];
+    }
+    if (typeof raw.board === 'string' && save.boards.includes(raw.board)) save.board = raw.board;
+    if (isRecord(raw.settings)) {
+      save.settings.volume = bounded(raw.settings.volume, save.settings.volume, 0, 1);
+      save.settings.sens = bounded(raw.settings.sens, save.settings.sens, 0.5, 2);
+      save.settings.fps = raw.settings.fps === true;
+      save.settings.flash = raw.settings.flash !== false;
+      save.settings.unlockAll = raw.settings.unlockAll === true;
+      save.settings.tester = typeof raw.settings.tester === 'string' ? raw.settings.tester.slice(0, 64) : '';
+    }
+  }
 }
 const persist = (): void => store.set('surfrun.save', save);
 type Price = { coins: number; gems: number };
