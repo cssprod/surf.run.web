@@ -56,5 +56,7 @@ jobs:
             echo "Generated campaign artifacts are already current."
           else
             git commit -m "Regenerate campaign pattern artifacts"
+            git fetch origin recovery/december-09-baseline
+            git rebase origin/recovery/december-09-baseline
             git push origin HEAD:recovery/december-09-baseline
           fi
