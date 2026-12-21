@@ -8,7 +8,7 @@ import {
   type KeyValueStore, type Save,
 } from '@meta/index';
 
-/** localStorage as a KeyValueStore; memory fallback also works when writes fail (e.g. quota exceeded). */
+/** localStorage as a KeyValueStore; memory fallback also preserves readable data when writes fail. */
 export function localKV(): KeyValueStore {
   const mem = new Map<string, string>();
   let ls: Storage | null = null;
@@ -18,25 +18,41 @@ export function localKV(): KeyValueStore {
     ls?.getItem('surfrun.probe');
   } catch { ls = null; storageFailed = true; }
 
+  // Snapshot readable keys before switching: a quota error must not hide the
+  // player's existing save and replay data from the in-memory fallback.
+  const useMemory = (): void => {
+    if (storageFailed) return;
+    storageFailed = true;
+    if (!ls) return;
+    try {
+      for (let i = 0; i < ls.length; i++) {
+        const key = ls.key(i);
+        if (key === null) continue;
+        const value = ls.getItem(key);
+        if (value !== null) mem.set(key, value);
+      }
+    } catch { /* storage is no longer readable; retain what was already copied */ }
+  };
+
   return {
     get: (k) => {
       if (!storageFailed && ls) {
         try { return ls.getItem(k); }
-        catch { storageFailed = true; }
+        catch { useMemory(); }
       }
       return mem.get(k) ?? null;
     },
     set: (k, v) => {
       if (!storageFailed && ls) {
         try { ls.setItem(k, v); return; }
-        catch { storageFailed = true; }
+        catch { useMemory(); }
       }
       mem.set(k, v);
     },
     remove: (k) => {
       if (!storageFailed && ls) {
         try { ls.removeItem(k); }
-        catch { storageFailed = true; }
+        catch { useMemory(); }
       }
       mem.delete(k);
     },
@@ -49,7 +65,7 @@ export function localKV(): KeyValueStore {
             if (key !== null) out.push(key);
           }
           return out;
-        } catch { storageFailed = true; }
+        } catch { useMemory(); }
       }
       return [...mem.keys()];
     },
