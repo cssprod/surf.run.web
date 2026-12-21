@@ -18,6 +18,7 @@ The browser entry point loads CrazyGames HTML5 SDK v3. The adapter is optional a
 - SDK initialization is awaited before the menu is shown.
 - Gameplay start/stop events are sent on run start, pause, resume, wipeout offer and run end.
 - The SDK audio-mute preference overrides the in-game volume setting.
+- Midgame ads are requested only at natural run endings; gameplay controls remain locked until the SDK reports completion or an error.
 - Rewarded continue is available only when the SDK initialized and `VITE_CRAZYGAMES_ADS=true` was set at build time.
 - The reward is granted only from `adFinished`. An `adError` never grants a continue.
 - Keep `VITE_CRAZYGAMES_ADS` disabled for Basic Launch. Enable it only after CrazyGames confirms Full Launch and ad monetization is active.
