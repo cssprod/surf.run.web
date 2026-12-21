@@ -58,7 +58,7 @@ register('shop', {
     const save = app.store.save;
     const items = shopItems(save, tab);
     const owned = items.filter((it) => it.owned || it.equipped).length;
-    const available = items.filter((it) => !it.locked && !it.owned && it.canBuy).length;
+    const available = items.filter((it) => !it.locked && it.canBuy).length;
     return {
       html: `${titleBar('Shop')}
         <div class="panel shop-wallet">
