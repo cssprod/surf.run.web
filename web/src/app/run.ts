@@ -272,6 +272,13 @@ export class Run {
       level: c.id, mode: plan.mode, done: summary.finished, first: !before.best[plan.mode === 'level' ? c.id : 'endless'],
       cause: st.cause, dist: summary.dist, chunk: this.chunk(), score: summary.score, coins: summary.coins,
       wallet: app.store.save.coins, combo: st.bestCombo, board: plan.board, seed: plan.seed,
+      // Compact per-run performance context for the player's local beta export.
+      airs: summary.airs, tricks: summary.tricks, spins: summary.spins, spins720: summary.spins720,
+      flips: summary.flips, grabs: summary.grabs, bestTrick: summary.bestTrick,
+      airSeconds: summary.airSeconds, loops: summary.loops, perfects: summary.perfects,
+      nearMisses: summary.nearMisses, smashes: summary.smashes, dodges: summary.dodges,
+      stumbles: summary.stumbles, shieldsUsed: summary.shieldsUsed, revives: summary.revives,
+      topSpeed: summary.topSpeed,
       seconds: Math.round((performance.now() - this.startedAt) / 1000),
     });
     for (const u of r.report.levelUps) track('levelup', { level: u.level });
