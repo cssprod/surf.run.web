@@ -38,7 +38,7 @@ export class Hud {
   readonly grabEl = $('grabbtn');
   private powerFill = $('powerfill');
   private el = {
-    stats: $('stats'), dist: $('dist'), coins: $('coinval'), gems: $('gemval'), gemNum: $('gemval').querySelector('b')!,
+    stats: $('stats'), dist: $('dist'), coins: $('coinval'), gems: $('gemval'), gemNum: $('gemval').querySelector('b')!, airtrick: $('airtrick'),
     shield: $('shield'), combo: $('combo'), comboText: $('combotext'), comboFill: $('combofill'),
     prog: $('prog'), progFill: $('progfill'), marks: $('progmarks'),
     ring: $('tubering'), ringFill: $('ringfill'), warn: $('warn'), foam: $('foam'), foamFill: $('foamfill'),
@@ -48,7 +48,7 @@ export class Hud {
   private chipEls: HTMLElement[];
   private chipKeys: string[] = ['', ''];
   private last = {
-    score: -1, coins: -1, gems: -1, dist: -2, combo: -1, comboStep: -1, prog: -1, shield: -1,
+    score: -1, coins: -1, gems: -1, dist: -2, combo: -1, comboStep: -1, airTrick: '', prog: -1, shield: -1,
     ring: -1, ringOn: false, ringOpen: false, foam: -1, foamOn: false, air: false, pulse: false,
     charge: -1, full: false, padDown: false, padJump: false, grabDown: false,
   };
@@ -96,6 +96,8 @@ export class Hud {
     L.charge = -1;
     this.el.ring.hidden = true;
     this.el.foam.hidden = true;
+    this.el.airtrick.hidden = true;
+    this.last.airTrick = '';
     this.root.classList.remove('air', 'pulse');
     for (const p of this.powers) { p.el.hidden = true; p.shown = false; p.secs = -1; }
     for (let i = 0; i < this.chipEls.length; i++) { this.chipEls[i]!.hidden = true; this.chipKeys[i] = ''; }
@@ -133,6 +135,18 @@ export class Hud {
     if (st.combo > 0) {
       const p = step(st.comboT / t.comboTime);
       if (p !== L.comboStep) E.comboFill.style.transform = SCALE[L.comboStep = p]!;
+    }
+
+    // Live air-trick readout: rotation progress and grab hold time.
+    const airTrick = st.mode === 'air' && st.launch !== 'hop' ? [
+      Math.abs(st.spin) > 0 ? `${st.spin < 0 ? 'FRONTSIDE' : 'BACKSIDE'} ${Math.floor(Math.abs(st.spin))}°` : '',
+      Math.abs(st.flip) > 0 ? `${st.flip < 0 ? 'FRONT FLIP' : 'BACKFLIP'} ${Math.floor(Math.abs(st.flip))}°` : '',
+      st.grabTicks > 0 ? `GRAB ${(st.grabTicks / t.tickHz).toFixed(1)}s` : '',
+    ].filter(Boolean).join(' · ') : '';
+    if (airTrick !== L.airTrick) {
+      L.airTrick = airTrick;
+      E.airtrick.textContent = airTrick;
+      E.airtrick.hidden = !airTrick;
     }
 
     // power-up chips with whole-second timers
