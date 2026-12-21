@@ -16,7 +16,17 @@ export const store = {
 export function addSection<T extends Record<string, number>>(
   panel: HTMLElement, title: string, storeKey: string, defaults: T, live: T,
 ): void {
-  Object.assign(live, store.get<Partial<T>>(storeKey, {}));
+  const saved = store.get<unknown>(storeKey, {});
+  if (typeof saved === 'object' && saved !== null && !Array.isArray(saved)) {
+    for (const k of Object.keys(defaults) as Array<keyof T & string>) {
+      const value = (saved as Record<string, unknown>)[k];
+      if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+      const d = defaults[k]!;
+      const min = d < 0 ? d * 3 : 0;
+      const max = d === 0 ? 10 : d < 0 ? 0 : d * 3;
+      live[k] = Math.min(max, Math.max(min, value)) as T[keyof T];
+    }
+  }
   const sec = document.createElement('section');
   const head = document.createElement('h3');
   head.textContent = title;
@@ -47,7 +57,9 @@ export function addSection<T extends Record<string, number>>(
     const set = (raw: string): void => {
       const x = Number(raw);
       if (!Number.isFinite(x)) return;
-      (live as Record<string, number>)[k] = x;
+      const min = d < 0 ? d * 3 : 0;
+      const max = d === 0 ? 10 : d < 0 ? 0 : d * 3;
+      (live as Record<string, number>)[k] = Math.min(max, Math.max(min, x));
       sync();
       save();
     };
