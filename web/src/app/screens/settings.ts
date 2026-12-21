@@ -55,7 +55,7 @@ register<{ back?: string }>('settings', {
             <div class="row">${btn('calibrate', 'Calibrate tilt', { cls: 'sm', icon: 'tilt' })}</div>` : ''}
           ${slider('s-sens', 'Touch sensitivity', 0.5, 2, 0.05, s.sens)}
           <label class="stat">Controls side ${seg('buttons', [['left', 'Left'], ['right', 'Right']], s.buttons)}</label>
-          <p class="small">The power pad and GRAB sit on this side; the other thumb steers.</p>
+          <p class="small">The POWER pad and GRAB sit on this side. Use your other thumb anywhere on the wave: drag left or right from where you touch to carve in that direction. Lift and touch again to recenter.</p>
           <h3 class="out">Sound</h3>
           ${slider('s-music', 'Music', 0, 1, 0.05, s.music)}
           ${slider('s-sfx', 'Sound effects', 0, 1, 0.05, s.sfx)}
