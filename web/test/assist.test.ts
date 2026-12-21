@@ -158,6 +158,7 @@ describe('Controls: hold-line assist (keyboard)', () => {
     expect(r.tick().steer).toBe(0);
     r.c.setOptions({ analogTouch: false });
     pdown(r.area, 2, 390);
+    pmove(r.win, 2, 510);
     r.tick();
     pup(r.win, 2);
     expect(r.tick().steer).toBe(holdSteer(11, 0, T));
