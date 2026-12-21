@@ -1,7 +1,7 @@
 // The shell's save store, with an in-memory KeyValueStore.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BACKUP_BAD_KEY, BACKUP_V1_KEY, SAVE_KEY, defaultSave, serialize } from '@meta/index';
-import { Store, memoryKV } from '../src/app/store';
+import { Store, localKV, memoryKV } from '../src/app/store';
 
 const seed = (): number => 1234;
 const V1 = JSON.stringify({ coins: 120, xp: 900, best: { 'sunset-cove': { score: 800, dist: 600, done: true } }, settings: { volume: 0.4, sens: 1.3, unlockAll: false } });
@@ -25,7 +25,6 @@ describe('Store', () => {
     expect(saved.settings.sens).toBe(1.3);
     expect(saved.best['sunset-cove'].done).toBe(true);
     expect(st.save.legacy?.best['sunset-cove']?.score).toBe(800);
-    // loading again is a plain version 2 load: the backup is not rewritten
     kv.set(BACKUP_V1_KEY, 'kept');
     new Store(kv, seed);
     expect(kv.get(BACKUP_V1_KEY)).toBe('kept');
@@ -57,5 +56,26 @@ describe('Store', () => {
     const st = new Store(kv, seed);
     st.set({ ...st.save, coins: 42 });
     expect(kv.get(SAVE_KEY)).toBe(serialize(st.save));
+  });
+
+  it('switches to memory after a quota error and preserves data that was already stored', () => {
+    const values = new Map<string, string>([[SAVE_KEY, V1], ['surfrun.replay', '{"score":12}']]);
+    const storage = {
+      get length() { return values.size; },
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (_key: string, _value: string) => { throw new Error('quota exceeded'); },
+      removeItem: (key: string) => { values.delete(key); },
+      key: (index: number) => [...values.keys()][index] ?? null,
+    };
+    vi.stubGlobal('localStorage', storage);
+    try {
+      const kv = localKV();
+      expect(kv.get('surfrun.replay')).toBe('{"score":12}');
+      kv.set(SAVE_KEY, 'updated');
+      expect(kv.get(SAVE_KEY)).toBe('updated');
+      expect(kv.keys()).toContain('surfrun.replay');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
