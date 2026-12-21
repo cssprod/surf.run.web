@@ -34,7 +34,7 @@ jobs:
         run: npm ci
 
       - name: Run full project checks
-        run: npm run check
+        run: npm run check && npm run build:portal
 
       - name: Upload production build
         uses: actions/upload-artifact@v4
