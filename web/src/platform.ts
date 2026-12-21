@@ -72,6 +72,16 @@ export function loadingStop(): void {
 }
 
 /** Returns false when no live portal ad service is available. */
+export function requestMidgameAd(callbacks: AdCallbacks): boolean {
+  if (!ready || !sdk) return false;
+  try {
+    sdk.ad.requestAd('midgame', callbacks);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function requestRewardedAd(callbacks: AdCallbacks): boolean {
   if (!ready || !sdk) return false;
   try {
