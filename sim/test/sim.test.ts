@@ -843,6 +843,21 @@ describe('9.1 air tricks', () => {
     expect(lands[1]!.lastTrick).toBe(300 * T.staleMul * comboMult(2, T));
     expect(lands[1]!.combo).toBe(2);
   });
+  it('a different trick family avoids stale decay while continuing the combo', () => {
+    const c = ramp();
+    const r = play(c, (s) => ({
+      spin: s.mode === 'air' && s.nTricks === 0 ? 1 : 0,
+      flip: s.mode === 'air' && s.nTricks === 1 ? 1 : 0,
+    }), T, { until: (s) => s.nTricks === 2 && (s.ev & EV.LAND) !== 0 });
+    const lands = r.states.filter((s) => (s.ev & EV.LAND) !== 0);
+    expect(lands.map((s) => s.lastLabel)).toEqual(['Clean Backside 360', 'Clean Backflip']);
+    expect(lands[0]!.lastTrick).toBe((TRICKS.spin.score + T.cleanBonus) * comboMult(1, T));
+    expect(lands[1]!.lastTrick).toBe((TRICKS.flip.score + T.cleanBonus) * comboMult(2, T));
+    expect(lands[1]!.combo).toBe(2);
+  });
+  it('combo multiplier grows predictably and never exceeds its configured cap', () => {
+    expect([0, 1, 2, 5, 9, 10].map((n) => comboMult(n, T))).toEqual([1, 1, 1.5, 3, 5, 5]);
+  });
   it('a hop spin is for show: no score, no combo, spin reset at landing', () => {
     const c = one([]);
     const r = play(c, (s) => ({ jump: true, spin: s.mode === 'air' ? 1 : 0 }), T, landed);
