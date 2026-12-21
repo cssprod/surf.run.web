@@ -1,13 +1,18 @@
 // Optional CrazyGames HTML5 SDK boundary. The browser build remains fully
 // playable when the SDK is absent (local preview, GitHub Pages, offline).
-// Platform calls are intentionally isolated here so the simulation stays
-// portal-agnostic and testable.
+import type { KeyValueStore } from '@meta/index';
+import { createPortalKeyValueStore } from './storage';
+
+type PortalDataStore = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+};
+
 type CrazyGamesSdk = {
   init(): Promise<void>;
-  game: {
-    gameplayStart(): void;
-    gameplayStop(): void;
-  };
+  game: { gameplayStart(): void; gameplayStop(): void };
+  data?: PortalDataStore;
 };
 
 declare global {
@@ -58,16 +63,21 @@ export function initPortal(): Promise<void> {
   return initTask;
 }
 
-/** Tell the portal that a playable run is active. Repeated calls are harmless. */
+/** Prefer CrazyGames Data for cross-device progress; mirror every write locally. */
+export function portalKeyValueStore(local: KeyValueStore): KeyValueStore {
+  return createPortalKeyValueStore(local, ready ? sdk()?.data : undefined);
+}
+
+/** Tell the portal that a playable run is active. */
 export function portalGameplayStart(): void {
   active = true;
   if (!ready) return;
-  try { sdk()?.game.gameplayStart(); } catch { /* platform SDK is optional */ }
+  try { sdk()?.game.gameplayStart(); } catch { /* optional SDK */ }
 }
 
 /** Tell the portal that the player has paused or left active gameplay. */
 export function portalGameplayStop(): void {
   active = false;
   if (!ready) return;
-  try { sdk()?.game.gameplayStop(); } catch { /* platform SDK is optional */ }
+  try { sdk()?.game.gameplayStop(); } catch { /* optional SDK */ }
 }
