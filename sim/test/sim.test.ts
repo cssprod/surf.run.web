@@ -854,7 +854,7 @@ describe('9.1 air tricks', () => {
       from: first.end,
       until: (s) => s.nTricks === 2 && (s.ev & EV.LAND) !== 0,
     });
-    const lands = [...first.states, ...second.states].filter((s) => (s.ev & EV.LAND) !== 0);
+    const lands = [...first.states, ...second.states.slice(1)].filter((s) => (s.ev & EV.LAND) !== 0);
     expect(lands.map((s) => s.lastLabel)).toEqual(['Clean Backside 360', 'Clean Backflip']);
     expect(lands[0]!.lastTrick).toBe((TRICKS.spin.score + T.cleanBonus) * comboMult(1, T));
     expect(lands[1]!.lastTrick).toBe((TRICKS.flip.score + T.cleanBonus) * comboMult(2, T));
