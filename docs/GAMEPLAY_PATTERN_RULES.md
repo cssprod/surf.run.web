@@ -13,7 +13,7 @@ Obstacle layouts must be authored in continuous `x` coordinates (`-1` left lip, 
 3. **High/low choice** — pair a hazard with a clearly readable upper/lower route. Use air-only rewards only where a jump arc can reach them; keep the low route viable where intended.
 4. **Jump set piece** — a ramp/vent precedes a deliberate obstacle group. Preserve enough lead-in to read and reach the launch, and enough landing/recovery space after it. Airborne coin arcs should follow the actual launch window.
 5. **Moving-threat read** — surfers, jetskis, jellyfish and drifting ice should have a visible alternate route; avoid stacking a second unavoidable threat on their crossing.
-6. **Reward line** — coins trace a coherent, optional surfing line. Never place an ordinary ground pickup at the exact same `s/x` as a hard hazard; move it onto a nearby safe carve line or make its airborne requirement explicit and reachable.
+6. **Reward line** — coins trace a coherent, optional surfing line. Never place an ordinary ground pickup at the exact same `s/x` as a hazard; move it onto a nearby safe carve line or make its airborne requirement explicit and reachable.
 7. **Recovery pocket** — after a dense or high-commitment pattern, leave a calmer section so the player can regain a line before the next decision.
 
 ## Authoring and fairness checks
