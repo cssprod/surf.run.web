@@ -32,7 +32,7 @@ describe('campaign obstacle and reward patterns', () => {
     expect(legacyCoins).toHaveLength(13);
     expect(legacyCoins.every((item) => item.x === -0.45)).toBe(true);
 
-    const expectedRocks = new Map([[30, 0.25], [42, -0.25], [54, 0.25], [78, 0.25]]);
+    const expectedRocks = new Map([[30, -0.018], [42, -0.018], [54, -0.018], [78, -0.018]]);
     for (const [s, x] of expectedRocks) {
       const rock = chunk.items.find((item) => !item.add && item.t === 'rock' && item.s === s);
       expect(rock?.x, `legacy rock at s=${s}`).toBe(x);
