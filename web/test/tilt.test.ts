@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TiltModel, screenRoll, tiltFullDeg, tiltSteer, wrapDeg } from '../src/input/tilt';
 import { INPUT_DEFAULTS as D } from '../src/input/defaults';
 import type { TiltStatus } from '../src/input/tilt';
-import { inRange, orient, pdown, pup, rig } from './input-env';
+import { inRange, orient, pdown, pmove, pup, rig } from './input-env';
 
 describe('tilt maths (pure)', () => {
   it('dead zone and full-steer angle', () => {
@@ -133,6 +133,7 @@ describe('Controls: tilt', () => {
     expect(r.seen.at(-1)).toEqual(['fallback', 'no-reading']);
     expect(r.c.opts.steering).toBe('tilt'); // the preference is kept
     pdown(r.area, 1, 395);
+    pmove(r.win, 1, 515);
     expect(r.tick().steer).toBe(1); // touch steering works
     orient(r.win, 0, 30); // late readings are ignored after the fallback
     expect(r.c.state.tilt).toBe('fallback');
