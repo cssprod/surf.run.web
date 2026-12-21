@@ -530,11 +530,11 @@ function showMessage(title: string, text: string): void {
   showScreen(`<h2>${title}</h2><p>${text}</p><div class="row">${btn('ok', 'OK', 'primary')}</div>`, { ok: showMenu });
 }
 
-function pause(): void {
+function pause(notifyPlatform = true): void {
   if (midgameAdPending || (phase !== 'run' && phase !== 'replay')) return;
   resumeTo = phase;
   phase = 'pause';
-  gameplayStop();
+  if (notifyPlatform) gameplayStop();
   showScreen(
     `<h2>Paused</h2><div class="col">${btn('resume', 'Resume', 'primary')}${btn('restart', 'Restart')}
      ${btn('settings', 'Settings')}${btn('menu', 'Quit to menu')}</div>`,
@@ -663,7 +663,7 @@ input.onKey = (code) => {
 };
 $('pause').addEventListener('click', pause);
 view.renderer.domElement.addEventListener('pointerdown', () => audio.unlock());
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(false); });
 
 // --- tutorial prompts and hazard warnings ---------------------------------------
 const PROMPTS: Record<string, [string, string]> = {
