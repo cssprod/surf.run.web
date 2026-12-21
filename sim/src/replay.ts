@@ -88,12 +88,13 @@ export function validateReplay(value: unknown): Replay {
   if (r.version !== 2) throw new Error('Unsupported replay version.');
   if (typeof r.level !== 'string' || !r.level.trim() || r.level.length > 128) throw new Error('Invalid replay level.');
   if (!record(r.tuning)) throw new Error('Replay tuning is missing.');
+  const tuning = r.tuning;
   const tuningKeys = Object.keys(DEFAULT_TUNING);
-  if (tuningKeys.some((k) => typeof r.tuning[k] !== 'number' || !Number.isFinite(r.tuning[k]) || Math.abs(r.tuning[k] as number) > 1_000_000) ||
-      Object.keys(r.tuning).some((k) => !tuningKeys.includes(k))) {
+  if (tuningKeys.some((k) => typeof tuning[k] !== 'number' || !Number.isFinite(tuning[k]) || Math.abs(tuning[k] as number) > 1_000_000) ||
+      Object.keys(tuning).some((k) => !tuningKeys.includes(k))) {
     throw new Error('Replay tuning contains missing, unknown or invalid values.');
   }
-  if ((r.tuning.tickHz as number) <= 0 || (r.tuning.tickHz as number) > 1000) throw new Error('Invalid replay tick rate.');
+  if ((tuning.tickHz as number) <= 0 || (tuning.tickHz as number) > 1000) throw new Error('Invalid replay tick rate.');
   if (!Array.isArray(r.frames) || r.frames.length > MAX_REPLAY_FRAMES) throw new Error('Replay has too many input frames.');
   let ticks = 0;
   for (const frame of r.frames) {
@@ -137,7 +138,7 @@ export function validateReplay(value: unknown): Replay {
   if (r.checkpoints !== undefined && (!Array.isArray(r.checkpoints) || r.checkpoints.length > 10_000)) {
     throw new Error('Invalid replay checkpoints.');
   }
-  return value as Replay;
+  return value as unknown as Replay;
 }
 
 /** Upper bound used by the browser importer before reading a file into memory. */
