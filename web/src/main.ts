@@ -768,12 +768,13 @@ function offerContinue(): void {
     `<h2>Wipeout!</h2><p class="sub">${CAUSES[state.cause] ?? state.cause} · ${Math.floor(state.s)} m · ${score(state)} pts</p>
      <div class="col">${btn('gems', `Continue · ◆ ${cost}`, 'primary', save.gems < cost)}
      ${ad ? btn('ad', 'Continue · watch a rewarded ad') : ''}
-     ${save.gems < cost ? btn('store', '◆ Get gems') : ''}${btn('end', 'End run')}</div>${wallet()}`,
+     ${btn('end', 'End run')}</div>${wallet()}`,
     {
       gems: () => { if (spend('gems', cost, 'continue')) go(); },
       ad: () => {
         if (rewardedAdPending) return;
         rewardedAdPending = true;
+        screen.querySelectorAll('button').forEach((button) => { button.disabled = true; });
         let settled = false;
         const accepted = requestRewardedAd({
           adStarted: () => audio.setVolume(0),
@@ -795,7 +796,6 @@ function offerContinue(): void {
             toast('No ad available. No reward was used.', performance.now());
           },
         });
-        if (accepted) screen.querySelectorAll('button').forEach((button) => { button.disabled = true; });
         if (!accepted && !settled) {
           settled = true;
           rewardedAdPending = false;
