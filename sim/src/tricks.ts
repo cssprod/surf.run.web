@@ -145,7 +145,11 @@ export function land(st: SimState, W: number, t: Tuning): boolean {
   st.x = Math.max(-lim, Math.min(lim, st.x));
   st.ev |= EV.LAND;
   let unfinished = false;
-  if (st.launch !== 'hop') {
+  if (st.launch === 'hop') {
+    // A hop emits LAND too. Do not replay the previous trick in FX or telemetry.
+    st.lastTrick = 0;
+    st.lastLabel = '';
+  } else {
     const tol = t.landToleranceDeg;
     if (offUpright(st.flip) > tol) {
       unfinished = true;

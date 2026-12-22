@@ -107,11 +107,14 @@ export class Fx {
           airSeconds: Math.max(0, st.tick - st.launchTick) / t.tickHz,
           board: context.board, trickLevel: context.trickLevel, grabIndex: context.grabIndex, kit: context.kit, seed: context.seed,
         });
-        if (clean) a.play('clean');
-        a.play('trick');
-        if (st.combo > 1) a.play('combo', { step: st.combo });
+        // One landing cue. Highlight each new whole multiplier, including the cap.
+        const mult = comboMult(st.combo, t);
+        const milestone = Math.floor(mult) > Math.floor(comboMult(st.combo - 1, t));
+        if (milestone) a.play('combo', { step: st.combo });
+        else a.play(clean ? 'clean' : 'trick');
         vibrate(st.lastTrick >= 500 ? 'big' : clean ? 'success' : 'land');
-        this.toasts.show(now, `+${Math.round(st.lastTrick).toLocaleString('en-US')}`, st.lastLabel, PRIO.trick);
+        this.toasts.show(now, `+${Math.round(st.lastTrick).toLocaleString('en-US')}`,
+          milestone ? '×' + mult + ' · ' + st.lastLabel : st.lastLabel, PRIO.trick);
       } else {
         a.play('land');
         vibrate('land');
