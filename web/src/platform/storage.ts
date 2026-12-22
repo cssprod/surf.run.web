@@ -15,7 +15,9 @@ export function createPortalKeyValueStore(
 ): KeyValueStore {
   if (!data) return local;
   let active = true;
-  const known = new Set(local.keys());
+  // Never upload unrelated origin data, local telemetry or development overrides.
+  const progress = (key: string) => key === 'surfrun.save' || key === 'surfrun.replay';
+  const known = new Set<string>(local.keys().filter(progress));
 
   // Migrate existing browser saves once, without overwriting cloud progress.
   try {
@@ -31,7 +33,7 @@ export function createPortalKeyValueStore(
 
   return {
     get(key) {
-      if (active) {
+      if (active && progress(key)) {
         try {
           const value = data.getItem(key);
           if (value !== null) { known.add(key); return value; }
@@ -44,7 +46,7 @@ export function createPortalKeyValueStore(
       // Always mirror locally first so a portal quota/availability error never
       // destroys the most recent progress on this device.
       local.set(key, value);
-      if (active) {
+      if (active && progress(key)) {
         try { data.setItem(key, value); }
         catch { active = false; }
       }
@@ -52,7 +54,7 @@ export function createPortalKeyValueStore(
     remove(key) {
       known.delete(key);
       local.remove(key);
-      if (active) {
+      if (active && progress(key)) {
         try { data.removeItem(key); }
         catch { active = false; }
       }

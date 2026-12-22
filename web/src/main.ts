@@ -55,7 +55,7 @@ app.random = () => Math.random();
 const TUNING_KEY = 'surfrun.tuning2';
 const liveTuning: Tuning = { ...DEFAULT_TUNING };
 app.liveTuning = liveTuning;
-app.levels = levelList(panelStore.get<LevelData | LegacyLevel | null>(CUSTOM_KEY, null));
+app.levels = levelList(__PORTAL__ ? null : panelStore.get<LevelData | LegacyLevel | null>(CUSTOM_KEY, null));
 app.provider = pickProvider(app.store.save, sharedStore(), app.store.board, () => app.days().utc);
 {
   const d = openDay(app.store.save, app.days().local);
@@ -170,10 +170,12 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // --- developer tuning panel (key `) ------------------------------------------------
-const panel = $('panel');
-addSection(panel, 'Sim tuning: sim/data/tuning.json', TUNING_KEY, DEFAULT_TUNING as unknown as Record<string, number>, liveTuning as unknown as Record<string, number>,
-  'Every key of sim/data/tuning.json. Changes apply from the next run. Copy JSON gives the whole file: paste it into sim/data/tuning.json, then run npm run handoff.');
-window.addEventListener('keydown', (e) => { if (e.code === 'Backquote') panel.hidden = !panel.hidden; });
+if (!__PORTAL__) {
+  const panel = $('panel');
+  addSection(panel, 'Sim tuning: sim/data/tuning.json', TUNING_KEY, DEFAULT_TUNING as unknown as Record<string, number>, liveTuning as unknown as Record<string, number>,
+    'Every key of sim/data/tuning.json. Changes apply from the next run. Copy JSON gives the whole file: paste it into sim/data/tuning.json, then run npm run handoff.');
+  window.addEventListener('keydown', (e) => { if (e.code === 'Backquote') panel.hidden = !panel.hidden; });
+}
 
 // --- the loop ----------------------------------------------------------------------
 app.run = new Run(hud, fx, toasts, prompts, deviceNow);
@@ -187,7 +189,7 @@ app.scene.renderer.setAnimationLoop((now: number) => {
   app.run.frame(frameDt, now);
 });
 
-exposeDebug();
+if (!__PORTAL__) exposeDebug();
 runLoading(() => app.run.warmed, () => {
   app.router.show('home');
   if (app.store.newer) track('save_newer', {});

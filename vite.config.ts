@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => {
   return defineConfig({
   root: 'web',
   base: './',
-  define: { __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16)) },
+  define: { __PORTAL__: JSON.stringify(portalBuild), __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16)) },
   resolve: {
     alias: [
       // the sim (handoff/sim-spec.md); '@sim/x' reaches sim/src/x.ts

@@ -53,7 +53,16 @@ export function initPortal(): Promise<void> {
     }
     if (!api) return;
     try {
-      await api.init();
+      // A stalled SDK must not keep the player on the loading screen.
+      // Do not switch save providers if it resolves late.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const started = await Promise.race([
+          api.init().then(() => true),
+          new Promise<boolean>(resolve => { timer = setTimeout(() => resolve(false), 1800); }),
+        ]);
+        if (!started) return;
+      } finally { clearTimeout(timer); }
       ready = true;
       if (active) api.game.gameplayStart();
     } catch {
@@ -65,11 +74,14 @@ export function initPortal(): Promise<void> {
 
 /** Prefer CrazyGames Data for cross-device progress; mirror every write locally. */
 export function portalKeyValueStore(local: KeyValueStore): KeyValueStore {
-  return createPortalKeyValueStore(local, ready ? sdk()?.data : undefined);
+  if (!ready) return local;
+  try { return createPortalKeyValueStore(local, sdk()?.data); }
+  catch { return local; }
 }
 
 /** Tell the portal that a playable run is active. */
 export function portalGameplayStart(): void {
+  if (active) return;
   active = true;
   if (!ready) return;
   try { sdk()?.game.gameplayStart(); } catch { /* optional SDK */ }
@@ -77,6 +89,7 @@ export function portalGameplayStart(): void {
 
 /** Tell the portal that the player has paused or left active gameplay. */
 export function portalGameplayStop(): void {
+  if (!active) return;
   active = false;
   if (!ready) return;
   try { sdk()?.game.gameplayStop(); } catch { /* optional SDK */ }

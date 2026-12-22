@@ -53,3 +53,12 @@ describe('CrazyGames progress storage bridge', () => {
     expect(local.get('surfrun.save')).toBe('updated');
   });
 });
+
+it('keeps telemetry, local ranks and unrelated keys off the portal', () => {
+  const local = memoryKV({ 'surfrun.events': 'private', unrelated: 'local' });
+  const cloud = fakeData();
+  const kv = createPortalKeyValueStore(local, cloud.data);
+  kv.set('surfrun.board.level', 'scores');
+  expect(kv.get('unrelated')).toBe('local');
+  expect(cloud.values.size).toBe(0);
+});
