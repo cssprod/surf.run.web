@@ -10,7 +10,7 @@ web repo. Names in `code style` are keys in `data/tuning.json` unless stated.
 - It advances in fixed ticks of `dt = 1 / tickHz` seconds (60 per second). The
   view may render at any rate; it never changes the state.
 - All numbers are 64-bit floats (`double`). Angles are in degrees and are
-  converted with `rad = deg * PI / 180` only inside `cos`.
+  converted with `rad = deg * PI / 180` only inside `cos` (fdlibm's, see section 11).
 - The only randomness is the seeded generator in section 9, used only to build
   Endless courses. Nothing in `step` is random.
 - All speeds in the tuning that end in `Offset` are relative to the current
@@ -73,12 +73,15 @@ final `S`.
 | `coins` | 0 | Coins collected this run |
 | `combo`, `comboT`, `bestCombo` | 0 | Tricks in the chain; seconds until it drops; best chain |
 | `lastTrick`, `lastLabel` | 0, empty | Points and name of the last landing |
+| `lastTurns`, `lastFlips`, `lastGrab` | 0 | What the last landing held: whole spins, whole flips, grab (1-based; 0 = none or held too briefly). Set by every landing, plain ones included |
+| `chain` | empty list | Trick keys of the scoring landings in the current chain, in order |
 | `stunT`, `foilT`, `magnetT`, `nitroT` | 0 | Seconds remaining |
 | `gustPush`, `gustEnd` | 0 | Push on theta (deg/s) while `s < gustEnd` |
 | `landTheta` | 0 | Angle to return to after the current jump |
 
 Score shown to the player: `floor(s) + floor(points)`.
 Combo multiplier for a chain of `n` tricks: `min(comboMax, 1 + comboStep * (n - 1))`.
+Trick key: `turns * 10000 + flips * 100 + grab` (grab 1-based, 0 when it does not count).
 
 ## 5. Tick order
 If `mode` is wiped or done, nothing changes (only `event` and `hits` are
@@ -106,7 +109,8 @@ cleared). Otherwise `tick += 1`, clear `event` and `hits`, then:
    If `stall` and `v > floor`: `v = max(floor, v - stallRate * dt)`.
    If `nitroT > 0`: `v = max(v, wave + nitroBoost)`.
    `v = clamp(v, wave + minSpeedOffset, wave + maxSpeedOffset)`.
-5. Chain timer. If `combo > 0`: `comboT -= dt`; if `comboT <= 0`: `combo = 0`, `comboT = 0`.
+5. Chain timer. If `combo > 0`: `comboT -= dt`; if `comboT <= 0`: `combo = 0`, `comboT = 0`,
+   `chain` = empty.
 6. Lip launch. If not `closing` and `theta >= lip` and `carve > 0` and
    `v >= wave + launchMinOffset`: launch with
    `airVy = launchVy + launchVyPerSpeed * (v - (wave + launchMinOffset))` and
@@ -133,15 +137,22 @@ Landing: `off(d) = m = abs(d) mod 360; min(m, 360 - m)`.
   `grab.mult` is `grabs[grab - 1].mult` (do not index when `grab == 0`).
   `pts = turns * spin.score + flips * flip.score`
   `+ (grab counts ? grabTicks * dt * grabScorePerSec * grab.mult : 0)`.
-- If `pts > 0`: if `o <= perfectLandDeg` then `pts += landBonus`; `combo += 1`;
-  `comboT = comboTime`; `bestCombo = max(bestCombo, combo)`;
-  `pts *= multiplier(combo)`; `points += pts`.
+- If `pts > 0`: if `o <= perfectLandDeg` then `pts += landBonus`. `key` = the
+  trick key of (`turns`, `flips`, grab if it counts else 0). `rep = 1`, then
+  `rep *= repeatDecay` once for each entry of `chain` equal to `key` (repeated
+  multiplication in list order, never `pow`). If `rep < 1` the label gets
+  "Repeat" in front; otherwise `combo += 1`.
+  Append `key` to `chain`. `comboT = comboTime`; `bestCombo = max(bestCombo, combo)`;
+  `pts *= multiplier(combo) * rep`; `points += pts`.
+- `lastTurns = turns`, `lastFlips = flips`, `lastGrab` = grab if it counts else 0.
 - `lastTrick = pts`. `v += landBoost` (not clamped until the next riding tick).
   `theta = landTheta`. Zero `spin`, `flip`, `grab`, `grabTicks`. `mode = ride`,
   `event = land`.
 
-`lastLabel` is display text only: "Clean" (if the bonus applied), "`<turns*360>`
-Spin", "Backflip" or "`<n>`x Backflip", and the grab name, joined by " + ".
+`lastLabel` is display text only: "Repeat" (if `rep < 1`), "Clean" (if the bonus
+applied), "`<turns*360>` Spin", "Backflip" or "`<n>`x Backflip", and the grab
+name, joined by " + ". Achievements and other game logic read `lastTurns`,
+`lastFlips` and `lastGrab`, never the label.
 
 **Both modes continue:**
 
@@ -211,6 +222,9 @@ Player level from lifetime score `xp` (the sum of every run's score):
 `buildEndless(levels, seed, tuning, total = 30000)` builds one long course.
 `levels` is the list in `levels/campaign.json` `endlessPool`, in that order;
 the course's biome list is that list.
+At launch `endlessPool` is the 5 campaign biomes only (decision 7); Lava
+Tubes (bonus) joins it with its post-launch update, which changes Endless
+courses for every seed. Read the list from the file, never hard-code it.
 
 Generator (mulberry32), all arithmetic on unsigned 32-bit integers:
 ```
@@ -245,7 +259,10 @@ The run starts on `transition-0`, so the starting speed is that segment's wave
 speed plus `startLead`.
 
 Every segment records its biome index `b`. Items are sorted as in section 3.
-A replay of an Endless run stores the seed.
+A replay of an Endless run stores the seed. `vectors/endless.json` holds the
+whole course (segments `[id, biome, s0, s1, waveSpeed, radius, close0, close1]`
+and items `[t, s, th]`) for a few seeds with the default tuning; a port must
+build exactly these.
 
 ## 10. Replays and the parity tests
 A replay file (`replays/*.json`):
@@ -253,7 +270,11 @@ A replay file (`replays/*.json`):
 { version: 2, level, seed?, tuning, frames, expect, name, about, checkpoints }
 ```
 - `tuning` is the complete tuning the run used (board and player level already
-  applied). Load it from the replay, not from `data/tuning.json`.
+  applied). Load it from the replay, not from `data/tuning.json`. A setting the
+  sim gained after the replay was recorded takes the value that gives the old
+  rules: a missing `repeatDecay` is 1 (`replayTuning` in `replay.ts`).
+  `adDailyCap` (rewarded ads per device per day) is a game setting the sim
+  never reads; a replay without it gets 0.
 - `frames` is run-length encoded input: `[carve x 100, spin, flags, count]`,
   where `spin` is -1, 0 or 1 as is, `flags` bit 0 is stall and bits 1 to 2 are
   the grab (`grab = flags >> 1`). `carve = first / 100`. Apply the same input
@@ -272,9 +293,13 @@ its expected result.
 ## 11. Porting notes (where C# differs from JavaScript)
 - `round(x)` here is `floor(x + 0.5)`. C#'s `Math.Round` rounds halves to even;
   do not use it.
-- `cos` is the only library maths function in `step`. If a replay drifts by a
-  few 1e-12 and then diverges at an item edge, compare `Math.Cos` results
-  first.
+- `cos` is the only transcendental function in `step`, and it is **not** the
+  platform's: both builds use fdlibm's `cos` (web `sim/src/fdlibm.ts`, a port
+  of the algorithm Node 22's V8 uses). `Math.cos` and `System.Math.Cos` differ
+  between engines, C libraries and phones in the last bit, and one such bit
+  changes a run. Port fdlibm `cos` (with `__kernel_cos`, `__kernel_sin` and the
+  `__ieee754_rem_pio2` reduction for |x| up to 2^19 * pi/2) and test it
+  against the web repo's `sim/test/cos-vectors.json`.
 - `mod` everywhere in this spec is the truncated remainder (the `%` operator
   of JavaScript and C#; `math.fmod` in Python), whose result takes the sign of
   the left operand. The ice angle's double-mod form makes it non-negative;

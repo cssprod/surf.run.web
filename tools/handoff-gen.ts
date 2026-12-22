@@ -2,13 +2,15 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ALL_LEVELS, BONUS, CAMPAIGN } from '../levels/index';
+import { ALL_LEVELS, BONUS, CAMPAIGN, ENDLESS_POOL } from '../levels/index';
 import {
-  BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, buildEndless, compileLevel, createState, quantize, step,
-  type Course, type Replay, type Tuning,
+  BOARDS, DEFAULT_TUNING, Recorder, TRICKS, applyBoard, buildEndless, compileLevel, createState, quantize, rng, step,
+  type Course, type Item, type LevelData, type Replay, type SimState, type Tuning,
 } from '../sim/src/index';
 import { ITEM_STYLE, hex } from '../web/src/items';
 import { hold, idle, jumper, linerBot, tricksterBot, type Bot } from './bots';
+// @ts-expect-error plain .mjs helper shared with tools/beta-findings.mjs (no type declarations)
+import { findingsProblems } from './beta-lib.mjs';
 
 const MAX_TICKS = 60 * 200;
 // fixed lines chosen so the set includes an ice hit and a crash with a crossing rider
@@ -62,13 +64,18 @@ function goldenReplays(): Replay[] {
     const c = compileLevel(ALL_LEVELS.find((l) => l.id === id)!, T);
     out.push(record(`${id}-hold${th}`, `Hold a fixed line at ${th} degrees and ignore every hazard.`, c, T, hold(th)));
   }
-  for (const seed of [1, 2]) {
-    const c = buildEndless(ALL_LEVELS, seed, T);
+  // Seed 11's liner wipes on another rider in its second biome, under the speed
+  // ramp: keeps an Endless wipeout (tick and cause) in the parity set.
+  for (const seed of [1, 11]) {
+    const c = buildEndless(ENDLESS_POOL, seed, T);
     out.push(record(`endless-seed${seed}-clear`, 'Endless course from this seed; coin-following bot for 200 s or until a wipeout.', c, T, linerBot(c), seed));
   }
   for (const seed of [4, 5]) {
-    const c = buildEndless(ALL_LEVELS, seed, T);
+    const c = buildEndless(ENDLESS_POOL, seed, T);
     out.push(record(`endless-seed${seed}-tricks`, 'Endless course from this seed; trick bot.', c, T, tricksterBot(c, seed), seed));
+  }
+  if (!out.some((r) => r.seed !== undefined && r.expect.mode === 'wiped')) {
+    throw new Error('no Endless golden replay ends in a wipeout: pick a seed whose bot wipes on the Endless pool');
   }
   const missing = MUST_TOUCH.filter((t) => !touched[t]);
   if (missing.length) throw new Error(`golden replays never touch: ${missing.join(', ')}`);
@@ -152,10 +159,106 @@ tutorial prompt, trick and biome toast, pause button.
 `;
 }
 
+/** Seeds whose full Endless course is in handoff/vectors/endless.json (default tuning). */
+const ENDLESS_VECTOR_SEEDS = [1, 7, 4294967295];
+
+// Weighted by repetition: mostly pickups and power-ups, so runs last long
+// enough to combine rules, but every type appears.
+const FUZZ_TYPES = ['dollar', 'dollar', 'pearl', 'wax', 'wax', 'wax', 'foil', 'foil', 'magnet', 'nitro', 'nitro',
+  'rock', 'coral', 'kelp', 'kelp', 'jelly', 'jelly', 'ice', 'jetski', 'surfer', 'gust', 'gust', 'berg', 'bolt',
+  'bolt', 'vent', 'vent', 'prompt', 'unknown'];
+
+/**
+ * Rule fuzz scenarios for the port: random one-level courses holding every
+ * item type, random tuning variations and random input. Each records the
+ * whole end state and every tick with an event or hits, so a port that drops
+ * or bends any rule (foil, wax, bolt, grab choice, chain timeout...) fails.
+ */
+function fuzzScenarios(count: number): object[] {
+  const r = rng(20261212);
+  const pick = <T,>(a: readonly T[]): T => a[Math.floor(r() * a.length)]!;
+  const round = (x: number, k: number): number => Math.round(x * k) / k;
+  const out: object[] = [];
+  for (let n = 0; n < count; n++) {
+    const chunks = Array.from({ length: 1 + Math.floor(r() * 3) }, (_, ci) => {
+      const length = 150 + Math.floor(r() * 250);
+      const items: Item[] = Array.from({ length: 10 + Math.floor(r() * 40) }, () => {
+        const it: Item = { t: pick(FUZZ_TYPES), s: round(r() * length, 4), th: round(r() * 150, 2) };
+        if (r() < 0.25) it.air = true;
+        if ((it.t === 'gust' || it.t === 'berg') && r() < 0.5) { it.push = round(r() * 200 - 60, 2); it.len = round(r() * 50, 2); }
+        return it;
+      });
+      return {
+        id: `fz${n}-${ci}`, length, items,
+        ...(r() < 0.5 ? { waveSpeed: round(8 + r() * 8, 2) } : {}),
+        ...(r() < 0.3 ? { radius: round(3 + r() * 3, 2) } : {}),
+        ...(r() < 0.3 ? { closeOut: [round(r() * 100, 2), round(100 + r() * 100, 2)] } : {}),
+      };
+    });
+    const level: LevelData = { id: `fuzz-${n}`, name: 'fuzz', sky: '', water: '', chunks };
+    const t0 = applyBoard(DEFAULT_TUNING, pick(BOARDS));
+    const tuning: Tuning = {
+      ...t0, trickLevel: 1 + Math.floor(r() * 6), grabMinTicks: Math.floor(r() * 15),
+      startGap: 45, barrelBonusGap: round(r() * 20, 2), comboTime: round(1 + r() * 8, 3), repeatDecay: pick([1, 0.5, round(r(), 3)]),
+      landToleranceDeg: round(t0.landToleranceDeg * (0.5 + r() * 2), 3),
+    };
+    const course = compileLevel(level, tuning);
+    const rec = new Recorder();
+    let st: SimState = createState(course, tuning);
+    const trace: unknown[] = [];
+    let left = 0;
+    let inp = quantize({ carve: 0, stall: false, spin: 0, grab: 0 });
+    for (let k = 0; k < 2400 && st.mode !== 'wiped' && st.mode !== 'done'; k++) {
+      if (left-- <= 0) {
+        left = 1 + Math.floor(r() * 40);
+        inp = quantize({
+          carve: r() < 0.5 ? pick([1, 1, -1, 0]) : r() * 2 - 1, stall: r() < 0.1,
+          spin: pick([-1, 0, 0, 1]), grab: pick([0, 0, 1, 2, 3]),
+        });
+      }
+      rec.push(inp);
+      st = step(st, inp, tuning, course);
+      if (st.event || st.hits.length) trace.push([st.tick, st.event, [...st.hits], st.coins, st.points, st.combo, st.lastLabel, st.lastTurns, st.lastFlips, st.lastGrab, [...st.chain]]);
+    }
+    const { hits: _h, event: _e, ...end } = st;
+    out.push({ level, tuning, frames: rec.frames, end, trace });
+  }
+  return out;
+}
+
 const sha = (text: string): string => createHash('sha256').update(text).digest('hex').slice(0, 16);
 
-export function build(root: string, opts: { frozen: boolean }): string {
-  const out = path.join(root, 'handoff');
+export const HAND_WRITTEN = ['README.md', 'sim-spec.md', 'beta-findings.md'];
+
+export interface BuildOptions {
+  frozen: boolean;
+  /** Output folder; default `<root>/handoff`. Elsewhere, the hand-written docs are copied in from `<root>/handoff`. */
+  out?: string;
+  /** Frozen dry run only: build even though beta-findings.md is not filled in (the problems are still reported). */
+  allowEmptyFindings?: boolean;
+}
+
+/** Why `<root>/handoff/beta-findings.md` is not ready for a FROZEN package; empty when it is. */
+export function frozenFindingsProblems(root: string): string[] {
+  const p = path.join(root, 'handoff', 'beta-findings.md');
+  return findingsProblems(fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '') as string[];
+}
+
+export function build(root: string, opts: BuildOptions): string {
+  const home = path.join(root, 'handoff');
+  const out = path.resolve(opts.out ?? home);
+  // A frozen package is the contract for store builds: refuse it while the
+  // beta findings are still the template (the freeze needs people).
+  const problems = opts.frozen ? frozenFindingsProblems(root) : [];
+  if (problems.length && !opts.allowEmptyFindings) {
+    throw new Error(`refusing a FROZEN package: handoff/beta-findings.md ${problems.join('; ')}`);
+  }
+  if (out !== home) {
+    for (const doc of HAND_WRITTEN) {
+      const src = path.join(home, doc);
+      if (fs.existsSync(src)) { fs.mkdirSync(out, { recursive: true }); fs.copyFileSync(src, path.join(out, doc)); }
+    }
+  }
   const files: Record<string, string> = {};
   const write = (rel: string, text: string): void => {
     const p = path.join(out, rel);
@@ -163,14 +266,14 @@ export function build(root: string, opts: { frozen: boolean }): string {
     fs.writeFileSync(p, text);
     files[rel] = sha(text);
   };
-  for (const dir of ['data', 'levels', 'replays']) fs.rmSync(path.join(out, dir), { recursive: true, force: true });
+  for (const dir of ['data', 'levels', 'replays', 'vectors']) fs.rmSync(path.join(out, dir), { recursive: true, force: true });
 
   for (const name of ['tuning', 'tricks', 'boards']) {
     write(`data/${name}.json`, fs.readFileSync(path.join(root, 'sim/data', `${name}.json`), 'utf8'));
   }
   for (const l of ALL_LEVELS) write(`levels/${l.id}.json`, fs.readFileSync(path.join(root, 'levels', `${l.id}.json`), 'utf8'));
   write('levels/campaign.json', JSON.stringify({
-    campaign: CAMPAIGN.map((l) => l.id), bonus: BONUS.map((l) => l.id), endlessPool: ALL_LEVELS.map((l) => l.id),
+    campaign: CAMPAIGN.map((l) => l.id), bonus: BONUS.map((l) => l.id), endlessPool: ENDLESS_POOL.map((l) => l.id),
   }, null, 2) + '\n');
 
   const replays = goldenReplays();
@@ -181,7 +284,21 @@ export function build(root: string, opts: { frozen: boolean }): string {
   write('replays/index.json', JSON.stringify(index, null, 2) + '\n');
   write('asset-list.md', assetList());
 
-  for (const doc of ['README.md', 'sim-spec.md', 'beta-findings.md']) {
+  // Test vectors for the port: fdlibm cos and mulberry32 bit patterns, and
+  // whole Endless courses (every segment and item) for a few seeds, so the
+  // course builder is checked far past where the golden runs end.
+  write('vectors/cos.json', fs.readFileSync(path.join(root, 'sim/test/cos-vectors.json'), 'utf8'));
+  write('vectors/endless.json', JSON.stringify(ENDLESS_VECTOR_SEEDS.map((seed) => {
+    const c = buildEndless(ENDLESS_POOL, seed, DEFAULT_TUNING);
+    return {
+      seed, length: c.length,
+      segs: c.segs.map((g) => [g.id, g.biome, g.s0, g.s1, g.waveSpeed, g.radius, g.close0, g.close1]),
+      items: c.items.map((it) => [it.t, it.s, it.th]),
+    };
+  })) + '\n');
+  write('vectors/fuzz.json', JSON.stringify(fuzzScenarios(300)) + '\n');
+
+  for (const doc of HAND_WRITTEN) {
     const p = path.join(out, doc);
     if (fs.existsSync(p)) files[doc] = sha(fs.readFileSync(p, 'utf8'));
   }
@@ -198,7 +315,9 @@ export function build(root: string, opts: { frozen: boolean }): string {
     a[k] = (a[k] ?? 0) + 1;
     return a;
   }, {});
-  return `handoff/ written: ${Object.keys(files).length} files, ${replays.length} golden replays ` +
+  const where = out === home ? 'handoff/' : out;
+  const warn = problems.length ? `\nWARNING: frozen with unfinished beta findings (dry run only): ${problems.join('; ')}` : '';
+  return `${where} written: ${Object.keys(files).length} files, ${replays.length} golden replays ` +
     `(${Object.entries(causes).map(([k, n]) => `${n} ${k}`).join(', ')}); item hits: ` +
-    MUST_TOUCH.map((t) => `${t} ${touched[t]}`).join(', ');
+    MUST_TOUCH.map((t) => `${t} ${touched[t]}`).join(', ') + warn;
 }

@@ -4,6 +4,7 @@
 import defaultTuning from '../data/tuning.json';
 import tricks from '../data/tricks.json';
 import boards from '../data/boards.json';
+import { fdlibmCos } from './fdlibm';
 
 export type Tuning = typeof defaultTuning;
 export const DEFAULT_TUNING: Tuning = defaultTuning;
@@ -225,6 +226,12 @@ export interface SimState {
   /** points and name of the most recent landed trick */
   lastTrick: number;
   lastLabel: string;
+  /** what the most recent landing held: whole spins, whole flips, grab (1-based, 0 = none or too short) */
+  lastTurns: number;
+  lastFlips: number;
+  lastGrab: number;
+  /** keys of the scoring tricks landed in the current chain, in order (replaced, never mutated) */
+  chain: readonly number[];
   /** seconds remaining */
   stunT: number;
   foilT: number;
@@ -246,6 +253,7 @@ export function createState(c: Course, t: Tuning = DEFAULT_TUNING): SimState {
     s: 0, v: wave + t.startLead, theta: 0, gap: t.startGap, seg: 0, nextItem: 0,
     airH: 0, airVy: 0, spin: 0, flip: 0, grab: 0, grabTicks: 0,
     points: 0, coins: 0, combo: 0, comboT: 0, bestCombo: 0, lastTrick: 0, lastLabel: '',
+    lastTurns: 0, lastFlips: 0, lastGrab: 0, chain: NONE,
     stunT: 0, foilT: 0, magnetT: 0, nitroT: 0, gustPush: 0, gustEnd: 0, landTheta: 0,
   };
 }
@@ -281,6 +289,11 @@ function launch(st: SimState, vy: number, landTheta: number): void {
   st.spin = 0; st.flip = 0; st.grab = 0; st.grabTicks = 0;
 }
 
+/** One number per distinct trick: whole spins, whole flips and grab (1-based, 0 = none). */
+export function trickKey(turns: number, flips: number, grab: number): number {
+  return turns * 10000 + flips * 100 + grab;
+}
+
 function land(st: SimState, t: Tuning): void {
   const dt = 1 / t.tickHz;
   const off = Math.max(offUpright(st.spin), offUpright(st.flip));
@@ -292,7 +305,8 @@ function land(st: SimState, t: Tuning): void {
   }
   const turns = Math.round(Math.abs(st.spin) / 360);
   const flips = Math.round(Math.abs(st.flip) / 360);
-  const grab = st.grabTicks >= t.grabMinTicks ? TRICKS.grabs[st.grab - 1] : undefined;
+  const grabIdx = st.grabTicks >= t.grabMinTicks ? st.grab : 0;
+  const grab = grabIdx > 0 ? TRICKS.grabs[grabIdx - 1] : undefined;
   let pts = turns * TRICKS.spin.score + flips * TRICKS.flip.score;
   if (grab) pts += st.grabTicks * dt * t.grabScorePerSec * grab.mult;
   const names: string[] = [];
@@ -304,12 +318,22 @@ function land(st: SimState, t: Tuning): void {
       pts += t.landBonus;
       names.unshift('Clean');
     }
-    st.combo += 1;
+    // A trick already landed in this chain scores repeatDecay times less for each earlier copy
+    // and does not grow the chain.
+    const key = trickKey(turns, flips, grabIdx);
+    let rep = 1;
+    for (const k of st.chain) if (k === key) rep *= t.repeatDecay;
+    if (rep < 1) names.unshift('Repeat');
+    else st.combo += 1;
+    st.chain = [...st.chain, key];
     st.comboT = t.comboTime;
     st.bestCombo = Math.max(st.bestCombo, st.combo);
-    pts *= comboMult(st.combo, t);
+    pts *= comboMult(st.combo, t) * rep;
     st.points += pts;
   }
+  st.lastTurns = turns;
+  st.lastFlips = flips;
+  st.lastGrab = grabIdx;
   st.lastTrick = pts;
   st.lastLabel = names.join(' + ');
   st.v += t.landBoost;
@@ -406,7 +430,7 @@ export function step(prev: SimState, rawInput: Input, t: Tuning, c: Course): Sim
     const th = clamp(th0 + (carve * turn - t.wavePushDeg + gust) * dt, 0, lip);
     st.theta = th;
     // 2. Gravity along the wall: climbing costs speed, dropping pays more back.
-    const dh = seg.radius * (Math.cos(th0 * DEG) - Math.cos(th * DEG));
+    const dh = seg.radius * (fdlibmCos(th0 * DEG) - fdlibmCos(th * DEG));
     st.v -= (dh > 0 ? t.climbCost : t.dropGain) * dh;
     // 3. Speed settles toward a cruise speed that is higher on a high line.
     const cruise = wave + t.cruiseOffset + t.highLineBonus * (th / lip) + t.flatBonus * (1 - th / lip);
@@ -419,7 +443,7 @@ export function step(prev: SimState, rawInput: Input, t: Tuning, c: Course): Sim
     // 5. Trick chain timer.
     if (st.combo > 0) {
       st.comboT -= dt;
-      if (st.comboT <= 0) { st.combo = 0; st.comboT = 0; }
+      if (st.comboT <= 0) { st.combo = 0; st.comboT = 0; st.chain = NONE; }
     }
     // 6. Lip launch (the lip is shut inside a close-out).
     if (!closing && th >= lip && carve > 0 && st.v >= wave + t.launchMinOffset) {

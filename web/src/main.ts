@@ -3,12 +3,13 @@ import {
   decodeFrames, playerLevel, quantize, replayMatches, score, step, xpForLevel,
   type Course, type Input, type LevelData, type Replay, type SimState, type Tuning,
 } from '@sim';
-import { ALL_LEVELS, BONUS, CAMPAIGN } from '../../levels/index';
+import { ALL_LEVELS, BONUS, CAMPAIGN, ENDLESS_POOL } from '../../levels/index';
+import { bankRun, campaignDone as allDone, campaignUnlocked, nextLevel } from '../../sim/src/progression';
 import { GameAudio } from './audio';
 import { InputSource } from './input';
-import { ITEM_STYLE } from './items';
+import { ITEM_STYLE, POWER_TOKEN, hex } from './items';
 import { addSection, store } from './panel';
-import { exportEvents, track } from './track';
+import { eventCount, exportEvents, track } from './track';
 import { DEFAULT_VIEW, View, type ViewTuning } from './view';
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
@@ -44,14 +45,15 @@ const save: Save = {
   Object.assign(save.settings, s.settings);
 }
 const persist = (): void => store.set('surfrun.save', save);
-const campaignDone = (): boolean => CAMPAIGN.every((l) => save.best[l.id]?.done);
+const CAMPAIGN_IDS = CAMPAIGN.map((l) => l.id);
+const campaignDone = (): boolean => allDone(save, CAMPAIGN_IDS);
 function unlocked(i: number): boolean {
   if (save.settings.unlockAll || i === 0) return true;
   if (i === ENDLESS) return campaignDone();
   const l = LEVELS[i]!;
   if (l.id === 'custom') return true;
   if (BONUS.includes(l)) return campaignDone();
-  return !!save.best[LEVELS[i - 1]!.id]?.done;
+  return campaignUnlocked(save, CAMPAIGN_IDS, i);
 }
 const board = (): (typeof BOARDS)[number] => BOARDS.find((b) => b.id === save.board) ?? BOARDS[0]!;
 
@@ -98,7 +100,7 @@ function load(i: number, t: Tuning, endlessSeed: number): void {
   seed = endlessSeed;
   tuning = t;
   if (i === ENDLESS) {
-    course = buildEndless(ALL_LEVELS, seed, tuning);
+    course = buildEndless(ENDLESS_POOL, seed, tuning);
     levelName = 'Endless';
   } else {
     course = compileLevel(LEVELS[i]!, tuning);
@@ -161,7 +163,7 @@ const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt
 function showMenu(): void {
   phase = 'menu';
   const lvl = playerLevel(save.xp);
-  const next = Math.max(0, CAMPAIGN.findIndex((l, i) => unlocked(i) && !save.best[l.id]?.done));
+  const next = nextLevel(save, CAMPAIGN_IDS, save.settings.unlockAll);
   showScreen(
     `<h1>SURF RUN</h1><p class="sub">closed beta · placeholder art</p>
      <div class="col">${btn('play', campaignDone() ? 'Play' : `Play: ${CAMPAIGN[next]!.name}`, 'primary')}
@@ -261,7 +263,8 @@ function showSettings(back: () => void): void {
      ${check('s-unlock', 'Unlock all levels (testing)', s.unlockAll)}
      <label class="set">Tester name <input id="s-tester" type="text" value="${esc(s.tester)}" placeholder="for beta data"></label>
      <label class="set">Load replay file <input id="s-import" type="file" accept="application/json,.json"></label>
-     <div class="row">${btn('data', 'Export beta data')}${btn('tune', 'Tuning panel')}${btn('reset', 'Reset progress')}${btn('back', 'Back', 'primary')}</div>`,
+     <div class="row">${btn('data', 'Export beta data')}${btn('tune', 'Tuning panel')}${btn('reset', 'Reset progress')}${btn('back', 'Back', 'primary')}</div>
+     <p>Build ${esc(__BUILD__)}</p>`,
     {
       back,
       data: () => showData(() => showSettings(back)),
@@ -307,7 +310,8 @@ function showData(back: () => void): void {
   const text = exportEvents(save.settings.tester);
   showScreen(
     `<h2>Beta data</h2><p>This is everything the game recorded on this device: runs, wipeouts, coins and
-     purchases. Nothing is sent automatically. Send this text or file to the developer.</p>
+     purchases. Nothing is sent automatically. Send this text or file to the developer.
+     Build ${esc(__BUILD__)}, ${eventCount()} events recorded.</p>
      <textarea readonly rows="6">${esc(text)}</textarea>
      <div class="row">${btn('copy', 'Copy and download', 'primary')}${btn('back', 'Back')}</div>`,
     { back, copy: () => download(`surfrun-beta-${save.settings.tester || 'tester'}.json`, text) },
@@ -356,16 +360,8 @@ function finish(): void {
   if (wasRun) {
     lastReplay = recorder.finish(course, tuning, state, endless ? seed : undefined);
     store.set('surfrun.replay', lastReplay);
-    const before = playerLevel(save.xp);
-    save.coins += state.coins;
-    save.xp += pts;
-    const after = playerLevel(save.xp);
-    const first = !save.best[course.id];
-    const b = save.best[course.id];
-    if (!b || pts > b.score) {
-      note = b ? '<p class="ok">New best score!</p>' : '';
-      save.best[course.id] = { score: pts, dist: Math.floor(state.s), done: done || !!b?.done };
-    } else if (done) b.done = true;
+    const { first, newBest, levelBefore: before, levelAfter: after } = bankRun(save, course.id, state);
+    if (newBest && !first) note = '<p class="ok">New best score!</p>';
     if (after > before) {
       const got = TRICK_LIST.filter((t) => t.level > before && t.level <= after).map((t) => t.name);
       note += `<p class="ok">Level ${after}!${got.length ? ` New trick: ${got.join(', ')}` : ''}</p>`;
@@ -532,9 +528,10 @@ view.renderer.setAnimationLoop((now) => {
     hud.comboFill.style.width = `${(100 * state.comboT) / tuning.comboTimeMax}%`;
   }
   const chips: string[] = [];
-  if (state.foilT > 0) chips.push(`<i style="background:#2f6bff">FOIL ${state.foilT.toFixed(1)}</i>`);
-  if (state.magnetT > 0) chips.push(`<i style="background:#ff2f6b">MAGNET ${state.magnetT.toFixed(1)}</i>`);
-  if (state.nitroT > 0) chips.push(`<i style="background:#ff9a1f">BOOST ${state.nitroT.toFixed(1)}</i>`);
+  // Same colours as the board tint in view.ts (POWER_TOKEN, art direction 10.1).
+  if (state.foilT > 0) chips.push(`<i style="background:${hex(POWER_TOKEN.foil)}">FOIL ${state.foilT.toFixed(1)}</i>`);
+  if (state.magnetT > 0) chips.push(`<i style="background:${hex(POWER_TOKEN.magnet)}">MAGNET ${state.magnetT.toFixed(1)}</i>`);
+  if (state.nitroT > 0) chips.push(`<i style="background:${hex(POWER_TOKEN.nitro)}">BOOST ${state.nitroT.toFixed(1)}</i>`);
   if (state.stunT > 0) chips.push('<i style="background:#d94bff">STUNNED</i>');
   const seg = course.segs[state.seg]!;
   if (state.s >= seg.close0 - 40 && state.s < seg.close1) chips.push('<i style="background:#14324a">CLOSE-OUT</i>');

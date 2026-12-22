@@ -23,6 +23,11 @@ export function track(e: string, data: Record<string, unknown> = {}): void {
   store.set(KEY, events);
 }
 
+/** Events held on this device (shown on the Beta data screen so a tester can see tracking works). */
+export function eventCount(): number {
+  return events.length;
+}
+
 export function exportEvents(tester: string): string {
   return JSON.stringify({ tester, exported: new Date().toISOString(), build: __BUILD__, events });
 }

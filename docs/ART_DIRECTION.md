@@ -273,10 +273,34 @@ the one non-photographic element, and it is kept small and consistent.
   with a clean bow wave; magnet pulls coin streaks toward the board; boost
   adds heat-haze and elongated spray. Stun adds a brief electric crawl.
 - **Telegraphs:** gusts show as a visible squall line of spray crossing the
-  face before they arrive; lightning is preceded by a sky brightening for
-  0.4 s; a berg cracks audibly and visibly before the shockwave.
+  face before they arrive; a berg cracks audibly and visibly before the
+  shockwave. Lightning has two stages, both before the bolt:
+  1. **Storm cue, from 1.0 s** (the reaction lead, section 1): the cloud
+     overhead darkens and glows from inside, the wind and spray pick up, and
+     a thunder rumble rolls in, rising to full strength at the bolt (Unity
+     telegraph hook `Storm`).
+  2. **Sky flash, over the last 0.4 s:** the sky and key light ramp up to
+     the strike (hook `SkyBrighten`). The mandatory reduced-flash option
+     (section 2) scales only this ramp down (to 0.35 in `look.json`); the storm
+     cue is unchanged.
 - **Review test:** a 0.5 s glimpse of any gameplay frame, desaturated and at
   phone size. The reviewer must name every hazard and the safe line.
+- **Colour-script check:** no coin, hazard, power-up or event colour may share
+  a hue (within 20° in Oklab, when both are clearly coloured) with, or sit
+  closer than 0.12 Oklab to, its biome's sky or water. The Unity repo enforces
+  this in `ColourScript`; the web build runs the same rule in
+  `web/test/colours.test.ts` against the placeholder colours in
+  `web/src/items.ts` and every level's sky and water. Items that share a
+  level must also stay at least 0.1 Oklab apart when one is a hazard or event
+  and the other a different kind (ice versus berg, a coin versus a vent), and
+  a coin versus a hazard or event also for deuteranopia and protanopia
+  (Machado 2009); the Unity repo's colour-blind pairs (`Palettes`) must stay
+  more than 0.1 apart for their vision. Those placeholders only have to pass
+  these rules (which is why the nitro pickup is mustard, ice is violet and
+  the vent's steam is cream there); final art decides the real colours, and
+  must pass them too. The power-up chips and the board tint keep the 10.1
+  power-up tokens (boost `#FF9A1F`), not the pickup colours, on purpose: the
+  tokens are UI, the pickups sit on the water and answer to the biome.
 
 ---
 

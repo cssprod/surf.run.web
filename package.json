@@ -10,7 +10,9 @@
     "typecheck": "tsc -p sim --noEmit && tsc -p web --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm test && vite build",
-    "handoff": "node tools/handoff.mjs"
+    "handoff": "node tools/handoff.mjs",
+    "handoff:dry-run": "node tools/handoff-dryrun.mjs",
+    "beta:findings": "node tools/beta-findings.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"
@@ -20,5 +22,8 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }
