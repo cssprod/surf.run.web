@@ -42,8 +42,8 @@ export function controlNames(d: Device): ControlNames {
     return { steer: 'Tilt the phone', jump: 'Swipe up on the power pad', crouch: 'Hold the power pad', pause: 'Pause button',
       spin: 'Draw a circle on the screen', front: 'Push a finger up and hold', back: 'Push a finger down and hold', grab: 'GRAB button' };
   }
-  return { steer: 'Hold left or right', jump: 'Swipe up on the power pad', crouch: 'Hold the power pad (charges)', pause: 'Pause button',
-    spin: 'Draw a circle with your steering thumb', front: 'Push it up and hold', back: 'Push it down and hold', grab: 'GRAB button or a second finger' };
+  return { steer: 'Drag left or right', jump: 'Swipe up on the power pad', crouch: 'Hold the power pad (charges)', pause: 'Pause button',
+    spin: 'Draw a circle with your steering thumb', front: 'Push your thumb up and hold', back: 'Push your thumb down and hold', grab: 'GRAB button or a second finger' };
 }
 
 export const fmt = (n: number): string => Math.floor(n).toLocaleString('en-US');

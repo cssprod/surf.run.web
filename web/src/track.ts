@@ -42,7 +42,8 @@ export function track(e: string, data: Record<string, unknown> = {}): void {
   if (e === 'run_start') sessionRuns += 1;
   events.push({ t: Date.now(), e, ...data });
   if (events.length > MAX) events.splice(0, events.length - MAX);
-  store.set(KEY, events);
+  // Persist landing bursts with the next lifecycle event, outside the physics tick.
+  if (e !== 'trick_land') store.set(KEY, events);
 }
 
 export function exportEvents(tester: string): string {
