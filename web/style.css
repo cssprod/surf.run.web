@@ -322,3 +322,16 @@ h3.out, h3.section { margin: 6px 0 0; font-size: 24px; --stroke: 4.5px; --drop: 
   [data-screen="shop"] .tabs { flex-wrap: wrap; }
   [data-screen="shop"] .tabs button { flex-basis: 28%; }
 }
+
+.shopcard .item-preview {
+  height: 92px; margin: 6px 6px 0; border-radius: 15px 15px 8px 8px;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 15%, #21b7dd, #05639e 75%, #094377);
+}
+.item-preview canvas { flex: none; transform: rotate(69deg); }
+.item-preview img { height: 74px; max-width: 90%; object-fit: contain; }
+.item-preview svg { height: 100%; max-width: 100%; }
+.item-preview > * { filter: drop-shadow(0 4px 2px #05264c77); }
+.tile.shopcard.locked { filter: none; }
+.item-preview { position: relative; }
+.item-preview small { position: absolute; right: 6px; bottom: 4px; color: white; font-size: 12px; }

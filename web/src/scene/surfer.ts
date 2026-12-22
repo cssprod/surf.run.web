@@ -392,9 +392,15 @@ function deckTexture(deck: string, swallow: boolean): THREE.CanvasTexture {
   t.anisotropy = 4;
   deckTextures.set(key, t);
   const tex = t;
+  paintDeck(cv, deck, swallow, () => { tex.needsUpdate = true; });
+  return t;
+}
+
+/** Shared by the rider texture and small shop canvases. */
+export function paintDeck(cv: HTMLCanvasElement, deck: string, swallow: boolean, ready?: () => void): void {
   onMask(() => {
     const g = cv.getContext('2d')!;
-    const W = DECK_W_PX, H = DECK_H_PX;
+    const W = cv.width, H = cv.height;
     g.clearRect(0, 0, W, H);
     if (deck === 'deck.palm') {
       g.drawImage(maskImg!, 0, 0, W, H);
@@ -405,7 +411,10 @@ function deckTexture(deck: string, swallow: boolean): THREE.CanvasTexture {
       const inner = document.createElement('canvas');
       inner.width = W; inner.height = H;
       const ig = inner.getContext('2d')!;
-      drawDesign(ig, deck, W, H);
+      ig.save();
+      ig.scale(W / DECK_W_PX, H / DECK_H_PX);
+      drawDesign(ig, deck, DECK_W_PX, DECK_H_PX);
+      ig.restore();
       ig.globalCompositeOperation = 'destination-in';
       ig.drawImage(maskImg!, W * 0.05, H * 0.018, W * 0.9, H * 0.964);
       g.drawImage(inner, 0, 0);
@@ -418,9 +427,8 @@ function deckTexture(deck: string, swallow: boolean): THREE.CanvasTexture {
       g.beginPath(); g.moveTo(W * 0.5, H * 0.9); g.lineTo(W * 0.2, H + 2); g.lineTo(W * 0.8, H + 2); g.closePath(); g.fill();
       g.globalCompositeOperation = 'source-over';
     }
-    tex.needsUpdate = true;
+    ready?.();
   });
-  return t;
 }
 
 // ---------------------------------------------------------------- effects

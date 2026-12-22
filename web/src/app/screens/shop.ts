@@ -1,7 +1,8 @@
 // Board Shop: tabs Boards, Designs, Wake, Shorts, Upgrades. Prices only in
 // coins and gems earned in play (never money). A card shows what is missing
 // to buy it, why it is locked, or Equip / Equipped; boards show their three
-// stats, upgrades their level pips. A static card stands in for the 3D preview.
+// stats, upgrades their level pips. Previews share the rider artwork and palettes.
+import { preview, mountDecks } from '../shop-preview';
 import { BOARDS } from '@sim';
 import { buy, equip, shopItems, type CatalogKind, type ShopItem } from '@meta/index';
 import { track } from '../../track';
@@ -49,6 +50,7 @@ function card(it: ShopItem): string {
   const pips = e.kind === 'upgrade'
     ? `<span class="pips">${Array.from({ length: it.maxLevel }, (_, i) => `<i class="${i < it.level ? 'on' : ''}"></i>`).join('')}</span>` : '';
   return `<div class="tile shopcard ${it.equipped ? 'sel' : ''} ${it.locked ? 'locked' : ''}">
+    ${preview(e, app.store.save)}
     <span class="body"><b>${esc(e.name)}</b><span class="small">${esc(e.desc)}</span>
       ${e.kind === 'board' ? statBars(e.id) : ''}${pips}
       <span class="buyrow">${it.locked || (it.owned && e.kind !== 'upgrade') ? '' : priceTag(it)}${action}</span></span></div>`;
@@ -101,6 +103,7 @@ register<Quote | undefined>('shop', {
     const owned = items.filter((it) => it.owned || it.equipped).length;
     const available = items.filter((it) => !it.locked && it.canBuy).length;
     return {
+      mount: mountDecks,
       html: `${titleBar('Shop')}
         <div class="panel shop-wallet">
           <div class="row"><b>Your wallet</b><span class="small">${owned}/${items.length} owned</span></div>
