@@ -12,7 +12,13 @@ export interface TrackEvent {
 
 const KEY = 'surfrun.events';
 const MAX = 4000;
-const events: TrackEvent[] = store.get<TrackEvent[]>(KEY, []);
+// Parseable JSON can still have the wrong shape. A damaged event log
+// must never prevent the game from starting.
+const history = store.get<unknown>(KEY, []);
+const events: TrackEvent[] = Array.isArray(history)
+  ? history.filter((item): item is TrackEvent =>
+      item != null && typeof item.e === 'string' && Number.isFinite(item.t)).slice(-MAX)
+  : [];
 const sessionStart = Date.now();
 let sessionRuns = 0;
 let homeShown = false;
@@ -53,11 +59,11 @@ if (!firstDay) {
   store.set(FIRST_SESSION_DAY, utcDay);
 } else {
   const elapsedDays = Math.floor((Date.parse(`${utcDay}T00:00:00Z`) - Date.parse(`${firstDay}T00:00:00Z`)) / 86400000);
-  if (elapsedDays >= 1 && !store.get<boolean>(D1_RECORDED, false)) {
+  if (elapsedDays === 1 && !store.get<boolean>(D1_RECORDED, false)) {
     store.set(D1_RECORDED, true);
     track('d1_return', { daysSinceFirstSession: elapsedDays });
   }
-  if (elapsedDays >= 7 && !store.get<boolean>(D7_RECORDED, false)) {
+  if (elapsedDays === 7 && !store.get<boolean>(D7_RECORDED, false)) {
     store.set(D7_RECORDED, true);
     track('d7_return', { daysSinceFirstSession: elapsedDays });
   }
