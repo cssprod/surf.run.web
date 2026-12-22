@@ -315,3 +315,10 @@ h3.out, h3.section { margin: 6px 0 0; font-size: 24px; --stroke: 4.5px; --drop: 
 .run-stats { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 14px; font-size: 14px; }
 .run-stats span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
 .run-stats b { font-variant-numeric: tabular-nums; }
+.shopcard .statbar { grid-template-columns: auto minmax(22px,1fr) 3em; }
+.shopcard .statbar small:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) {
+  [data-screen="shop"] .shopgrid { grid-template-columns: 1fr; }
+  [data-screen="shop"] .tabs { flex-wrap: wrap; }
+  [data-screen="shop"] .tabs button { flex-basis: 28%; }
+}

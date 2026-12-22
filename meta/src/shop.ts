@@ -23,8 +23,8 @@ export function unlockMet(save: Save, e: CatalogEntry): boolean {
 export function lockText(save: Save, e: CatalogEntry): string {
   if (unlockMet(save, e)) return '';
   const u = e.unlock!;
-  if (u.level !== undefined) return `Reach level ${u.level}`;
-  if (u.stars !== undefined) return `Earn ${u.stars} stars`;
+  if (u.level !== undefined) return `Level ${playerLevel(save.xp)}/${u.level}`;
+  if (u.stars !== undefined) return `${totalStars(save)}/${u.stars} stars`;
   return 'Earn an achievement';
 }
 

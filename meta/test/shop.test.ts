@@ -62,7 +62,8 @@ describe('buy', () => {
     const s = rich();
     expect(buy(s, 'shorts.storm')).toMatchObject({ ok: false, reason: 'locked' });
     const card = shopItems(s, 'shorts').find((i) => i.entry.id === 'shorts.storm')!;
-    expect(card.locked).toBe('Reach level 7');
+    expect(card.locked).toBe('Level 1/7');
+    expect(shopItems(s, 'deck').find(i => i.entry.id === 'deck.gold')?.locked).toBe('0/18 stars');
     const r = buy({ ...s, xp: xpForLevel(7) }, 'shorts.storm');
     expect(r).toMatchObject({ ok: true, spent: { coins: 0, gems: 0 } });
     expect(buy(s, 'deck.gold')).toMatchObject({ ok: false, reason: 'locked' });
