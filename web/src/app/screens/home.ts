@@ -52,7 +52,7 @@ register('home', {
         <div class="spacer"></div>
         <div class="homeplay">${btn('play', playLabel, { cls: 'primary big wide', icon: 'play' })}
           <span class="note out">${esc(next.name)}</span>
-          <span class="homehint">Swipe left or right to carve on the wave</span></div>
+          <span class="homehint">Swipe left/right to carve</span></div>
         <nav class="dock">${entries}</nav>
         ${ask ? `<div class="scrim"></div><div class="modal panel"><h2 class="out">Newer save found</h2>
           <p class="sub">This save is from a newer version of the game. Keep it (play without saving), or start fresh?</p>

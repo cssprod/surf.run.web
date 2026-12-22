@@ -96,6 +96,10 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
 #tubering.open b { color: var(--go); }
 #prompt { position: absolute; bottom: calc(var(--bottom) + 2 * var(--pad) + 44px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(88vw, 520px);
   display: flex; align-items: center; gap: 10px; text-align: left; animation: pop-in 200ms ease-out; }
+/* Keep the first carve hint off the rider and the approaching coin trail. */
+@media (orientation: portrait) {
+  #prompt[data-prompt="carve"] { top: calc(var(--top) + 80px); bottom: auto; padding: 6px 12px; font-size: 16px; }
+}
 #prompt .ic { width: 30px; height: 30px; flex: none; }
 #flash { position: absolute; inset: 0; background: var(--white); opacity: 0; }
 /* the foam chase: froth climbing the bottom corners, a draining bar */

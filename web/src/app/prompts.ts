@@ -25,7 +25,7 @@ interface PromptDef { icon: IconName; text: Texts }
  * one-time hints. `touch` is the default text for every device not listed.
  */
 export const PROMPTS: Record<string, PromptDef> = {
-  carve: { icon: 'touch', text: { touch: 'Drag your thumb left or right to carve. Direction follows your drag.', keys: 'A / D or arrows to carve', pad: 'Stick or d-pad to carve', tilt: 'Tilt the phone to carve' } },
+  carve: { icon: 'touch', text: { touch: 'Swipe left/right to carve', keys: 'A / D or arrows to carve', pad: 'Stick or d-pad to carve', tilt: 'Tilt the phone to carve' } },
   pump: { icon: 'jump', text: { touch: 'Hold the POWER pad, swipe up to jump. Hold longer, jump higher!', keys: 'Hold S to charge, Space to jump', pad: 'Hold B to charge, A to jump', tilt: 'Hold the POWER pad, swipe up to jump' } },
   rock: { icon: 'rock', text: { touch: 'Rocks! Jump them or steer round' } },
   launch: { icon: 'up', text: { touch: 'Ride up a wall to the crest to launch' } },
@@ -109,6 +109,7 @@ export class Prompts {
     this.shownId = id;
     this.shownDev = d;
     if (!id) { this.el.hidden = true; return; }
+    this.el.dataset.prompt = id;
     const p = PROMPTS[id];
     this.el.innerHTML = `${p ? icon(p.icon) : ''}<span>${promptText(id, d)}</span>`;
     this.el.hidden = false;
