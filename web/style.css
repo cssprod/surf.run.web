@@ -100,6 +100,13 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
 @media (orientation: portrait) {
   #prompt[data-prompt="carve"] { top: calc(var(--top) + 80px); bottom: auto; padding: 6px 12px; font-size: 16px; }
 }
+@media (orientation: landscape) {
+  #prompt[data-prompt="carve"] { top: calc(var(--top) + 18px); bottom: auto; max-width: min(52vw, 520px); }
+}
+@media (orientation: landscape) and (max-width: 720px) {
+  #prompt[data-prompt="carve"] { padding: 6px 10px; font-size: 14px; max-width: 36vw; }
+  #prompt[data-prompt="carve"] .ic { display: none; }
+}
 #prompt .ic { width: 30px; height: 30px; flex: none; }
 #flash { position: absolute; inset: 0; background: var(--white); opacity: 0; }
 /* the foam chase: froth climbing the bottom corners, a draining bar */
