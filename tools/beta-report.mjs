@@ -33,7 +33,7 @@ let testers = 0;
 let returned = 0;
 const runsToBoard = [];
 const runsToAfford = [];
-const sessions = [];
+const sessions = [], active = [];
 const sessionRuns = [];
 const controls = new Map();
 const trickLandings = new Map(); // level id -> observed landing score/airtime
@@ -55,7 +55,7 @@ for (const f of files) {
   let bought = false;
   let afforded = false;
   for (const e of events) {
-    if (e.e === 'session_end') { sessions.push(e.seconds); sessionRuns.push(e.runs); }
+    if (e.e === 'session_end') { if (Number.isFinite(e.activeSeconds)) active.push(e.activeSeconds); sessions.push(e.seconds); sessionRuns.push(e.runs); }
     if (e.e === 'control') count(controls, e.mode);
     if (e.e === 'revive') { revives += 1; if (e.free) freeRevives += 1; }
     if (e.e === 'purchase' && !bought && BOARD_IDS.has(e.item)) { bought = true; runsToBoard.push(runs); }
@@ -103,6 +103,7 @@ for (const f of files) {
 
 console.log(`Testers: ${testers}`);
 console.log(`Returned the next day: ${returned} (${pct(returned, testers)})`);
+if (active.length) console.log(`Active surfing: median ${median(active)} s, mean ${Math.round(active.reduce((a, b) => a + b, 0) / active.length)} s over ${active.length} measured sessions`);
 console.log(`Median session: ${median(sessions)} s, ${median(sessionRuns)} runs, over ${sessions.length} sessions`);
 console.log(`Controls used: ${[...controls].map(([k, n]) => `${k} ${n}`).join(', ') || 'none recorded'}`);
 console.log(`Runs before the first new board (${FIRST_NEW?.name}, ${FIRST_NEW?.price} coins): ` +

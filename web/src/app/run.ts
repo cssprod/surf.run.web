@@ -9,7 +9,7 @@ import {
   type ReviveOffer,
 } from '@meta/index';
 import type { SceneExtra } from '../scene/index';
-import { track } from '../track';
+import { countPlayTick, track } from '../track';
 import { portalGameplayStart, portalGameplayStop } from '../platform/crazygames';
 import { app, REPLAY_KEY } from './state';
 import { courseOf, firstState, planRun, type LevelEntry, type RunKind, type RunPlan } from './runplan';
@@ -148,6 +148,7 @@ export class Run {
         ex.carve = input.steer;
         if (next.tick === st.tick) continue;
         if (next.nTricks > st.nTricks && next.lastLabel.startsWith('Clean ')) this.cleanTricks++;
+        countPlayTick(dt);
         ex.ev |= next.ev;
         for (let i = 0; i < next.hits.length; i++) this.hitsAcc.push(next.hits[i]!);
         this.fx.tick(next, this.course, this.tuning, now, {

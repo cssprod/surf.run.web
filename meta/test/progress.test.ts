@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import economy from '../data/economy.json';
-import { ACHIEVEMENTS, achievementList } from '../src/achievements';
+import { summary } from './helpers';
+import { ACHIEVEMENTS, achievementList, addRunToStats } from '../src/achievements';
 import { addMonthPoints, medalPoints, monthSet, monthShelf } from '../src/monthly';
 import { defaultSave } from '../src/save';
 import { levelCard, starRewards } from '../src/stars';
@@ -79,4 +80,9 @@ describe('monthly trophy', () => {
     expect(shelf.map((e) => e.id)).toContain(monthSet('2027-02').deck);
     expect(shelf.map((e) => e.id)).not.toContain(monthSet('2027-03').deck);
   });
+});
+
+it('starts a trick record on an older save and keeps the highest landing', () => {
+  const stats = addRunToStats({ tricks: 8 }, summary({ bestTrick: 820 }), 'longboard', '2026-01-01');
+  expect(addRunToStats(stats, summary({ bestTrick: 70 }), 'longboard', '2026-01-02').bestTrick).toBe(820);
 });

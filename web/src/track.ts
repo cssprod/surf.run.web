@@ -21,6 +21,12 @@ const events: TrackEvent[] = Array.isArray(history)
   : [];
 const sessionStart = Date.now();
 let sessionRuns = 0;
+let activeSeconds = 0;
+
+// Count only advanced simulation ticks. No event writes on the frame loop.
+export function countPlayTick(dt: number): void {
+  activeSeconds += dt;
+}
 let homeShown = false;
 let firstHomeAction = false;
 
@@ -45,7 +51,7 @@ export function exportEvents(tester: string): string {
 
 track('session_start', { ua: navigator.userAgent, w: window.innerWidth, h: window.innerHeight });
 window.addEventListener('pagehide', () => {
-  track('session_end', { seconds: Math.round((Date.now() - sessionStart) / 1000), runs: sessionRuns, zeroRun: sessionRuns === 0 });
+  track('session_end', { seconds: Math.round((Date.now() - sessionStart) / 1000), activeSeconds: Math.round(activeSeconds), runs: sessionRuns, zeroRun: sessionRuns === 0 });
 });
 
 /** Local, privacy-conscious return signals. These are per-browser install events,

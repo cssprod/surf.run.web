@@ -46,6 +46,7 @@ export function addRunToStats(stats: Record<string, number>, s: RunSummary, boar
   const max = (k: string, n: number): void => { o[k] = Math.max(o[k] ?? 0, n); };
   for (const k of SUMS) add(k, k === 'dist' ? Math.floor(s.dist) : s[k]);
   max('bestComboMult', comboMultOf(s.bestCombo));
+  max('bestTrick', s.bestTrick);
   max('bestTubeLoops', s.bestTubeLoops);
   max('topSpeed', s.topSpeed);
   if (s.mode === 'endless') max('endlessBest', Math.floor(s.dist));

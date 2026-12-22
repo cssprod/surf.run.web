@@ -6,7 +6,7 @@ afterEach(() => {
   vi.resetModules();
 });
 
-async function start(history: unknown, days: number) {
+async function start(history: unknown, days: number, ticks = 0) {
   const kv = new Map([['surfrun.events', JSON.stringify(history)],
     ['surfrun.first-session-day', JSON.stringify('2026-01-01')]]);
   vi.useFakeTimers();
@@ -17,8 +17,9 @@ async function start(history: unknown, days: number) {
     getItem: (key: string) => kv.get(key) ?? null,
     setItem: (key: string, value: string) => kv.set(key, value),
   });
-  const { track } = await import('../src/track');
+  const { track, countPlayTick } = await import('../src/track');
   track('run_start');
+  for (let i = 0; i < ticks; i++) countPlayTick(1 / 60);
   window.dispatchEvent(new Event('pagehide'));
   return JSON.parse(kv.get('surfrun.events')!) as { e: string; runs?: number }[];
 }
@@ -39,4 +40,10 @@ it.each([[1, ['d1_return']], [2, []], [7, ['d7_return']], [8, []]] as const)(
 it('keeps valid entries in mixed history', async () => {
   const events = await start([null, { e: 'previous', t: 1 }, {}], 0);
   expect(events.map(x => x.e)).toEqual(['previous', 'session_start', 'run_start', 'session_end']);
+});
+
+it('counts only advanced ticks without emitting events per frame', async () => {
+  const events = await start([], 0, 120);
+  expect(events).toHaveLength(3);
+  expect(events.at(-1)).toMatchObject({ e: 'session_end', activeSeconds: 2 });
 });
