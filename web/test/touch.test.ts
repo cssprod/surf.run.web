@@ -242,3 +242,23 @@ describe('Controls: touch', () => {
     }
   });
 });
+
+describe('carve reversals', () => {
+  for (const sign of [-1, 1]) {
+    it('follows a deliberate reversal before crossing the original press, sign ' + sign, () => {
+      const r = rig();
+      pdown(r.area, 1, 200);
+      pmove(r.win, 1, 200 + sign * 140);
+      expect(r.tick().steer * sign).toBeGreaterThan(0);
+      pmove(r.win, 1, 200 + sign * 136);
+      expect(r.tick().steer * sign).toBeGreaterThan(0);
+      for (const dx of [130, 122, 110]) pmove(r.win, 1, 200 + sign * dx, 390);
+      expect(r.tick().steer * sign).toBeLessThan(0);
+      expect(r.tick().steer * sign).toBeLessThan(0);
+      pmove(r.win, 1, 200 + sign * 138);
+      expect(r.tick().steer * sign).toBeGreaterThan(0);
+      pup(r.win, 1);
+      expect(r.tick().steer).toBe(0);
+    });
+  }
+});

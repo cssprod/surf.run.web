@@ -77,6 +77,7 @@ interface TouchRec {
   y: number;
   /** screen x where this steering finger began; touch drag is relative to it */
   originX: number;
+  turnX: number;
   role: 'steer' | 'half';
   /** tilt halves: the half the touch began on */
   half: 'jump' | 'crouch' | null;
@@ -496,11 +497,11 @@ export class Controls {
     if (this.buttons.has(id)) return;
     this.pointerUp(id);
     this.state.device = type === 'mouse' ? 'mouse' : 'touch';
-    const r = this.spare.pop() ?? { id, x, y, originX: x, role: 'steer', half: null, grabber: false } as TouchRec;
+    const r = this.spare.pop() ?? { id, x, y, originX: x, turnX: x, role: 'steer', half: null, grabber: false } as TouchRec;
     r.id = id;
     r.x = x;
     r.y = y;
-    r.originX = x;
+    r.originX = r.turnX = x;
     const big = this.mode === 'air' && (this.launch === 'lip' || this.launch === 'ramp' || this.launch === 'vent');
     r.grabber = big && this.touches.length > 0;
     if (this.effective() === 'tilt' && this.opts.tiltHalves) {
@@ -521,7 +522,20 @@ export class Controls {
     for (let i = 0; i < this.touches.length; i++) {
       const r = this.touches[i]!;
       if (r.id !== e.pointerId) continue;
-      r.x = e.clientX;
+      // Track the furthest point of this drag. Reverse only after clearing
+      // the normal dead zone, even if the reversal spans several events.
+      const x = e.clientX;
+      const dead = this.areaWidth * INPUT_DEFAULTS.touchDead;
+      if (r.role === 'steer' && this.mode === 'ride' && this.areaWidth > 0) {
+        const direction = Math.sign(r.turnX - r.originX);
+        if (!direction || (x - r.turnX) * direction > 0) {
+          if (Math.abs(x - r.originX) > dead) r.turnX = x;
+        } else if ((r.turnX - x) * direction > dead) {
+          r.originX = r.turnX;
+          r.turnX = x;
+        }
+      }
+      r.x = x;
       r.y = e.clientY;
       if (this.gesture.id === r.id) {
         // browsers deliver one pointermove per frame; the drawn path needs every sample of it
