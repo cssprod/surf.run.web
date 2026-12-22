@@ -27,7 +27,7 @@ function boards(): [string, string][] {
 function row(key: string, e: Entry, i: number, me: string): string {
   const daily = key.startsWith('daily:');
   return `<div class="li ${e.pid === me && !e.cpu ? 'me' : ''}"><span class="rank">${i + 1}</span>
-    <span class="grow"><b>${esc(e.name)}</b>${e.cpu ? `<span class="tag cpu">${esc(cpuLabel(key))}</span>` : ''}
+    <span class="grow"><b>${esc(e.name)}${e.pid === me && !e.cpu ? ' · You' : ''}</b>${e.cpu ? `<span class="tag cpu">${esc(cpuLabel(key))}</span>` : ''}
       <span class="small">${esc(e.surfboard)}${e.revived ? ' · revived' : ''}</span></span>
     <b class="num">${daily ? `${fmt(e.dist)} m` : fmt(e.score)}</b></div>`;
 }
@@ -43,7 +43,7 @@ register('ranks', {
       html: `${titleBar('Ranks', false)}
         <div class="panel rank-intro">
           <div class="row"><b>Local leaderboards</b><span class="tag cpu">THIS DEVICE</span></div>
-          <p class="small">Compare your best scores with the game's labelled CPU rivals. These results are saved on this device and are not a global online ranking.</p>
+          <p class="small">${board.startsWith('daily:') ? 'Longest distance wins.' : 'Highest score wins.'} Compare your best run with CPU rivals on this device.</p>
         </div>
         <div class="seg boards" role="group" aria-label="Choose leaderboard">${list.map(([k, n]) => `<button data-act="board:${k}" aria-pressed="${k === board}">${esc(n)}</button>`).join('')}</div>
         <div class="panel ranks"><div id="rows"><p class="small">Loading…</p></div></div>

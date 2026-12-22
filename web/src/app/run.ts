@@ -44,6 +44,7 @@ export class Run {
   private extra: SceneExtra & { taken: Set<number>; hits: number[]; ev: number; carve: number; reduceMotion: boolean };
   private warm = 0;
   private settled = false;
+  cleanTricks = 0;
   private firstInputTracked = false;
 
   constructor(private hud: Hud, private fx: Fx, private toasts: Toasts, private prompts: Prompts, private device: () => Device) {
@@ -69,6 +70,7 @@ export class Run {
     this.recorder = new Recorder();
     this.debugged = false;
     this.settled = false;
+    this.cleanTricks = 0;
     this.firstInputTracked = false;
     this.acc = 0;
     this.endT = 0;
@@ -145,6 +147,7 @@ export class Run {
         this.state = next;
         ex.carve = input.steer;
         if (next.tick === st.tick) continue;
+        if (next.nTricks > st.nTricks && next.lastLabel.startsWith('Clean ')) this.cleanTricks++;
         ex.ev |= next.ev;
         for (let i = 0; i < next.hits.length; i++) this.hitsAcc.push(next.hits[i]!);
         this.fx.tick(next, this.course, this.tuning, now, {

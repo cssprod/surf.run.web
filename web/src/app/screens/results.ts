@@ -51,7 +51,9 @@ register('results', {
         `<div class="crit ${card.starBits & b ? 'on' : ''} ${r.stars & b ? 'new' : ''}">${stars(card.starBits & b ? 1 : 0, 1, 'lg')}${crit[i]}</div>`).join('')}</div>`;
     }
 
+    const best = s.mode === 'level' ? save.best[s.level] : s.mode === 'endless' ? save.best.endless : undefined;
     const lines: string[] = [];
+    if (best) lines.push(`<p class="sub">Personal best · ${fmt(best.score)}</p>`);
     if (!r.paid) lines.push('<p class="sub">Practice level: no coins, stars or XP.</p>');
     if (r.newBestScore && r.paid) lines.push(`<p class="note">New best!${app.rank ? ` <small>${app.rank > 0 ? `#${app.rank} on the board` : ''}</small>` : ''}</p>`);
     else if (app.rank > 0) lines.push(`<p class="sub">#${app.rank} on the board</p>`);
@@ -113,11 +115,18 @@ register('results', {
         <div class="score"><small>Score</small><span id="r-score" class="num">0</span></div>
         <div class="row">${money('coin', `+${fmt(r.paid ? r.coins : s.coins)}`)}${r.gems > 0 ? money('gem', `+${r.gems}`) : ''}<span class="dist out num">${fmt(s.dist)} m</span></div>
         ${lines.join('')}
+        <div class="col">${buttons}</div>
+        <div class="run-stats panel">
+          <span>Best combo <b>${s.bestCombo}</b></span>
+          <span>Tricks <b>${s.tricks}</b></span>
+          <span>Close calls <b>${s.nearMisses}</b></span>
+          <span>Best trick <b>${fmt(Math.round(s.bestTrick))}</b></span>
+        </div>
+        ${s.tricks ? `<p class="sub">Clean trick landings · ${run.cleanTricks}/${s.tricks} (${Math.round(100 * run.cleanTricks / s.tricks)}%)</p>` : ''}
         ${xpHtml}
         ${missions ? `<div class="missions">${missions}</div>` : ''}
         ${r.nextGoal ? `<p class="goal">${icon('flag')}<span>${esc(r.nextGoal.text)}</span></p>` : ''}
         ${nextPreview}
-        <div class="col">${buttons}</div>
         ${grabName && s.grabs > 0 ? `<p class="small">Grab: ${esc(grabName)} · ${esc(titleFor(playerLevel(save.xp)))}</p>` : ''}`,
       acts,
       mount: (root) => countUp(root.querySelector<HTMLElement>('#r-score')!, s.score, reduce, 900),

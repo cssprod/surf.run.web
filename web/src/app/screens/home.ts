@@ -6,7 +6,8 @@ import { giftState, isUnlocked } from '@meta/index';
 import { CAMPAIGN } from '../../../../levels/index';
 import { btn, esc, icon, type IconName } from '../../ui';
 import { hasScreen, register } from '../router';
-import { app } from '../state';
+import { promptText } from '../prompts';
+import { app, deviceNow } from '../state';
 import { track } from '../../track';
 
 let newerAsked = false;
@@ -27,17 +28,17 @@ register('home', {
     const s = app.store.save;
     const next = app.levels[nextCampaignIndex()]!;
     const campaignComplete = CAMPAIGN.every((level) => s.best[level.id]?.done);
-    const playLabel = campaignComplete ? 'Play again' : 'Play';
+    const playLabel = campaignComplete ? 'Play again' : CAMPAIGN.some(l => s.best[l.id]?.done) ? 'Continue' : 'Play';
     const endlessOpen = isUnlocked(s, 'endless');
     const local = app.days().local;
     const missionDone = s.daily.missions.filter((mission) => mission.done).length;
     const missionTotal = s.daily.missions.length;
     const dock = (act: string, label: string, ic: IconName, off = false, dot = false): string =>
-      `<button data-act="${act}" ${off ? 'disabled' : ''}>${icon(ic)}<span>${label}</span>${dot ? '<i class="dot"></i>' : ''}</button>`;
+      `<button data-act="${act}" ${act === 'today' ? `aria-label="Daily missions, ${missionDone} of ${missionTotal} complete"` : ''} ${off ? 'disabled' : ''}>${icon(ic)}<span>${label}</span>${dot ? '<i class="dot"></i>' : ''}</button>`;
     const entries = [
       dock('levels', 'Levels', 'levels'),
       dock('endless', 'Endless', endlessOpen ? 'endless' : 'lock', !endlessOpen),
-      hasScreen('today') ? dock('today', `Today ${missionDone}/${missionTotal}`, 'today', false, giftState(s, local).claimable) : '',
+      hasScreen('today') ? dock('today', `Daily ${missionDone}/${missionTotal}`, 'today', false, giftState(s, local).claimable) : '',
       hasScreen('shop') ? dock('shop', 'Shop', 'shop') : '',
       hasScreen('ranks') ? dock('ranks', 'Ranks', 'ranks') : '',
     ].join('');
@@ -52,7 +53,7 @@ register('home', {
         <div class="spacer"></div>
         <div class="homeplay">${btn('play', playLabel, { cls: 'primary big wide', icon: 'play' })}
           <span class="note out">${esc(next.name)}</span>
-          <span class="homehint">Swipe left/right to carve</span></div>
+          <span class="homehint">${esc(promptText('carve', deviceNow()))}</span></div>
         <nav class="dock">${entries}</nav>
         ${ask ? `<div class="scrim"></div><div class="modal panel"><h2 class="out">Newer save found</h2>
           <p class="sub">This save is from a newer version of the game. Keep it (play without saving), or start fresh?</p>

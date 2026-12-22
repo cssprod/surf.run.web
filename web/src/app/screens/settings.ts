@@ -49,11 +49,12 @@ register<{ back?: string }>('settings', {
       html: `${titleBar('Settings', false)}
         <div class="panel settings">
           <h3 class="out">Controls</h3>
-          <label class="stat">Steering ${seg('control', [['touch', 'Touch'], ['tilt', 'Tilt']], s.control)}</label>
+          <label class="stat">Mobile steering ${seg('control', [['touch', 'Touch'], ['tilt', 'Tilt']], s.control)}</label>
           ${tiltNote}
           ${tilt ? `${slider('s-tilt', 'Tilt sensitivity', TILT_UI.min, TILT_UI.max, 0.01, tiltSens(s))}
             <div class="row">${btn('calibrate', 'Calibrate tilt', { cls: 'sm', icon: 'tilt' })}</div>` : ''}
           ${slider('s-sens', 'Touch sensitivity', 0.5, 2, 0.05, s.sens)}
+          <p class="small">Higher sensitivity takes less thumb movement to turn.</p>
           <label class="stat">Controls side ${seg('buttons', [['left', 'Left'], ['right', 'Right']], s.buttons)}</label>
           <p class="small">The POWER pad and GRAB sit on this side. Use your other thumb anywhere on the wave: drag left or right from where you touch to carve in that direction. Lift and touch again to recenter.</p>
           <h3 class="out">Sound</h3>

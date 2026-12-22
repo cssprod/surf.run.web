@@ -122,7 +122,10 @@ export class Hud {
       if (d !== L.dist) E.dist.textContent = `${(L.dist = d).toLocaleString('en-US')} m`;
     } else {
       const p = step(st.s / c.length);
-      if (p !== L.prog) E.progFill.style.transform = SCALE[L.prog = p]!;
+      if (p !== L.prog) {
+        E.progFill.style.transform = SCALE[L.prog = p]!;
+        E.prog.setAttribute('aria-valuenow', String(Math.round(100 * p / HUD_UI.steps)));
+      }
     }
     if (st.shield !== L.shield) { L.shield = st.shield; E.shield.hidden = st.shield <= 0; }
 

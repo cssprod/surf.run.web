@@ -63,7 +63,7 @@ body.loading #screen, body.loading #hud, #hud.hide { visibility: hidden; }
 #scorebox { position: absolute; top: calc(var(--top) + 6px); left: var(--left); display: flex; flex-direction: column; align-items: flex-start; }
 #scorebox small { font: 900 20px/1 var(--display); letter-spacing: .04em; color: var(--white); -webkit-text-stroke: 4px var(--outline);
   paint-order: stroke fill; text-shadow: 0 2px 0 var(--outline); }
-#stats { font: 900 46px/1.05 var(--display); color: var(--white); -webkit-text-stroke: 7px var(--outline); paint-order: stroke fill;
+#stats { font: 900 46px/1.05 var(--display); font-variant-numeric: tabular-nums; color: var(--white); -webkit-text-stroke: 7px var(--outline); paint-order: stroke fill;
   text-shadow: 0 4px 0 var(--outline); }
 #dist { font: 900 22px/1.2 var(--display); color: var(--sun); -webkit-text-stroke: 4.5px var(--outline); paint-order: stroke fill; text-shadow: 0 2px 0 var(--outline); }
 #combo { margin-top: 6px; width: 150px; display: flex; flex-direction: column; gap: 4px; font: 900 19px/1 var(--display); color: var(--chain);
@@ -311,3 +311,7 @@ h3.out, h3.section { margin: 6px 0 0; font-size: 24px; --stroke: 4.5px; --drop: 
   .homeplay { width: min(90vw, 340px); }
   .homeplay .btn.big { min-height: 76px; font-size: 36px; }
 }
+
+.run-stats { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 14px; font-size: 14px; }
+.run-stats span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
+.run-stats b { font-variant-numeric: tabular-nums; }
